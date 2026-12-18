@@ -11,13 +11,11 @@
 % arXiv five-tool table, the ablation deltas +0.0429 / +0.0138 / -0.0101, the
 % vision detector's +0.0443, and coverage 0.817 / duplication 2.06.
 %
-% Camera-ready: restore the repository URL in the footnote of Section 1
-% (https://github.com/CandyButcher27/DocStruct) and fill the author block.
 % =====================================================================
 \pdfoutput=1
 \documentclass[11pt]{article}
 
-\usepackage[review]{ACL2023}
+\usepackage[final]{ACL2023}
 
 \usepackage{times}
 \usepackage{latexsym}
@@ -43,9 +41,10 @@
 \title{\ds{}: Layout-Aware {PDF} Chunking for Structured Document Retrieval}
 
 \author{
- Aryaman Srivastava \\
+  Aryaman Srivastava$^{1}$, Aruna Malapati$^{1}$, Chetana Gavankar$^{2}$ \\
+  $^{1}$Department of Computer Science \& Information Systems, BITS Pilani, Hyderabad \\
+  $^{2}$Professor, Department of Computer Science \& Information Systems, WILP BITS Pilani \\
   \texttt{srivastavaaryaman555@gmail.com}
-  % TODO before camera-ready: affiliation and co-authors.
 }
 
 \begin{document}
@@ -67,7 +66,7 @@ There are two broad approaches to this problem. The first is to accept this loss
 
 Keeping language models off the parsing path makes the pipeline deterministic, and its core needs no network or GPU.
 
-We evaluate \ds{} using three relevance criteria: whether the chunk directly contains the answer, whether it overlaps with an annotated evidence region, and whether it originates from the annotated page. Using the same chunks, retriever, and evaluation framework across all three criteria, \ds{} ranks first among model-free chunkers under the first two criteria and sixth of eight under the third, where chunk size alone predicts the order. An LLM-guided chunker does better still, at a cost in model calls and repeatability that we measure.\footnote{Code, every report cited here, the corpus-fetch scripts, checksums, and the script that draws every figure from those reports will be released with the paper. Corpora are fetched by script instead of redistributed, so each is reconstructible byte for byte.}
+We evaluate \ds{} using three relevance criteria: whether the chunk directly contains the answer, whether it overlaps with an annotated evidence region, and whether it originates from the annotated page. Using the same chunks, retriever, and evaluation framework across all three criteria, \ds{} ranks first among model-free chunkers under the first two criteria and sixth of eight under the third, where chunk size alone predicts the order. An LLM-guided chunker does better still, at a cost in model calls and repeatability that we measure.\footnote{Code, every report cited here, the corpus-fetch scripts, checksums, and the script that draws every figure from those reports are available at \url{https://github.com/CandyButcher27/DocStruct}. Corpora are fetched by script instead of redistributed, so each is reconstructible byte for byte.}
 
 \paragraph{Contributions.}
 This work makes three main contributions:

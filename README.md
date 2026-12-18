@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="DocStruct parsing a two-column PDF page: fused layout blocks, column-aware reading order, and the chunks they assemble into" width="620">
+  <img src="https://raw.githubusercontent.com/CandyButcher27/DocStruct/main/docs/demo.gif" alt="DocStruct parsing a two-column PDF page: fused layout blocks, column-aware reading order, and the chunks they assemble into" width="620">
 </p>
 
 <p align="center">
@@ -15,20 +15,20 @@
 </p>
 
 <p align="center">
-  <a href="#results">Results</a> ·
   <a href="#install">Install</a> ·
   <a href="#quickstart">Quickstart</a> ·
+  <a href="#results">Results</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#evaluation">Evaluation</a> ·
-  <a href="docs/API.md">API</a> ·
-  <a href="paper/">Paper</a> ·
-  <a href="gpt.md">Project overview</a>
+  <a href="https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md">API</a> ·
+  <a href="https://github.com/CandyButcher27/DocStruct/blob/main/paper/">Paper</a> ·
+  <a href="https://github.com/CandyButcher27/DocStruct/blob/main/gpt.md">Project overview</a>
 </p>
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-227%20passing-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-232-brightgreen">
 </p>
 
 ---
@@ -55,129 +55,9 @@ boundaries instead.
 | Compared with | DocStruct's difference |
 |---|---|
 | LangChain recursive splitter | respects structure; carries section-path metadata |
-| Unstructured.io / LlamaParse | fully local, free, deterministic, section-filtered retrieval |
+| Unstructured.io (hosted) / LlamaParse | fully local, free, deterministic, section-filtered retrieval |
 | pymupdf4llm | tied under span relevance (p=0.33), ahead under region; similar context per query |
 | LumberChunker (LLM-guided) | ties us under span, beats us under region and page, but needs ~9,500 model calls on OHR-Bench and its chunks change between runs |
-
-## Results
-
-The embedder and both retrievers are **held constant across every tool** — only the
-chunker varies — so the tables below measure chunking and nothing else. DocStruct
-below is the default, geometry-only pipeline; the optional vision detector is
-reported separately.
-
-### The headline, and the catch: the relevance rule decides the winner
-
-OHR-Bench: 95 born-digital documents, **3,558 human-authored questions**, eight
-chunkers, one software install. All three columns are scored on **identical chunks**
-— only the rule that decides "is this chunk relevant?" changes.
-
-| Tool | `page` | `span` | `region` | ctx words |
-|---|---|---|---|---|
-| **docstruct** | 0.724 (6th) | 0.705 (2nd) | 0.657 (2nd) | 2328 |
-| pymupdf4llm | 0.671 (7th) | 0.699 (3rd) | 0.604 (4th) | 2432 |
-| docling | **0.797 (1st)** | 0.666 (4th) | 0.629 (3rd) | 631 |
-| unstructured | 0.796 (2nd) | 0.657 (5th) | 0.603 (5th) | **556** |
-| langchain | 0.756 (4th) | 0.641 (8th) | 0.603 (6th) | 638 |
-| llamaindex | 0.729 (5th) | 0.648 (7th) | 0.589 (7th) | 1430 |
-| llamaindex_semantic | 0.651 (8th) | 0.654 (6th) | 0.575 (8th) | 4698 |
-| lumberchunker (LLM) | 0.785 (3rd) | **0.710 (1st)** | **0.699 (1st)** | 1057 |
-
-**Among the seven model-free chunkers we are 1st under `span` and `region` and 5th
-under `page`.** Under `region` we beat every model-free tool significantly (p≤0.001);
-under `span` we tie pymupdf4llm (p=0.33). LumberChunker, which asks an LLM (Gemini
-3.5 Flash-Lite here) where each chunk should end, ties us under `span` and beats us by
-0.043 under `region` and 0.063 under `page`, with less than half our context. Numbers,
-p-values and slices: [`reports/review/summary.md`](reports/review/summary.md).
-
-The `page` rule ranks chunkers almost exactly by chunk size: Spearman ρ = −0.95
-(p<0.001, n=8) between mean chunk length and MRR, against +0.12 under `span` and
-−0.24 under `region`. Larger chunks could still help under `span`, so we matched
-budgets two ways. Raising the baselines' top-k until their context matches ours
-(unstructured k=20, langchain k=17, llamaindex k=8) leaves us ahead by 0.043–0.060
-MRR under `span` and 0.047–0.064 under `region`
-([`reports/budget/summary.md`](reports/budget/summary.md)). Enlarging their chunks
-instead removes the `span` lead (every p>0.3) but not the `region` lead (+0.027 to
-+0.052), which is why `region` is the rule we lead with.
-
-The page column replaced an earlier one (0.600 / 0.470) that came from benchmark
-checkpoints written before DocStruct chunks declared every page they span; see
-`notes.md` Stage 31.
-
-We could find no prior chunking evaluation that varies the rule, so we publish all
-three. Read [`gpt.md` §4.2 and §6.1](gpt.md) before quoting
-any row.
-
-The `region` threshold of 0.7 was fixed before any scoring. Swept from 0.1 to 1.0 on
-an earlier run without Docling or LumberChunker, a DocStruct configuration is 1st among
-the model-free tools at all ten thresholds
-([`reports/ohr_region_threshold_sweep.json`](reports/ohr_region_threshold_sweep.json)).
-
-The 200/500-word chunk bounds, first chosen on a withdrawn corpus, were re-swept on
-OHR-Bench and PMC: no setting beats them significantly on retrieval; smaller minimums
-and an 800-word maximum do slightly better on section boundaries.
-
-### Section boundaries, with no retriever involved
-
-Do the chunk boundaries land where the *document's own* boundaries land? Scored
-against section boundaries the publishers wrote in JATS XML for **134 PubMed Central
-papers** — gold that predates this project and was written for an unrelated purpose.
-Pk and WindowDiff are **error** rates; lower is better. Docling and LumberChunker were
-scored later on the 122 papers with locatable gold (rows marked 122); docstruct scores
-0.4240 / 0.3447 on those 122.
-
-| Tool | WindowDiff | Pk | Chunks | Docs |
-|---|---|---|---|---|
-| **docstruct** | **0.4226** | **0.3418** | 26.8 | 134 |
-| pymupdf4llm | 0.4800 | 0.4490 | 17.7 | 134 |
-| docstruct + vision | 0.4818 | 0.3531 | 37.5 | 134 |
-| llamaindex_semantic | 0.5337 | 0.5128 | 29.1 | 134 |
-| lumberchunker | 0.6486 | 0.4793 | 60.6 | 122 |
-| llamaindex | 0.6952 | 0.5979 | 42.7 | 134 |
-| docling | 0.8706 | 0.5926 | 106.5 | 122 |
-| langchain | 0.8787 | 0.6200 | 85.6 | 134 |
-| unstructured | 0.8933 | 0.6025 | 106.9 | **99** |
-
-No embedder, no relevance rule, nothing of ours in the gold. Two caveats: WindowDiff
-punishes over-segmentation, so read it beside Pk; and unstructured's row covers 99 of
-134 documents because it hard-failed on 35 (26%). Also, 57% of the gold sections are
-shorter than our 200-word chunk floor, so DocStruct merges them by design.
-
-Against a chance floor that places N boundaries at random
-([`scripts/section_random_baseline.py`](scripts/section_random_baseline.py), 122 docs),
-DocStruct leads by +0.16 to +0.18 Pk — and **five of the seven chunkers do not clearly
-beat random placement at their own chunk count**. The floor and the tool table are
-currently computed on different document subsets, so the direction is safe and the
-exact margin is not yet quotable.
-
-### What we lose
-
-- **An LLM chunker beats us.** LumberChunker leads under `region` and `page` and ties
-  under `span`. Its price: ~9,500 model calls on OHR-Bench, a hosted-model dependency,
-  and chunks that change between runs (52 vs 55 on one paper at temperature 0).
-- **Coverage and duplication.** On OHR-Bench, DocStruct keeps 0.9638 of the document's
-  word instances at 1.13× duplication (second highest of eight, after Docling), against
-  LangChain's 1.000 / 1.10. Our duplication comes from inline headers and separately
-  emitted table chunks.
-- **Context cost.** We retrieve 2,328 words per query against unstructured's 556 —
-  4.2× the token bill.
-- **Academic is our weakest domain** (span 0.457, 5th of 8, LumberChunker 0.535).
-  We win overall by winning law and manuals.
-- **The vision detector does not pay for itself**, so it is off by default. On
-  OHR-Bench it is worth +0.0012 span (p=0.80) and +0.0090 region (p=0.12). On PMC
-  section boundaries, geometry-only *beats* the hybrid at 2.4× the speed.
-
-Full runs with per-document breakdowns, paired-significance tables, extraction
-fidelity and the config snapshot behind each: [`reports/`](reports/). The write-up is
-[`paper/main.tex`](paper/main.tex); corpora and checksums are
-[`datasets/`](datasets/); what was tried and abandoned is [`notes.md`](notes.md).
-
-**Known defects, recorded rather than fixed quietly:** a layout block spanning both
-columns can have its text extracted across the gutter, interleaving the columns into
-an unreadable section heading; and full-width elements above a two-column body — a
-title, an author block — sort after the columns rather than before. Both found by
-drawing the pipeline's real output (`notes.md` Stage 22), both open in
-[`ROADMAP.md`](ROADMAP.md).
 
 ## Install
 
@@ -220,7 +100,7 @@ only; run a deterministic OCR pass (e.g. `ocrmypdf`) first.
 `parse(..., cache_dir=".cache")` caches detector output and populated blocks by PDF
 content hash.
 
-**Full API reference, including retrieval and the CLI: [`docs/API.md`](docs/API.md).**
+**Full API reference, including retrieval and the CLI: [`docs/API.md`](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md).**
 
 ```bash
 docstruct run paper.pdf --format md --out paper.md     # or text / json
@@ -228,6 +108,126 @@ docstruct index a.pdf b.pdf --db .chroma
 docstruct query "results" --db .chroma --h1 "4. Experiments" --hybrid
 docstruct visualize paper.pdf --out annotated.pdf      # inspect detections
 ```
+
+## Results
+
+The embedder and both retrievers are **held constant across every tool** — only the
+chunker varies — so the tables below measure chunking and nothing else. DocStruct
+below is the default, geometry-only pipeline; the optional vision detector is
+reported separately.
+
+### The headline, and the catch: the relevance rule decides the winner
+
+OHR-Bench: 95 born-digital documents, **3,558 human-authored questions**, eight
+chunkers, one software install. All three columns are scored on **identical chunks**
+— only the rule that decides "is this chunk relevant?" changes.
+
+| Tool | `page` | `span` | `region` | ctx words |
+|---|---|---|---|---|
+| **docstruct** | 0.724 (6th) | 0.705 (2nd) | 0.657 (2nd) | 2328 |
+| pymupdf4llm | 0.671 (7th) | 0.699 (3rd) | 0.604 (4th) | 2432 |
+| docling | **0.797 (1st)** | 0.666 (4th) | 0.629 (3rd) | 631 |
+| unstructured | 0.796 (2nd) | 0.657 (5th) | 0.603 (5th) | **556** |
+| langchain | 0.756 (4th) | 0.641 (8th) | 0.603 (6th) | 638 |
+| llamaindex | 0.729 (5th) | 0.648 (7th) | 0.589 (7th) | 1430 |
+| llamaindex_semantic | 0.651 (8th) | 0.654 (6th) | 0.575 (8th) | 4698 |
+| lumberchunker (LLM) | 0.785 (3rd) | **0.710 (1st)** | **0.699 (1st)** | 1057 |
+
+**Among the seven model-free chunkers we are 1st under `span` and `region` and 5th
+under `page`.** Under `region` we beat every model-free tool significantly (p≤0.001);
+under `span` we tie pymupdf4llm (p=0.33). LumberChunker, which asks an LLM (Gemini
+3.5 Flash-Lite here) where each chunk should end, ties us under `span` and beats us by
+0.043 under `region` and 0.063 under `page`, with less than half our context. Numbers,
+p-values and slices: [`reports/review/summary.md`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/review/summary.md).
+
+The `page` rule ranks chunkers almost exactly by chunk size: Spearman ρ = −0.95
+(p<0.001, n=8) between mean chunk length and MRR, against +0.12 under `span` and
+−0.24 under `region`. Larger chunks could still help under `span`, so we matched
+budgets two ways. Raising the baselines' top-k until their context matches ours
+(unstructured k=20, langchain k=17, llamaindex k=8) leaves us ahead by 0.043–0.060
+MRR under `span` and 0.047–0.064 under `region`
+([`reports/budget/summary.md`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/budget/summary.md)). Enlarging their chunks
+instead removes the `span` lead (every p>0.3) but not the `region` lead (+0.027 to
++0.052), which is why `region` is the rule we lead with.
+
+The page column replaced an earlier one (0.600 / 0.470) that came from benchmark
+checkpoints written before DocStruct chunks declared every page they span; see
+`notes.md` Stage 31.
+
+We could find no prior chunking evaluation that varies the rule, so we publish all
+three. Read [`gpt.md` §4.2 and §6.1](https://github.com/CandyButcher27/DocStruct/blob/main/gpt.md) before quoting
+any row.
+
+The `region` threshold of 0.7 was fixed before any scoring. Swept from 0.1 to 1.0 on
+an earlier run without Docling or LumberChunker, a DocStruct configuration is 1st among
+the model-free tools at all ten thresholds
+([`reports/ohr_region_threshold_sweep.json`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/ohr_region_threshold_sweep.json)).
+
+The 200/500-word chunk bounds, first chosen on a withdrawn corpus, were re-swept on
+OHR-Bench and PMC: no setting beats them significantly on retrieval; smaller minimums
+and an 800-word maximum do slightly better on section boundaries.
+
+### Section boundaries, with no retriever involved
+
+Do the chunk boundaries land where the *document's own* boundaries land? Scored
+against section boundaries the publishers wrote in JATS XML for **134 PubMed Central
+papers** — gold that predates this project and was written for an unrelated purpose.
+Pk and WindowDiff are **error** rates; lower is better. Docling and LumberChunker were
+scored later on the 122 papers with locatable gold (rows marked 122); docstruct scores
+0.4240 / 0.3447 on those 122.
+
+| Tool | WindowDiff | Pk | Chunks | Docs |
+|---|---|---|---|---|
+| **docstruct** | **0.4226** | **0.3418** | 26.8 | 134 |
+| pymupdf4llm | 0.4800 | 0.4490 | 17.7 | 134 |
+| docstruct + vision | 0.4818 | 0.3531 | 37.5 | 134 |
+| llamaindex_semantic | 0.5337 | 0.5128 | 29.1 | 134 |
+| lumberchunker | 0.6486 | 0.4793 | 60.6 | 122 |
+| llamaindex | 0.6952 | 0.5979 | 42.7 | 134 |
+| docling | 0.8706 | 0.5926 | 106.5 | 122 |
+| langchain | 0.8787 | 0.6200 | 85.6 | 134 |
+| unstructured | 0.8933 | 0.6025 | 106.9 | **99** |
+
+No embedder, no relevance rule, nothing of ours in the gold. Two caveats: WindowDiff
+punishes over-segmentation, so read it beside Pk; and unstructured's row covers 99 of
+134 documents because it hard-failed on 35 (26%). Also, 57% of the gold sections are
+shorter than our 200-word chunk floor, so DocStruct merges them by design.
+
+Against a chance floor that places N boundaries at random
+([`scripts/section_random_baseline.py`](https://github.com/CandyButcher27/DocStruct/blob/main/scripts/section_random_baseline.py), 122 docs),
+DocStruct leads by +0.16 to +0.18 Pk — and **five of the seven chunkers do not clearly
+beat random placement at their own chunk count**. The floor and the tool table are
+currently computed on different document subsets, so the direction is safe and the
+exact margin is not yet quotable.
+
+### What we lose
+
+- **An LLM chunker beats us.** LumberChunker leads under `region` and `page` and ties
+  under `span`. Its price: ~9,500 model calls on OHR-Bench, a hosted-model dependency,
+  and chunks that change between runs (52 vs 55 on one paper at temperature 0).
+- **Coverage and duplication.** On OHR-Bench, DocStruct keeps 0.9638 of the document's
+  word instances at 1.13× duplication (second highest of eight, after Docling), against
+  LangChain's 1.000 / 1.10. Our duplication comes from inline headers and separately
+  emitted table chunks.
+- **Context cost.** We retrieve 2,328 words per query against unstructured's 556 —
+  4.2× the token bill.
+- **Academic is our weakest domain** (span 0.457, 5th of 8, LumberChunker 0.535).
+  We win overall by winning law and manuals.
+- **The vision detector does not pay for itself**, so it is off by default. On
+  OHR-Bench it is worth +0.0012 span (p=0.80) and +0.0090 region (p=0.12). On PMC
+  section boundaries, geometry-only *beats* the hybrid at 2.4× the speed.
+
+Full runs with per-document breakdowns, paired-significance tables, extraction
+fidelity and the config snapshot behind each: [`reports/`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/). The write-up is
+[`paper/main.tex`](https://github.com/CandyButcher27/DocStruct/blob/main/paper/main.tex); corpora and checksums are
+[`datasets/`](https://github.com/CandyButcher27/DocStruct/blob/main/datasets/); what was tried and abandoned is [`notes.md`](https://github.com/CandyButcher27/DocStruct/blob/main/notes.md).
+
+**Known defects, recorded rather than fixed quietly:** a layout block spanning both
+columns can have its text extracted across the gutter, interleaving the columns into
+an unreadable section heading; and full-width elements above a two-column body — a
+title, an author block — sort after the columns rather than before. Both found by
+drawing the pipeline's real output (`notes.md` Stage 22), both open in
+[`ROADMAP.md`](https://github.com/CandyButcher27/DocStruct/blob/main/ROADMAP.md).
 
 ## How it works
 
@@ -260,9 +260,9 @@ model's softmax renamed.
 
 **The chunk-size floor**: a structural boundary only *ends* a chunk once it already
 holds `MIN_CHUNK_TOKENS` (200) words. Without it, a page of prose interleaved with three
-figures becomes four tiny chunks that rank poorly. The 200/500 bounds were chosen on an
-internal corpus whose gold was later withdrawn, and have not been re-tuned on a public
-benchmark yet.
+figures becomes four tiny chunks that rank poorly. The 200/500 bounds were first chosen
+on an internal corpus whose gold was later withdrawn, then re-swept on OHR-Bench and
+PMC, where no other setting beats them significantly on retrieval.
 
 Coordinates are **top-left** throughout (`y0` = top, y increasing downward), matching
 pdfplumber, so geometry, model (after a pixel→point transform), extraction and
@@ -272,7 +272,7 @@ break "same PDF in → same chunks out". All thresholds live in `config.py`, eac
 comment naming the measurement that chose it; values inherited from the v0 prototype
 are flagged `# unvalidated`.
 
-Deeper detail: [`gpt.md` §3](gpt.md).
+Deeper detail: [`gpt.md` §3](https://github.com/CandyButcher27/DocStruct/blob/main/gpt.md).
 
 ## Evaluation
 
@@ -317,7 +317,7 @@ python scripts/ablate.py --name min300 --set MIN_CHUNK_TOKENS=300
 
 `ablate.py` runs one adapter with `config` overrides applied, so a single chunking
 change is measured without re-running the unaffected baselines. Method, traps and the
-full protocol: [`gpt.md` §4](gpt.md).
+full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/main/gpt.md).
 
 ## Scope and limitations
 
@@ -329,9 +329,13 @@ full protocol: [`gpt.md` §4](gpt.md).
 - Geometry-only hierarchy is font-driven, so it can conflate title, author and section
   headers.
 - Rotated and margin text is filtered out of the reading flow.
-- **Every number above comes from one retrieval configuration** (`all-MiniLM-L6-v2` +
-  BM25 + RRF, k=5). Whether the relevance-rule inversion survives other encoders is
-  the open question gating publication.
+- **The headline tables use one retrieval configuration** (`all-MiniLM-L6-v2` +
+  BM25 + RRF, k=5). A sweep over three embedders (MiniLM, bge-base, e5-base) and three
+  retrievers (dense, BM25, hybrid) keeps DocStruct first or tied among model-free tools
+  under `span` and `region`. LumberChunker still leads `region` under dense and hybrid
+  retrieval, and Docling leads `page` under dense retrieval
+  ([`reports/sweep/summary.md`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/sweep/summary.md)). Docling and LumberChunker
+  were run with bge-base and e5-base only.
 - The determinism measurement is geometry-only; the hybrid path goes through CUDA,
   which is not guaranteed bit-reproducible.
 - **The internal arXiv corpus and every number measured on it are withdrawn** — a
@@ -342,11 +346,11 @@ full protocol: [`gpt.md` §4](gpt.md).
 
 ```
 docstruct/          the library (geometry, model, fusion, chunking, eval, cli)
-tests/              pytest suite, 227 tests
+tests/              pytest suite, 232 tests
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
 reports/            benchmark reports, each with its full config snapshot
-paper/              the ACL submission (main.tex + refs.bib)
+paper/              the ICON 2026 paper (main.tex + refs.bib)
 notes.md            chronological engineering log
 gpt.md              whole-project overview: aim, design, evaluation, findings
 ROADMAP.md          current work queue
@@ -357,7 +361,7 @@ ROADMAP.md          current work queue
 ```bash
 pip install uv
 uv venv && uv pip install -e ".[all]"
-uv run pytest -q                                     # 227 tests, ~4 min
+uv run pytest -q                                     # 232 tests, ~4 min
 ```
 
 Tests that need optional extras, real PDFs or an LLM self-skip when those are absent,
@@ -367,9 +371,22 @@ Contributions are welcome, with one standing rule: **any change to chunking, rea
 order or extraction must be measured** with `scripts/ablate.py` against the numbers in
 `reports/` before it is claimed as an improvement.
 Several elegant changes in this project's history measured worse and were turned off;
-that is recorded in [`gpt.md` §7](gpt.md) and [`notes.md`](notes.md) so nobody re-proposes
+that is recorded in [`gpt.md` §7](https://github.com/CandyButcher27/DocStruct/blob/main/gpt.md) and [`notes.md`](https://github.com/CandyButcher27/DocStruct/blob/main/notes.md) so nobody re-proposes
 them blind.
+
+## Citation
+
+DocStruct was presented at ICON 2026 (poster). If you use it, please cite:
+
+```bibtex
+@inproceedings{srivastava2026docstruct,
+  title     = {{DocStruct}: Layout-Aware {PDF} Chunking for Structured Document Retrieval},
+  author    = {Srivastava, Aryaman and Malapati, Aruna and Gavankar, Chetana},
+  booktitle = {Proceedings of the International Conference on Natural Language Processing (ICON)},
+  year      = {2026}
+}
+```
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](https://github.com/CandyButcher27/DocStruct/blob/main/LICENSE).
