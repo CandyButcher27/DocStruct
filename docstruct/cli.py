@@ -277,6 +277,15 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+_EXTRA_FOR_MODULE = {
+    "chromadb": "retrieval",
+    "sentence_transformers": "retrieval",
+    "rank_bm25": "retrieval",
+    "fitz": "viz",
+    "ultralytics": "model",
+}
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -284,7 +293,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             reconfigure(encoding="utf-8", errors="replace")
     parser = build_parser()
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except ModuleNotFoundError as e:
+        extra = _EXTRA_FOR_MODULE.get((e.name or "").split(".")[0])
+        if extra is None:
+            raise
+        print(
+            f'error: `docstruct {args.command}` needs {e.name}: pip install "docstruct-rag[{extra}]"',
+            file=sys.stderr,
+        )
+        return 1
 
 
 if __name__ == "__main__":
