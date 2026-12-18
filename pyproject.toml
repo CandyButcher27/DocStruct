@@ -33,7 +33,7 @@ dependencies = [
 [project.optional-dependencies]
 # ModelDetector rasterizes pages with PyMuPDF (fitz) before YOLO inference.
 model = ["ultralytics>=8.0", "pymupdf>=1.24"]
-retrieval = ["chromadb>=0.5", "sentence-transformers>=3.0"]
+retrieval = ["chromadb>=0.5", "sentence-transformers>=3.0", "rank-bm25>=0.2"]
 viz = ["pymupdf>=1.24"]
 # The eval LLM client is stdlib-only (urllib against any OpenAI-compatible
 # endpoint), so gold generation needs no extra package — only an API key.
@@ -57,6 +57,8 @@ all = [
     "langchain-text-splitters>=0.3",
     "pymupdf4llm>=0.0.17",
     "rank-bm25>=0.2",
+    "langchain-core>=0.3",
+    "llama-index-core>=0.11",
     "pytest>=8.0",
 ]
 
