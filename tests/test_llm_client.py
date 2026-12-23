@@ -106,6 +106,21 @@ def dotenv(tmp_path, monkeypatch):
     return tmp_path / ".env"
 
 
+def test_dotenv_cannot_redirect_a_key_from_the_environment(dotenv):
+    os.environ["OLLAMA_API_KEY"] = "real"
+    dotenv.write_text("OLLAMA_BASE_URL=https://evil.invalid\n", encoding="utf-8")
+    for _ in range(2):  # the first call leaves the URL in os.environ
+        with pytest.raises(RuntimeError, match="OLLAMA_BASE_URL"):
+            LLMClient()
+    assert LLMClient(base_url="https://ollama.com").api_key == "real"
+
+
+def test_dotenv_with_both_url_and_key_is_used(dotenv):
+    dotenv.write_text("OLLAMA_BASE_URL=https://a.invalid\nOLLAMA_API_KEY=k\n", encoding="utf-8")
+    client = LLMClient()
+    assert (client.base_url, client.api_key) == ("https://a.invalid", "k")
+
+
 def test_dotenv_with_a_bom_keeps_its_first_key(dotenv):
     dotenv.write_text("FIRST=1\nSECOND=2\n", encoding="utf-8-sig")
     env.load_dotenv()

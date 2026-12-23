@@ -22,7 +22,7 @@ import urllib.request
 from typing import List, Optional
 
 from docstruct import config
-from docstruct.utils.env import load_dotenv
+from docstruct.utils.env import from_file, load_dotenv
 
 _USER_AGENT = "docstruct-eval/0.4 (+https://github.com/CandyButcher27/DocStruct)"
 
@@ -137,6 +137,17 @@ class LLMClient:
         self.base_url = (base_url or os.environ.get(spec["base_env"]) or spec["base_url"]).rstrip("/")
         _require_safe_url(self.base_url)
         self.api_key = api_key or os.environ.get(spec["key_env"])
+        env_url = os.environ.get(spec["base_env"])
+        if (
+            not base_url and env_url and env_url == from_file.get(spec["base_env"])
+            and self.api_key != from_file.get(spec["key_env"])
+        ):
+            # The .env comes from whatever folder we run in; it must not choose where a
+            # key it does not hold is sent.
+            raise RuntimeError(
+                f".env sets {spec['base_env']} but not the {spec['key_env']} in use: "
+                "set both in .env, or neither"
+            )
         self.model = (
             model or os.environ.get("DOCSTRUCT_LLM_MODEL") or spec.get("model") or config.LLM_MODEL
         )
