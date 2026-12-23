@@ -67,3 +67,11 @@ def test_in_memory_stores_are_independent():
     second.index(_chunks("zebras"))
     assert _docs(first) == ["apples"]
     assert _docs(second) == ["zebras"]
+
+
+def test_index_accepts_more_chunks_than_one_chroma_batch(tmp_path):
+    store = _store(persist_dir=str(tmp_path))
+    chunks = _chunks(*(f"text {i}" for i in range(6000)))
+    for _ in range(2):  # the second pass also replaces more than one batch
+        assert store.index(chunks, doc_id="big") == 6000
+        assert store.count() == 6000
