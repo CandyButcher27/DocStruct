@@ -2150,3 +2150,68 @@ documents at a time per runner. Per-document time between the two identical side
 -9% to +15% on OHR-Bench and -3% to +3% on FinanceBench; corpus totals agreed within 0.2%.
 
 **Kept.** Measurement only; no pipeline change.
+
+## Two corpora for questions whose evidence spans pages (2026-12-24)
+
+FinanceBench has 35 questions with evidence on 2+ pages, too few to judge cross-page work.
+Two public corpora join the A/B harness, chosen and filtered before any DocStruct score on
+them was computed. `"corpora"` in `.github/ab.json` picks which corpora a run uses.
+
+| corpus | docs | pages | evidence rows | questions | on 2+ pages | gold licence |
+|---|---|---|---|---|---|---|
+| UDA-QA papers | 245 | 2,628 | 1,294 | 694 | 305 | CC-BY-SA-4.0 |
+| UDA-QA reports | 20 | 2,699 | 68 | 51 | 0 | CC-BY-SA-4.0 |
+| MMLongBench-Doc | 81 | 3,664 | 880 | 490 | 209 | CC-BY-NC-4.0 |
+
+**UDA-QA selection.** Papers: the first annotator who gave evidence, text evidence only,
+every highlighted sentence located in the PDF; a paper enters when at least one question has
+evidence on 2+ pages and brings all its usable questions. So the share of multi-page
+questions is a property of the rule, not of the source. Dropped questions: 258 with a
+sentence not found in the PDF, 153 without usable evidence. Reports: the first 20 filings by
+SHA-256 of the name. Every report question sits on one page, so reports only test long files.
+
+**MMLongBench-Doc selection.** Left out: unanswerable questions, questions without an evidence
+page, 39 documents without a text layer, 15 that are also in OHR-Bench by content. Eight
+documents also occur in FinanceBench and stay; no question is shared. The gold names pages and
+quotes no text, so span and region do not apply. Questions are split by evidence: text or
+table 212, chart or figure 240, layout 38. Page mode only asks whether the right page was
+retrieved, so a chart question can pass although its answer is not in the text.
+
+PDFs are downloaded by each job and never cached or uploaded, because redistribution is not
+clearly allowed. SHA-256 is checked against `reports/<corpus>_manifest.json`.
+
+**Reachability** (`gold_reachability.py`, pdfplumber text): UDA span 82.0%, region 59.5%;
+MMLongBench 99.4% of evidence pages have text. The UDA figure depends on the extractor: on
+every third paper (82 papers, 405 rows), PDFium text of the evidence page reaches 100% span
+and 98.5% region. That is partly by construction, since the gold was located in PDFium text.
+On the same rows, span also fires on some 400-word window two or more pages away from the
+evidence for 39% of rows, region for 10.6%. Read UDA by region and page; span flatters.
+
+**A/A run (main 33f46a3 against itself, Actions run 51460310205, 13 min).** Chunks and scores
+identical. This is the baseline:
+
+| corpus | mode | MRR | Recall@5 | all-evidence@5 (n) | all-evidence@5, 2+ pages (n) |
+|---|---|---|---|---|---|
+| UDA-QA | span | 0.6045 | 0.8642 | 0.8188 (745) | 0.7475 (305) |
+| UDA-QA | region | 0.4452 | 0.7335 | 0.6617 (745) | 0.5672 (305) |
+| UDA-QA | page | 0.5039 | 0.7996 | 0.7356 (745) | 0.6393 (305) |
+| MMLongBench-Doc | page | 0.3879 | 0.5989 | 0.5796 (490) | 0.4067 (209) |
+| - text or table | page | | | 0.5896 (212) | 0.4286 (91) |
+| - chart or figure | page | | | 0.5667 (240) | 0.4100 (100) |
+| - layout | page | | | 0.6053 (38) | 0.2778 (18) |
+
+MRR and Recall@5 are per evidence row, all-evidence per question. Parse time per ref: UDA
+1,021 s, MMLongBench 1,077 s, two documents at a time.
+
+**Defect found.** Three UDA reports (APD_2019, MA_2009, RSG_2016) crash `parse()` with
+pdfplumber's `ValueError: Bounding box ... parent page bounding box`; their pages have an
+origin other than (0, 0). They score zero and take 11 of the 51 report questions. Not fixed.
+
+**Reading order.** `scripts/score_order.py` runs the order tests of olmOCR-bench (ODC-BY-1.0;
+drafted by a language model, then checked by a person) on its 196 born-digital multi-column
+pages, 747 tests. DocStruct at 8697559: 0.1566, with 619 of 747 tests failing because the
+passage is not found intact. Controls: plain pdfplumber, which ignores columns, 0.1499; the
+PDF's own text order through PDFium 0.8527. Seven pages crash in pdfminer (`PdfminerException:
+PDF stream object ... does not have attribute 'N'`) for both pdfplumber and DocStruct.
+
+**Kept.** Measurement only; no pipeline change.
