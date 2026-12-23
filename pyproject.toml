@@ -33,9 +33,6 @@ dependencies = [
 [project.optional-dependencies]
 retrieval = ["chromadb>=0.5", "sentence-transformers>=3.0", "rank-bm25>=0.2"]
 viz = ["pymupdf>=1.24"]
-# The eval LLM client is stdlib-only (urllib against any OpenAI-compatible
-# endpoint), so gold generation needs no extra package — only an API key.
-eval = []
 benchmark = ["langchain-text-splitters>=0.3", "pymupdf4llm>=0.0.17", "rank-bm25>=0.2"]
 # unstructured-inference is listed explicitly: the `[pdf]` extra does not pull it
 # in current resolutions, and `partition_pdf` imports it at module load even under
@@ -56,7 +53,6 @@ all = [
     "rank-bm25>=0.2",
     "langchain-core>=0.3",
     "llama-index-core>=0.11",
-    "pytest>=8.0",
 ]
 
 [project.scripts]

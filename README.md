@@ -360,7 +360,7 @@ ROADMAP.md          current work queue
 
 ```bash
 pip install uv
-uv venv && uv pip install -e ".[all]"
+uv venv && uv pip install -e ".[all,dev]"
 uv run pytest -q                                     # 234 tests, ~4 min
 ```
 
