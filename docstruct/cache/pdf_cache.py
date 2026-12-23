@@ -15,21 +15,12 @@ from typing import List, Optional
 from docstruct import config
 from docstruct.schema import BoundingBox, Proposal
 
-# Every config value that can change block output (detection, fusion, reading order,
+# Every config value that can change block output (detection, deduplication, reading order,
 # text/table extraction, furniture, containment). Chunking keys are deliberately
 # absent — they are what the block cache exists to let us vary cheaply.
 _LAYOUT_CONFIG_KEYS = (
-    "IOU_MATCH_THRESHOLD",
     "NMS_IOU_THRESHOLD",
-    "CONFIRMED_BASE",
-    "CONFIRMED_MODEL_BOOST",
-    "CONFIRMED_AGREEMENT_BOOST",
-    "CONFIRMED_BBOX_MODEL_CONF",
-    "CONFIRMED_BBOX_IOU",
-    "DISPUTED_MULTIPLIER",
-    "UNILATERAL_MODEL_SCALE",
-    "UNILATERAL_GEOMETRY_SCALE",
-    "CONFIDENCE_BOUNDS",
+    "BLOCK_CONFIDENCE_SCALE",
     "COLUMN_GAP_RATIO",
     "CAPTION_MAX_DISTANCE",
     "XY_CUT",

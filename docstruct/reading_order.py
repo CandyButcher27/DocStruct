@@ -1,4 +1,4 @@
-"""Reading-order resolution and caption attachment over fused blocks.
+"""Reading-order resolution and caption attachment over blocks.
 
 Top-left coordinates: smaller ``y0`` is higher on the page, so blocks sort
 ASCENDING by ``y0`` within a column. Captions attach one-directionally

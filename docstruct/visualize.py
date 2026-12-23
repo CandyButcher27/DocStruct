@@ -1,4 +1,4 @@
-"""Render fused blocks as colored overlays on the source PDF (PyMuPDF).
+"""Render blocks as colored overlays on the source PDF (PyMuPDF).
 
 Useful for qualitative inspection and paper figures. Boxes are colored by label
 and annotated with ``label:source``. Coordinates are top-left points, matching

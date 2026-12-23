@@ -72,7 +72,7 @@ class ConfidenceBreakdown:
 
 @dataclass
 class Block:
-    """A fused, reading-ordered layout region."""
+    """A reading-ordered layout region."""
 
     bbox: BoundingBox
     label: Label

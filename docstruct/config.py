@@ -1,6 +1,6 @@
 """Central configuration: every numeric threshold the pipeline uses.
 
-No magic numbers live in detector or fusion code. Values marked ``# unvalidated``
+No magic numbers live in pipeline code. Values marked ``# unvalidated``
 are inherited from the v0 prototype and have not yet been tuned against the
 annotated evaluation set.
 
@@ -38,21 +38,12 @@ def override(**values):
             for k, v in saved.items():
                 setattr(module, k, v)
 
-# --- Fusion: matching ---
-IOU_MATCH_THRESHOLD = 0.35
-NMS_IOU_THRESHOLD = 0.5
+# --- Block deduplication ---
+# Of two proposals on a page overlapping above this IoU, the more confident one stays.
+NMS_IOU_THRESHOLD = 0.5  # unvalidated
+BLOCK_CONFIDENCE_SCALE = 0.60  # unvalidated; Block final confidence = detector score x this
 
-# --- Fusion: confirmed confidence formula ---
-CONFIRMED_BASE = 0.85
-CONFIRMED_MODEL_BOOST = 0.10
-CONFIRMED_AGREEMENT_BOOST = 0.05
-CONFIRMED_BBOX_MODEL_CONF = 0.8
-CONFIRMED_BBOX_IOU = 0.6
-
-# --- Fusion: disputed ---
-DISPUTED_MULTIPLIER = 0.85
-
-# --- Fusion: label-aware containment (§5.2) ---
+# --- Label-aware containment ---
 # Suppress a text block only when >= CONTAINMENT_MIN_RATIO of its area is inside a
 # table block whose serialized text already covers its words. The one case where
 # content provably exists twice; naive containment suppression lost 28% of content
@@ -60,15 +51,6 @@ DISPUTED_MULTIPLIER = 0.85
 # 2.06x duplication. [MEASURE with duplication as primary readout, MRR as guard]
 LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
-
-# --- Fusion: unilateral scaling ---
-UNILATERAL_MODEL_SCALE = 0.75  # unvalidated
-UNILATERAL_GEOMETRY_SCALE = 0.60  # unvalidated
-
-CONFIDENCE_BOUNDS = {
-    "unilateral_model": {"floor": 0.40, "ceiling": 0.85},  # unvalidated
-    "unilateral_geometry": {"floor": 0.25, "ceiling": 0.65},  # unvalidated
-}
 
 # --- Reading order ---
 COLUMN_GAP_RATIO = 0.15         # legacy centre-gap column split (XY_CUT = False)

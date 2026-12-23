@@ -106,7 +106,7 @@ def _metadata(section: SectionPath, blocks: List[Block]) -> dict:
 def build_chunks(
     blocks: List[Block], levels: Optional[Dict[str, int]] = None
 ) -> List[Chunk]:
-    """Build the chunk list from fused, reading-ordered, text-populated blocks."""
+    """Build the chunk list from reading-ordered, text-populated blocks."""
     if levels is None:
         levels = assign_header_levels(blocks)
 

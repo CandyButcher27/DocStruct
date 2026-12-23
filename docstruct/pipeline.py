@@ -1,4 +1,4 @@
-"""End-to-end orchestration: PDF -> fused blocks -> chunks.
+"""End-to-end orchestration: PDF -> blocks -> chunks.
 
 Proposals are deduplicated per page. Reading order is assigned per page then offset
 into a single document-global sequence.
@@ -15,9 +15,7 @@ from docstruct import config as _config
 from docstruct.errors import open_pdf
 from docstruct.schema import Block, Chunk
 from docstruct.geometry import detector as geometry_detector
-from docstruct.fusion.matcher import match_proposals
-from docstruct.fusion.fusion import fuse
-from docstruct.fusion.containment import suppress_text_in_tables
+from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
 from docstruct.reading_order import assign_reading_order
 from docstruct.extraction.text_extractor import populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
@@ -95,7 +93,7 @@ def run_pipeline(
     for page_index, page_num in enumerate(pages):
         if on_page is not None:
             on_page(page_index, len(pages))
-        blocks = fuse(match_proposals([], geo_by_page[page_num]))
+        blocks = blocks_from_proposals(geo_by_page[page_num])
         for block in blocks:
             block.block_id = f"block_{id_counter:04d}"
             id_counter += 1
