@@ -77,6 +77,9 @@ graphify-out/
 # Personal working documents, not project artifacts
 interview_prep_*.md
 data/ohrbench/
+data/uda/
+data/mmlongbench/
+data/olmocr_order/
 data/ohr_subset/
 data/papers/
 data/pmc/
