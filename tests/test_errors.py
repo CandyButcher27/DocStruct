@@ -122,3 +122,8 @@ def test_corrupt_page_content_is_an_invalid_pdf(tmp_path):
     with pytest.raises(InvalidPDFError, match="could not read page 1") as err:
         docstruct.parse(pdf)
     assert err.value.__cause__ is not None
+
+
+def test_parse_many_checks_on_error_when_called():
+    with pytest.raises(ValueError):
+        docstruct.parse_many([], on_error="explode")

@@ -346,13 +346,17 @@ def parse_many(
     if on_error not in ("raise", "return"):
         raise ValueError("on_error must be 'raise' or 'return'")
 
-    with cf.ProcessPoolExecutor(max_workers=workers) as ex:
-        futures = {ex.submit(parse, p, **kwargs): p for p in paths}
-        for fut in cf.as_completed(futures):
-            path = futures[fut]
-            try:
-                yield path, fut.result()
-            except Exception as err:  # noqa: BLE001
-                if on_error == "raise":
-                    raise
-                yield path, err
+    def results():
+        with cf.ProcessPoolExecutor(max_workers=workers) as ex:
+            futures = {ex.submit(parse, p, **kwargs): p for p in paths}
+            for fut in cf.as_completed(futures):
+                path = futures[fut]
+                try:
+                    yield path, fut.result()
+                except Exception as err:  # noqa: BLE001
+                    if on_error == "raise":
+                        raise
+                    yield path, err
+
+    # A nested generator, so bad arguments raise here and not at the first next().
+    return results()
