@@ -9,7 +9,8 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - caption    -> figure_caption chunk, linked to its target figure/table
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
-- references -> skipped entirely
+- references -> citation text under a references heading is skipped; anything there
+                that does not read like citations is kept
 
 A structural boundary only *ends* the running text chunk once it holds at least
 ``MIN_CHUNK_TOKENS`` words; below the floor the boundary is crossed and the buffer
@@ -42,6 +43,13 @@ _REFERENCES_RE = re.compile(
     r"(\s+(and\s+(notes|further\s+reading)|cited|\(?continued\)?))?[\s.:]*$",
     re.IGNORECASE,
 )
+_CITATION_MARK_RE = re.compile(
+    r"\b(?:19|20)\d\d[a-z]?\b|\b[A-Z]\.|\d\s?[-\u2013]\s?\d"
+    r"|^\s*(?:\[\d+\]|\d{1,3}\.\s(?=[A-Z]))"
+    r"|(?i:\bdoi\b|arxiv|https?://|\bet al\b|\bpp\.|\bin:"
+    r"|\b(?:proceedings|conference|journal)\b)",
+    re.MULTILINE,
+)
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 
@@ -60,6 +68,14 @@ def _set_section(section: SectionPath, level: int, name: Optional[str]) -> None:
         section.h2, section.h3 = name, None
     else:
         section.h3 = name
+
+
+def _is_citation_text(text: str) -> bool:
+    words = text.split()
+    if all(w.isdigit() for w in words):  # page number
+        return True
+    marks = len(_CITATION_MARK_RE.findall(text))
+    return marks / len(words) >= config.REFERENCE_MIN_CITATION_DENSITY
 
 
 def _running_line_ids(blocks: List[Block]) -> Set[str]:
@@ -234,24 +250,24 @@ def build_chunks(
         elif block.label == "table":
             if config.BREAK_TEXT_ON_TABLE:
                 boundary_flush()
-            if refs_level is None:
-                for segment in _table_segments(block):
-                    emit("table", segment, [block])
+            for segment in _table_segments(block):
+                emit("table", segment, [block])
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:
                 boundary_flush()
-            if refs_level is None:
-                ids = [block.block_id]
-                if block.caption_target_id:
-                    ids.append(block.caption_target_id)
-                emit("figure_caption", block.text or "", [block], ids=ids)
+            ids = [block.block_id]
+            if block.caption_target_id:
+                ids.append(block.caption_target_id)
+            emit("figure_caption", block.text or "", [block], ids=ids)
 
         elif block.label == "figure":
             continue
 
         else:  # text
-            if refs_level is not None:
+            if refs_level is not None and (
+                block.block_id in running_lines or _is_citation_text(block.text or "")
+            ):
                 if config.KEEP_REFERENCES and (block.text or "").strip():
                     ref_buffer.append(block)
                 continue

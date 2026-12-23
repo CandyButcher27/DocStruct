@@ -207,6 +207,13 @@ BREAK_TEXT_ON_CAPTION = False
 # section-path metadata. Without this, text that is laid out as a heading (titles,
 # author lines, run-in headers) exists in no chunk and can never be retrieved.
 INLINE_HEADER_TEXT = True
+# Text after a references heading is dropped only if it reads like citations: at least
+# this many citation marks (year, initial, "[3]", page range, doi, venue word) per word.
+# Text that reads otherwise is kept, because reading order can put a body after the
+# heading. Measured 2026-12-24 on the text blocks of 5+ words under a references heading
+# in 31 OHR-Bench/FinanceBench and 28 PMC page slices: citation blocks score 0.076 and
+# up, body text 0.049 and down.
+REFERENCE_MIN_CITATION_DENSITY = 0.06
 # Emit reference/bibliography sections as chunk_type "references" instead of dropping
 # them (the default). Excluded from retrieval indexing by default; useful for
 # citation-analysis users. Makes the dead "references" enum value real. [MEASURE that

@@ -375,7 +375,7 @@ def test_mean_confidence_is_the_same_on_every_python_version():
 def test_only_a_whole_references_heading_drops_its_section(heading, kept):
     chunks = build_chunks([
         _blk("h", "header", heading, 0, font_size=14),
-        _blk("t", "text", "body words", 1),
+        _blk("t", "text", "[1] A. Someone. In: Proceedings, 2020.", 1),
     ])
     assert bool(chunks) is kept
 
@@ -414,3 +414,31 @@ def test_running_header_does_not_end_the_references():
             block.reading_order += 2 * page
         blocks += [head, cite]
     assert build_chunks(blocks) == []
+
+
+_CITATION = ("[1] A. Aghajanyan, A. Gupta, and L. Zettlemoyer. Muppet: Massive multi-task "
+             "representations. In Proceedings of EMNLP 2021, pages 5799-5811.")
+
+
+def test_body_ordered_after_the_references_heading_is_kept():
+    # Headings of a single-column page can all be ordered ahead of their bodies.
+    chunks = build_chunks([
+        _blk("h0", "header", "Conclusion", 0, font_size=14),
+        _blk("h1", "header", "References", 1, font_size=14),
+        _blk("t", "text", "We investigate the limitation of bounded memory", 2),
+        _blk("r", "text", _CITATION, 3),
+        _blk("n", "text", "10", 4),
+    ])
+    assert [c.content for c in chunks] == [
+        "Conclusion\nWe investigate the limitation of bounded memory"]
+    assert chunks[0].section_path.h1 == "Conclusion"
+
+
+def test_tables_and_captions_after_references_are_kept():
+    chunks = build_chunks([
+        _blk("h", "header", "References", 0, font_size=14),
+        _blk("r", "text", _CITATION, 1),
+        _blk("c", "caption", "Table 5: Sales by year", 2),
+        _blk("t", "table", "Sales 2019 2020 2021", 3),
+    ])
+    assert [c.chunk_type for c in chunks] == ["figure_caption", "table"]
