@@ -1,4 +1,9 @@
+import contextlib
 import json
+import os
+import shutil
+
+import pytest
 
 import docstruct
 from docstruct.document import Document
@@ -132,3 +137,42 @@ def test_parse_on_page_callback_fires_per_page():
     assert seen and seen[0][0] == 0
     assert all(n == seen[0][1] for _, n in seen)
     assert [i for i, _ in seen] == list(range(len(seen)))
+
+
+@pytest.mark.parametrize("method", ["to_json", "to_jsonl", "to_markdown"])
+def test_export_refuses_to_overwrite_the_input(tmp_path, monkeypatch, method):
+    pdf = tmp_path / "paper.pdf"
+    pdf.write_bytes(b"%PDF original")
+    (tmp_path / "sub").mkdir()
+    os.link(pdf, tmp_path / "hardlink.pdf")
+    monkeypatch.chdir(tmp_path)
+    doc = Document("paper.pdf", _doc().blocks, _doc().chunks, {})
+    for out in ("paper.pdf", pdf, "sub/../paper.pdf", "hardlink.pdf"):
+        with pytest.raises(shutil.SameFileError):
+            getattr(doc, method)(out)
+    monkeypatch.chdir(tmp_path / "sub")
+    with pytest.raises(shutil.SameFileError):
+        getattr(doc, method)("../paper.pdf")
+    assert pdf.read_bytes() == b"%PDF original"
+
+    other = tmp_path / "existing.txt"
+    other.write_text("old", encoding="utf-8")
+    getattr(doc, method)(other)
+    assert other.read_text(encoding="utf-8") != "old"
+
+
+@pytest.mark.parametrize("args", [["--out"], ["--format", "md", "--out"],
+                                  ["--format", "text", "--out"], ["--json"]])
+def test_cli_run_refuses_to_overwrite_the_input(tmp_path, args):
+    fitz = pytest.importorskip("fitz")
+    from docstruct.cli import main
+
+    pdf = tmp_path / "paper.pdf"
+    with fitz.open() as src:
+        src.new_page().insert_text((72, 72), "some text")
+        src.save(pdf)
+    before = pdf.read_bytes()
+    (tmp_path / "sub").mkdir()
+    with contextlib.suppress(shutil.SameFileError):
+        main(["run", str(pdf), *args, str(tmp_path / "sub" / ".." / "paper.pdf")])
+    assert pdf.read_bytes() == before

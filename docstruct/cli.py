@@ -7,6 +7,7 @@ import os
 import sys
 from typing import Optional, Sequence
 
+from docstruct.document import refuse_overwrite
 from docstruct.pipeline import run_pipeline
 
 
@@ -17,6 +18,13 @@ def _section_label(section) -> str:
 
 def _cmd_run(args) -> int:
     import docstruct
+
+    # Back-compat: --json is an alias for --format json --out <path>.
+    out, fmt = args.out, args.format
+    if args.json:
+        out, fmt = args.json, "json"
+    if out:
+        refuse_overwrite(out, args.pdf)
 
     doc = docstruct.parse(args.pdf, cache_dir=args.cache_dir)
     diag = doc.diagnostics
@@ -31,10 +39,6 @@ def _cmd_run(args) -> int:
         print(f"  [{chunk.chunk_type}] {_section_label(chunk.section_path)} "
               f"(p{chunk.page_num}): {preview}")
 
-    # Back-compat: --json is an alias for --format json --out <path>.
-    out, fmt = args.out, args.format
-    if args.json:
-        out, fmt = args.json, "json"
     if out:
         if fmt == "md":
             payload = doc.to_markdown()
@@ -85,6 +89,7 @@ def _cmd_query(args) -> int:
 def _cmd_visualize(args) -> int:
     from docstruct.visualize import render_annotated
 
+    refuse_overwrite(args.out, args.pdf)
     result = run_pipeline(args.pdf, cache_dir=args.cache_dir)
     out = render_annotated(args.pdf, result.blocks, args.out)
     print(f"wrote annotated PDF -> {out}")
@@ -94,6 +99,7 @@ def _cmd_visualize(args) -> int:
 def _cmd_export_annotations(args) -> int:
     from docstruct.eval.annotate import export_annotation_session
 
+    refuse_overwrite(args.out, args.pdf)
     out, n_boxes, n_pages = export_annotation_session(
         args.pdf, args.out, dpi=args.dpi
     )

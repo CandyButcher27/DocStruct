@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Tuple
 
+from docstruct.document import refuse_overwrite
 from docstruct.schema import Block
 
 _LABEL_COLORS: Dict[str, Tuple[float, float, float]] = {
@@ -25,6 +26,7 @@ def render_annotated(pdf_path: str, blocks: List[Block], out_path: str) -> str:
     """Draw block boxes onto a copy of the PDF and save it to ``out_path``."""
     import fitz
 
+    refuse_overwrite(out_path, pdf_path)
     by_page: Dict[int, List[Block]] = {}
     for block in blocks:
         by_page.setdefault(block.page_num, []).append(block)
