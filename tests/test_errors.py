@@ -9,6 +9,7 @@ from docstruct.errors import (
     InvalidPDFError,
     open_pdf,
 )
+from tests.raw_pdf import text, write_pdf
 
 
 def test_version_matches_pyproject():
@@ -101,3 +102,23 @@ def test_parse_bytes_accepts_what_parse_accepts(tmp_path):
     padded.write_bytes(data)
     assert "hello words" in docstruct.parse(padded).text
     assert docstruct.parse_bytes(data).text == docstruct.parse(padded).text
+
+
+@pytest.mark.parametrize("attrs, content", [
+    (b"", text(72, 700, "no MediaBox")),
+    (b"/MediaBox[0 0 612]", text(72, 700, "short MediaBox")),
+    (b"/MediaBox[0 0 612 792]/Rotate/Foo", text(72, 700, "bad Rotate")),
+])
+def test_malformed_page_is_an_invalid_pdf(tmp_path, attrs, content):
+    pdf = write_pdf(tmp_path / "bad.pdf", [(attrs, content)])
+    with pytest.raises(InvalidPDFError, match="bad.pdf") as err:
+        docstruct.parse(pdf)
+    assert err.value.__cause__ is not None
+
+
+def test_corrupt_page_content_is_an_invalid_pdf(tmp_path):
+    pdf = write_pdf(tmp_path / "bad.pdf", [(b"/MediaBox[0 0 612 792]", text(72, 700, "words"))])
+    pdf.write_bytes(pdf.read_bytes().replace(b"<</Length", b"<</Filter/Nope/Length"))
+    with pytest.raises(InvalidPDFError, match="could not read page 1") as err:
+        docstruct.parse(pdf)
+    assert err.value.__cause__ is not None

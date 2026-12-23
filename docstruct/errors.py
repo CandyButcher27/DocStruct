@@ -55,6 +55,7 @@ def open_pdf(pdf_path: str, *, password: Optional[str] = None) -> Iterator["pdfp
     with open_file(pdf_path) as stream:
         try:
             pdf = pdfplumber.open(stream, password=password or "")
+            pdf.pages  # built lazily; a malformed page tree or MediaBox raises here
         except Exception as exc:  # pdfminer raises a wide, undocumented surface
             if _is_encryption_error(exc):
                 raise EncryptedPDFError(
@@ -65,3 +66,14 @@ def open_pdf(pdf_path: str, *, password: Optional[str] = None) -> Iterator["pdfp
             yield pdf
         finally:
             pdf.close()
+
+
+def load_page(page) -> None:
+    """Parse a page's content now, so a corrupt one raises InvalidPDFError here rather
+    than a pdfminer error from whichever pdfplumber call touches the page first."""
+    try:
+        page.objects
+    except Exception as exc:  # content streams fail as widely as the file itself
+        raise InvalidPDFError(
+            f"{page.pdf.stream.name}: could not read page {page.page_number} ({exc})"
+        ) from exc

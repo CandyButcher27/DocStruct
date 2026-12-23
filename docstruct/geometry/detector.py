@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List
 
 from docstruct import config
-from docstruct.errors import open_pdf
+from docstruct.errors import load_page, open_pdf
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -184,6 +184,7 @@ def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:
 
 def detect_page(page, page_num: int) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
+    load_page(page)
     proposals: List[Proposal] = []
     counter = 0
     page_area = page.width * page.height
