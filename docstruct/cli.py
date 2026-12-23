@@ -8,7 +8,13 @@ import sys
 from typing import Optional, Sequence
 
 from docstruct.document import refuse_overwrite
+from docstruct.errors import DocStructError
 from docstruct.pipeline import run_pipeline
+
+
+def _fail(message) -> int:
+    print("error: " + " ".join(str(message).split()), file=sys.stderr)
+    return 1
 
 
 def _section_label(section) -> str:
@@ -280,6 +286,7 @@ _EXTRA_FOR_MODULE = {
     "sentence_transformers": "retrieval",
     "rank_bm25": "retrieval",
     "fitz": "viz",
+    "pymupdf": "viz",
 }
 
 
@@ -301,6 +308,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             file=sys.stderr,
         )
         return 1
+    except (DocStructError, OSError) as e:
+        return _fail(e)
 
 
 if __name__ == "__main__":
