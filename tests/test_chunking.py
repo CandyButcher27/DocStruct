@@ -461,3 +461,16 @@ def test_keep_references_loses_no_words(monkeypatch):
     chunks = build_chunks(blocks)
     assert sorted(" ".join(c.content for c in chunks).split()) == sorted(
         " ".join(b.text for b in blocks).split())
+
+
+def test_no_chunk_is_only_the_overlap_of_the_previous_one(monkeypatch):
+    from docstruct import config
+    monkeypatch.setattr(config, "MAX_CHUNK_TOKENS", 20)
+    monkeypatch.setattr(config, "CHUNK_OVERLAP_TOKENS", 5)
+    blocks = [
+        _blk("a", "text", " ".join(f"a{i}" for i in range(16)), 0),
+        _blk("b", "text", "b0 b1 b2 b3", 1),
+    ]
+    assert len(build_chunks(blocks)) == 1
+    more = build_chunks(blocks + [_blk("c", "text", "new words", 2)])
+    assert more[1].content == "b0 b1 b2 b3\nnew words"

@@ -151,6 +151,7 @@ def build_chunks(
     chunks: List[Chunk] = []
     buffer: List[Block] = []
     buffer_section: Optional[SectionPath] = None
+    carried = 0  # leading buffer blocks already emitted, kept as overlap
     ref_buffer: List[Block] = []
     ref_path = SectionPath("References")
     # Level of the open references heading. `section` stays on the section before it,
@@ -205,11 +206,14 @@ def build_chunks(
         already holds ``MIN_CHUNK_TOKENS`` words, otherwise the boundary is crossed
         and accumulation continues.
         """
-        nonlocal buffer, buffer_section
+        nonlocal buffer, buffer_section, carried
         if not buffer:
             return
         path = buffer_section if buffer_section is not None else _snapshot(section)
         if not force and _token_count(buffer) < config.MIN_CHUNK_TOKENS:
+            return
+        if len(buffer) == carried:
+            buffer, buffer_section, carried = [], None, 0
             return
         chunk_type = "abstract" if _in_abstract(path) else "text"
         content = "\n".join(b.text for b in buffer if b.text)
@@ -225,9 +229,9 @@ def build_chunks(
                 words += bw
             buffer = overlap
             buffer_section = _snapshot(section) if overlap else None
+            carried = len(overlap)
         else:
-            buffer = []
-            buffer_section = None
+            buffer, buffer_section, carried = [], None, 0
 
     def boundary_flush() -> None:
         flush_text(keep_overlap=config.OVERLAP_ON_BOUNDARY, force=False)
