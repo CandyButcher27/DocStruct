@@ -18,13 +18,11 @@ def _section_label(section) -> str:
 def _cmd_run(args) -> int:
     import docstruct
 
-    doc = docstruct.parse(args.pdf, weights=args.weights, cache_dir=args.cache_dir)
+    doc = docstruct.parse(args.pdf, cache_dir=args.cache_dir)
     diag = doc.diagnostics
     print(
-        f"[{diag['mode']}] pages={diag['pages']} blocks={diag['n_blocks']} "
-        f"chunks={diag['n_chunks']} "
-        f"(matched={diag['matched']}, uni_model={diag['unmatched_model']}, "
-        f"uni_geo={diag['unmatched_geometry']})"
+        f"pages={diag['pages']} blocks={diag['n_blocks']} "
+        f"chunks={diag['n_chunks']}"
     )
     for chunk in doc.chunks[: args.limit]:
         preview = chunk.content.replace("\n", " ")
@@ -56,7 +54,7 @@ def _cmd_index(args) -> int:
     store = VectorStore(persist_dir=args.db)
     total = 0
     for pdf in args.pdfs:
-        result = run_pipeline(pdf, weights=args.weights, cache_dir=args.cache_dir)
+        result = run_pipeline(pdf, cache_dir=args.cache_dir)
         n = store.index(result.chunks, doc_id=pdf)
         total += n
         print(f"indexed {n} chunks from {pdf}")
@@ -87,7 +85,7 @@ def _cmd_query(args) -> int:
 def _cmd_visualize(args) -> int:
     from docstruct.visualize import render_annotated
 
-    result = run_pipeline(args.pdf, weights=args.weights, cache_dir=args.cache_dir)
+    result = run_pipeline(args.pdf, cache_dir=args.cache_dir)
     out = render_annotated(args.pdf, result.blocks, args.out)
     print(f"wrote annotated PDF -> {out}")
     return 0
@@ -97,7 +95,7 @@ def _cmd_export_annotations(args) -> int:
     from docstruct.eval.annotate import export_annotation_session
 
     out, n_boxes, n_pages = export_annotation_session(
-        args.pdf, args.out, weights=args.weights, dpi=args.dpi
+        args.pdf, args.out, dpi=args.dpi
     )
     print(f"wrote draft session -> {out} ({n_boxes} boxes, {n_pages} pages)")
     print("Open tools/annotate.html in a browser, load this file, correct the "
@@ -130,7 +128,7 @@ def _cmd_gen_qa(args) -> int:
         if os.path.basename(pdf) in done:
             print(f"  {pdf}: skip (already done)", flush=True)
             continue
-        items = generate_for_pdf(pdf, client, weights=args.weights, n=args.per_doc,
+        items = generate_for_pdf(pdf, client, n=args.per_doc,
                                  cache_dir=args.cache_dir, max_chars=args.max_chars)
         all_items.extend(items)
         save_qa(all_items, args.out)  # incremental: survive interruptions
@@ -151,7 +149,7 @@ def _cmd_benchmark(args) -> int:
     qa = load_qa(args.qa)
     pdfs = sorted(_glob.glob(os.path.join(args.pdfs_dir, "*.pdf")))
     names = args.tools.split(",") if args.tools else None
-    adapters = get_adapters(names, weights=args.weights, cache_dir=args.cache_dir)
+    adapters = get_adapters(names, cache_dir=args.cache_dir)
     skipped = [n for n in (names or _ALL) if n not in adapters]
     print(f"tools: {list(adapters)}  skipped: {skipped}")
 
@@ -187,7 +185,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_p = sub.add_parser("run", help="Run the pipeline on a PDF and print chunks")
     run_p.add_argument("pdf", help="path to a born-digital PDF")
-    run_p.add_argument("--weights", default=None, help="YOLOv8 weights to enable hybrid mode")
     run_p.add_argument("--cache-dir", default=None, help="cache detector proposals here")
     run_p.add_argument("--json", default=None, help="(deprecated) alias for --format json --out")
     run_p.add_argument("--format", choices=("json", "md", "text"), default="json",
@@ -199,7 +196,6 @@ def build_parser() -> argparse.ArgumentParser:
     idx_p = sub.add_parser("index", help="Index one or more PDFs into a vector store")
     idx_p.add_argument("pdfs", nargs="+", help="PDF paths to index")
     idx_p.add_argument("--db", required=True, help="Chroma persist directory")
-    idx_p.add_argument("--weights", default=None)
     idx_p.add_argument("--cache-dir", default=None)
     idx_p.set_defaults(func=_cmd_index)
 
@@ -216,24 +212,21 @@ def build_parser() -> argparse.ArgumentParser:
     v_p = sub.add_parser("visualize", help="Render an annotated PDF of detected blocks")
     v_p.add_argument("pdf", help="path to a born-digital PDF")
     v_p.add_argument("--out", required=True, help="output annotated PDF path")
-    v_p.add_argument("--weights", default=None)
     v_p.add_argument("--cache-dir", default=None)
     v_p.set_defaults(func=_cmd_visualize)
 
     e_p = sub.add_parser(
         "export-annotations",
-        help="Export a model-assisted annotation session for tools/annotate.html",
+        help="Export a pre-filled annotation session for tools/annotate.html",
     )
     e_p.add_argument("pdf", help="path to a born-digital PDF")
     e_p.add_argument("--out", required=True, help="session JSON output path")
-    e_p.add_argument("--weights", default=None, help="weights for hybrid pre-fill")
     e_p.add_argument("--dpi", type=int, default=110, help="page render DPI for the UI")
     e_p.set_defaults(func=_cmd_export_annotations)
 
     g_p = sub.add_parser("gen-qa", help="Generate LLM Q&A gold for benchmarking")
     g_p.add_argument("pdfs", nargs="+", help="PDF paths")
     g_p.add_argument("--out", required=True, help="output Q&A JSON path")
-    g_p.add_argument("--weights", default=None, help="weights for hybrid chunking")
     g_p.add_argument("--per-doc", type=int, default=5, help="questions per document")
     g_p.add_argument("--model", default=None, help="LLM model id (default gpt-oss:120b)")
     g_p.add_argument("--provider", default="ollama", choices=("ollama", "groq", "openai"),
@@ -254,7 +247,6 @@ def build_parser() -> argparse.ArgumentParser:
     b_p.add_argument("--report-md", default="reports/baseline_report.md")
     b_p.add_argument("--report-json", default="reports/baseline_results.json")
     b_p.add_argument("--tools", default=None, help="comma list (default: all available)")
-    b_p.add_argument("--weights", default=None, help="weights for the DocStruct adapter")
     b_p.add_argument("--top-k", type=int, default=5)
     b_p.add_argument("--model", default=None, help="LLM model id used (recorded in report)")
     b_p.add_argument("--cache-dir", default=None, help="reuse cached detector proposals from gen-qa")
@@ -282,7 +274,6 @@ _EXTRA_FOR_MODULE = {
     "sentence_transformers": "retrieval",
     "rank_bm25": "retrieval",
     "fitz": "viz",
-    "ultralytics": "model",
 }
 
 

@@ -31,8 +31,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# ModelDetector rasterizes pages with PyMuPDF (fitz) before YOLO inference.
-model = ["ultralytics>=8.0", "pymupdf>=1.24"]
 retrieval = ["chromadb>=0.5", "sentence-transformers>=3.0", "rank-bm25>=0.2"]
 viz = ["pymupdf>=1.24"]
 # The eval LLM client is stdlib-only (urllib against any OpenAI-compatible
@@ -50,7 +48,6 @@ dev = ["pytest>=8.0", "build>=1.2", "twine>=5.0"]
 langchain = ["langchain-core>=0.3"]
 llamaindex = ["llama-index-core>=0.11"]
 all = [
-    "ultralytics>=8.0",
     "chromadb>=0.5",
     "sentence-transformers>=3.0",
     "pymupdf>=1.24",
@@ -73,7 +70,7 @@ Repository = "https://github.com/CandyButcher27/DocStruct"
 
 [tool.setuptools.packages.find]
 include = ["docstruct*"]
-exclude = ["tests*", "data*", "weights*"]
+exclude = ["tests*", "data*"]
 
 [tool.setuptools.package-data]
 docstruct = ["py.typed"]

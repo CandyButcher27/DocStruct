@@ -70,9 +70,6 @@ _LAYOUT_CONFIG_KEYS = (
     "LABEL_AWARE_CONTAINMENT",
     "CONTAINMENT_MIN_RATIO",
     "CAPTION_PREFIX_PATTERN",
-    "MODEL_DPI",
-    "MODEL_CONF_THRESHOLD",
-    "DOCLAYNET_LABEL_MAP",
 )
 
 
@@ -115,24 +112,15 @@ def proposals_from_json(payload: str) -> List[Proposal]:
 
 
 class ProposalCache:
-    """JSON-on-disk cache of ``List[Proposal]`` keyed by file hash + namespace."""
-
-    namespace = "geometry"
-    # Geometry detection reads layout config (columns, headers, figures, tables), so
-    # its cache key must track it or a config change silently serves stale proposals.
-    config_aware = True
+    """JSON-on-disk cache of ``List[Proposal]`` keyed by file hash + layout config."""
 
     def __init__(self, cache_dir: str) -> None:
         self.cache_dir = cache_dir
         os.makedirs(cache_dir, exist_ok=True)
 
-    def _key(self, pdf_path: str) -> str:
-        if self.config_aware:
-            return f"{file_hash(pdf_path)}.{self.namespace}.{layout_config_fingerprint()}.json"
-        return f"{file_hash(pdf_path)}.{self.namespace}.json"
-
     def _path(self, pdf_path: str) -> str:
-        return os.path.join(self.cache_dir, self._key(pdf_path))
+        name = f"{file_hash(pdf_path)}.geometry.{layout_config_fingerprint()}.json"
+        return os.path.join(self.cache_dir, name)
 
     def get(self, pdf_path: str) -> Optional[List[Proposal]]:
         path = self._path(pdf_path)

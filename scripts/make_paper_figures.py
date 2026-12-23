@@ -264,8 +264,7 @@ def main() -> int:
 
 
 # ---------------------------------------------------------------- figure 1
-def fig_pipeline(pdf="data/raw-pdfs/doc1.pdf", page=1,
-                 weights="weights/yolov8m-doclaynet.pt"):
+def fig_pipeline(pdf="data/raw-pdfs/doc1.pdf", page=1):
     """Teaser: one real page at three stages. Shares its renderer with the README
     animation, so the paper and the repo front page cannot disagree."""
     import importlib.util
@@ -275,11 +274,9 @@ def fig_pipeline(pdf="data/raw-pdfs/doc1.pdf", page=1,
     spec.loader.exec_module(mrg)
 
     from docstruct.pipeline import run_pipeline
-    from docstruct.schema import Source
     from PIL import ImageDraw
 
-    w = weights if os.path.exists(os.path.join(ROOT, weights)) else None
-    res = run_pipeline(os.path.join(ROOT, pdf), weights=os.path.join(ROOT, w) if w else None)
+    res = run_pipeline(os.path.join(ROOT, pdf))
     blocks = sorted([b for b in res.blocks if b.page_num == page],
                     key=lambda b: b.reading_order)
     base, zoom = mrg.render_page(os.path.join(ROOT, pdf), page, 620)
@@ -312,10 +309,9 @@ def fig_pipeline(pdf="data/raw-pdfs/doc1.pdf", page=1,
         d.line(pts, fill=(37, 99, 235), width=2)
     panels.append(im)
 
-    conf = sum(1 for b in blocks if b.source == Source.CONFIRMED)
     titles = [
         "(a) input page",
-        f"(b) fused blocks ({conf} seen by both detectors)",
+        f"(b) {len(blocks)} layout blocks",
         f"(c) reading order + {len({chunk_of[b.block_id] for b in blocks if b.block_id in chunk_of})} chunks",
     ]
     # Crop to the top of the page: at column width a whole page is an unreadable
@@ -337,7 +333,7 @@ def fig_pipeline(pdf="data/raw-pdfs/doc1.pdf", page=1,
             sp.set_visible(True); sp.set_color("#d4d4d8"); sp.set_linewidth(0.6)
     fig.savefig(os.path.join(OUT, "pipeline.pdf"), bbox_inches="tight")
     plt.close(fig)
-    print(f"  pipeline: {len(blocks)} blocks, {conf} confirmed, weights={'on' if w else 'OFF'}")
+    print(f"  pipeline: {len(blocks)} blocks")
 
 
 if __name__ == "__main__":

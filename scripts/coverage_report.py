@@ -26,8 +26,7 @@ from docstruct.eval.coverage import raw_document_text, text_coverage  # noqa: E4
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--pdfs-dir", default="data/raw-pdfs")
-    p.add_argument("--tools", default="docstruct,docstruct_geo,pymupdf4llm,langchain,unstructured,docling")
-    p.add_argument("--weights", default="weights/yolov8m-doclaynet.pt")
+    p.add_argument("--tools", default="docstruct,pymupdf4llm,langchain,unstructured,docling")
     p.add_argument("--cache-dir", default=".bench_cache")
     p.add_argument("--limit-docs", type=int, default=20,
                    help="coverage varies little between documents; a subset is usually enough")
@@ -41,7 +40,7 @@ def main() -> int:
     if not pdfs:
         raise SystemExit(f"no PDFs in {args.pdfs_dir}")
 
-    adapters = get_adapters(args.tools.split(","), weights=args.weights, cache_dir=args.cache_dir)
+    adapters = get_adapters(args.tools.split(","), cache_dir=args.cache_dir)
     print(f"tools: {list(adapters)}  docs: {len(pdfs)}", flush=True)
 
     # Extracted once and shared: the reference is a property of the PDF, not the tool.

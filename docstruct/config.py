@@ -148,8 +148,7 @@ TABLE_MIN_ROWS = 2
 # the region, fall back to raw region text so no rows are silently dropped.
 TABLE_GRID_MIN_COVERAGE = 0.85
 # When ruled-line extraction finds no grid, retry with pdfplumber's text strategy so
-# borderless tables (the model detector finds them; ruled extraction can't structure
-# them) get a grid. The TABLE_GRID_MIN_COVERAGE guard still protects against a bad
+# borderless tables get a grid. The TABLE_GRID_MIN_COVERAGE guard still protects against a bad
 # grid replacing good raw text. [MEASURE + eyeball financial-domain PDFs]
 TABLE_TEXT_STRATEGY_FALLBACK = False
 # Extra settings forwarded to pdfplumber find_tables()/extract_tables() (snap/join
@@ -184,8 +183,7 @@ GEOMETRY_CONFIDENCE = {
 # Drop running headers/footers and page numbers by cross-page repetition: a page's
 # top-most or bottom-most line whose digit-normalized text repeats at nearly the same
 # y on at least FURNITURE_MIN_PAGES pages is furniture, not content. Deterministic,
-# document-global, no model. Catches furniture whatever detector labelled it, so it
-# needs no DocLayNet page-header/footer remap. [MEASURE — noise removal, plausible
+# document-global, no model. [MEASURE — noise removal, plausible
 # retrieval gain and a definite doc.text/markdown quality gain]
 STRIP_PAGE_FURNITURE = False
 FURNITURE_MIN_PAGES = 3
@@ -241,25 +239,6 @@ KEEP_REFERENCES = False
 # most boundaries are already crossed rather than cut, so the overlap mostly adds
 # duplicated text that competes with its own source chunk. Off. See notes.md Stage 7.
 OVERLAP_ON_BOUNDARY = False
-
-# --- Model detector (optional, YOLOv8 / DocLayNet) ---
-MODEL_WEIGHTS = None            # path or ultralytics-resolvable name; set to enable
-MODEL_DPI = 150                 # page render resolution for inference
-MODEL_CONF_THRESHOLD = 0.25
-# DocLayNet (11 classes) -> the 5 DocStruct labels. Keyed by lowercased class name.
-DOCLAYNET_LABEL_MAP = {
-    "caption": "caption",
-    "footnote": "text",
-    "formula": "text",
-    "list-item": "text",
-    "page-footer": "text",
-    "page-header": "text",
-    "section-header": "header",
-    "title": "header",
-    "table": "table",
-    "text": "text",
-    "picture": "figure",
-}
 
 # --- Indexing / retrieval ---
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"

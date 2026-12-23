@@ -31,7 +31,7 @@ def _doc():
     ]
     from docstruct.chunking.assembler import build_chunks
 
-    return Document("paper.pdf", blocks, build_chunks(blocks), {"mode": "geometry-only", "pages": 2})
+    return Document("paper.pdf", blocks, build_chunks(blocks), {"pages": 2})
 
 
 def test_public_api_exports_parse():

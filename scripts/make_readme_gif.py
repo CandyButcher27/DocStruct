@@ -3,7 +3,7 @@
     python scripts/make_readme_gif.py data/raw-pdfs/doc1.pdf --page 1 --out docs/demo.gif
 
 Every box drawn comes from an actual `run_pipeline()` result -- nothing here is a
-mock-up. Four stages, each animated: the page as shipped, the fused blocks appearing
+mock-up. Four stages, each animated: the page as shipped, the layout blocks appearing
 in reading order, the reading-order path drawing itself, and the chunks filling in one
 at a time. Stages crossfade so the loop has no hard cuts.
 """
@@ -19,7 +19,6 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from docstruct.pipeline import run_pipeline  # noqa: E402
-from docstruct.schema import Source  # noqa: E402
 
 INK = (24, 24, 27)
 MUTED = (113, 113, 122)
@@ -98,15 +97,11 @@ def main() -> int:
     ap.add_argument("--page", type=int, default=1)
     ap.add_argument("--out", default="docs/demo.gif")
     ap.add_argument("--width", type=int, default=760)
-    ap.add_argument("--weights", default="weights/yolov8m-doclaynet.pt")
     ap.add_argument("--hold", type=int, default=1800, help="ms each finished stage stays up")
     args = ap.parse_args()
 
     print(f"parsing {args.pdf} ...", flush=True)
-    weights = args.weights if args.weights and os.path.exists(args.weights) else None
-    if not weights:
-        print("  NOTE: no weights -- geometry only, stage 2 will say so")
-    result = run_pipeline(args.pdf, weights=weights)
+    result = run_pipeline(args.pdf)
     blocks = [b for b in result.blocks if b.page_num == args.page]
     blocks.sort(key=lambda b: b.reading_order)
     print(f"  {len(result.blocks)} blocks, {len(result.chunks)} chunks; "
@@ -143,24 +138,16 @@ def main() -> int:
     page_frame = banner(base, *t1, f_t, f_s)
     add(page_frame, args.hold)
 
-    # 2 -- fused blocks appear in reading order, coloured by label
-    conf = sum(1 for b in blocks if b.source == Source.CONFIRMED)
-    uni_g = sum(1 for b in blocks if b.source == Source.UNILATERAL_GEOMETRY)
-    uni_m = sum(1 for b in blocks if b.source == Source.UNILATERAL_MODEL)
-    t2 = ("2. Two blind detectors, fused",
-          f"Geometry reads PDF primitives; vision reads the raster. "
-          f"{conf} confirmed by both, {uni_g} geometry-only, {uni_m} vision-only."
-          if weights else
-          "Geometry reads PDF primitives directly. No model weights present, so the "
-          "vision detector is off -- the pipeline still runs.")
+    # 2 -- layout blocks appear in reading order, coloured by label
+    t2 = ("2. Layout blocks from geometry",
+          f"{len(blocks)} blocks, found with rules over the PDF's own text, lines and images. No model.")
     blocks_bg = faded(base, 0.45)
 
     def blocks_frame(k, chips=False):
         im = blocks_bg.copy()
         d = ImageDraw.Draw(im)
         for b in blocks[:k]:
-            width = 2 if b.source == Source.DISPUTED else 3
-            d.rectangle(scaled(b), outline=LABEL_COLOR.get(label_of(b), DEFAULT_COLOR), width=width)
+            d.rectangle(scaled(b), outline=LABEL_COLOR.get(label_of(b), DEFAULT_COLOR), width=3)
         if chips:
             # Chip only the largest blocks so the frame stays legible.
             big = sorted(blocks, key=lambda b: -(b.bbox.x1 - b.bbox.x0) * (b.bbox.y1 - b.bbox.y0))

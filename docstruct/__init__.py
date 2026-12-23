@@ -1,9 +1,8 @@
 """DocStruct: a local, deterministic, structure-aware PDF chunking pipeline.
 
-Two independent layout detectors (rules-based geometry + an optional vision
-model) are fused into reading-ordered blocks, then assembled into
-section-hierarchy-annotated chunks for retrieval. Zero LLM calls in the core
-pipeline; fully offline.
+A rules-based geometry detector finds layout blocks, which are put in reading order
+and assembled into section-hierarchy-annotated chunks for retrieval. No model or LLM
+calls in the core pipeline; fully offline.
 
 Typical use::
 

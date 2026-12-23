@@ -1,7 +1,7 @@
 """The library-facing surface: :func:`parse` and the :class:`Document` it returns.
 
 ``run_pipeline`` returns the pipeline's own result object — blocks, chunks and
-fusion diagnostics — which is the right shape for evaluating the pipeline and the
+diagnostics — which is the right shape for evaluating the pipeline and the
 wrong shape for using it. This module is the thin layer in between::
 
     import docstruct
@@ -48,8 +48,7 @@ class Document:
     def __repr__(self) -> str:
         return (
             f"Document({self.path!r}, pages={self.diagnostics.get('pages')}, "
-            f"blocks={len(self.blocks)}, chunks={len(self.chunks)}, "
-            f"mode={self.diagnostics.get('mode')!r})"
+            f"blocks={len(self.blocks)}, chunks={len(self.chunks)})"
         )
 
     def __iter__(self) -> Iterator[Chunk]:
@@ -249,7 +248,6 @@ class Document:
 def parse(
     pdf_path: Union[str, Path],
     *,
-    weights: Optional[str] = None,
     cache_dir: Optional[str] = None,
     password: Optional[str] = None,
     config: Optional[Dict[str, object]] = None,
@@ -257,8 +255,6 @@ def parse(
 ) -> Document:
     """Parse a born-digital PDF into a :class:`Document`.
 
-    ``weights`` enables hybrid mode by pointing at DocLayNet YOLOv8 weights; without
-    it the pipeline runs geometry-only, which needs no model and no network.
     ``cache_dir`` caches detector output and populated blocks by PDF content hash,
     so re-parsing an unchanged file is close to free. ``password`` unlocks an
     encrypted PDF. ``config`` is a mapping of ``config.py`` overrides applied only for
@@ -269,7 +265,7 @@ def parse(
 
     pdf_path = str(pdf_path)
     result = run_pipeline(
-        pdf_path, weights=weights, cache_dir=cache_dir, password=password,
+        pdf_path, cache_dir=cache_dir, password=password,
         config=config, on_page=on_page,
     )
     return Document(pdf_path, result.blocks, result.chunks, result.diagnostics)
@@ -285,9 +281,8 @@ def parse_bytes(
 
     A web service receiving an upload has bytes, not a path, and writing them to a
     temp file only to have the parser read them back is a round trip through the
-    filesystem for nothing. pdfplumber and PyMuPDF both open file-like objects, but
-    the pipeline is path-oriented throughout (the content-hash cache keys on the file,
-    the detector rasterises by path), so this writes one temp file and cleans it up.
+    filesystem for nothing. pdfplumber opens file-like objects, but
+    the pipeline is path-oriented throughout (the content-hash cache keys on the file), so this writes one temp file and cleans it up.
     That is honest about the current design rather than pretending to be zero-copy.
 
     ``name`` is what appears as ``Document.path``; give it the original filename so
@@ -323,8 +318,8 @@ def parse_many(
 ):
     """Parse several PDFs across processes, yielding ``(path, Document | Exception)``.
 
-    Processes rather than threads: parsing is CPU-bound in pdfplumber and, in hybrid
-    mode, in the model, so threads would serialise on the GIL.
+    Processes rather than threads: parsing is CPU-bound in pdfplumber, so threads would
+    serialise on the GIL.
 
     ``on_error="raise"`` propagates the first failure; ``on_error="return"`` yields the
     exception in place of the Document, which is what a batch job over a real corpus

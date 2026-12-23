@@ -48,7 +48,6 @@ def main() -> int:
                    help="override a docstruct.config value for this run")
     p.add_argument("--pdfs-dir", default="data/raw-pdfs")
     p.add_argument("--qa", default="data/qa/benchmark_qa.json")
-    p.add_argument("--weights", default="weights/yolov8m-doclaynet.pt")
     p.add_argument("--cache-dir", default=".bench_cache")
     p.add_argument("--limit-docs", type=int, default=0, help="0 = all docs with questions")
     p.add_argument("--out-dir", default="reports/ablations")
@@ -76,7 +75,7 @@ def main() -> int:
         pdfs = keep
         qa = [q for q in qa if q.source_doc in {os.path.basename(p) for p in keep}]
 
-    adapters = get_adapters([args.tool], weights=args.weights, cache_dir=args.cache_dir)
+    adapters = get_adapters([args.tool], cache_dir=args.cache_dir)
     if args.tool not in adapters:
         raise SystemExit(f"adapter unavailable: {args.tool}")
     adapter_args = {}

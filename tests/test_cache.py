@@ -1,6 +1,5 @@
 from docstruct.schema import Proposal
 from docstruct.cache.pdf_cache import ProposalCache, file_hash, proposals_from_json, proposals_to_json
-from docstruct.cache.model_cache import ModelProposalCache
 from tests.conftest import make_bbox
 
 
@@ -39,14 +38,3 @@ def test_cache_set_get_roundtrip(tmp_path):
     restored = cache.get(str(pdf))
     assert restored is not None
     assert [p.label for p in restored] == ["text", "table"]
-
-
-def test_model_cache_namespace_differs_by_weights(tmp_path):
-    pdf = tmp_path / "doc.pdf"
-    pdf.write_bytes(b"%PDF-1.4 fake")
-    c1 = ModelProposalCache(str(tmp_path / "c"), "weights/yolov8m-doclaynet.pt")
-    c2 = ModelProposalCache(str(tmp_path / "c"), "weights/yolov8n-doclaynet.pt")
-    c1.set(str(pdf), _props())
-    # different weights namespace -> miss
-    assert c2.get(str(pdf)) is None
-    assert c1.get(str(pdf)) is not None
