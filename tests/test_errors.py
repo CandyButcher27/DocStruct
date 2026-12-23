@@ -84,3 +84,8 @@ def test_unreadable_path_is_invalid_with_and_without_cache(tmp_path, name, cache
     with pytest.raises(InvalidPDFError) as err:
         docstruct.parse(tmp_path / name, cache_dir=cache_dir)
     assert isinstance(err.value.__cause__, OSError)
+
+
+def test_parse_bytes_error_names_the_upload():
+    with pytest.raises(InvalidPDFError, match="^upload.pdf: could not open PDF"):
+        docstruct.parse_bytes(b"%PDF-1.4 garbage", name="upload.pdf")

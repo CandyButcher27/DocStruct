@@ -291,8 +291,9 @@ def parse_bytes(
     import os
     import tempfile
 
+    from docstruct.errors import DocStructError, InvalidPDFError
+
     if not data.startswith(b"%PDF"):
-        from docstruct.errors import InvalidPDFError
         raise InvalidPDFError(f"{name}: not a PDF (no %PDF header)")
 
     fd, tmp = tempfile.mkstemp(suffix=".pdf")
@@ -302,6 +303,8 @@ def parse_bytes(
         doc = parse(tmp, **kwargs)
         doc.path = name
         return doc
+    except DocStructError as err:
+        raise type(err)(str(err).replace(tmp, name)) from err.__cause__
     finally:
         try:
             os.unlink(tmp)
