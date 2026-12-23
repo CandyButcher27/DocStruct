@@ -198,3 +198,14 @@ def test_exported_ids_do_not_collide_across_documents(how):
     assert len(set(ids)) == 3 * len(first.chunks)
     assert _export_ids(first, how) == _export_ids(_doc(), how)
     assert first.chunks[0].chunk_id == "chunk_0000"
+
+
+def test_exported_metadata_is_accepted_by_chroma():
+    chromadb = pytest.importorskip("chromadb")
+    doc = _doc()
+    metadatas = [json.loads(line)["metadata"] for line in doc.to_jsonl().splitlines()]
+    assert not any(value is None for meta in metadatas for value in meta.values())
+    ids = [str(i) for i in range(len(metadatas))]
+    collection = chromadb.EphemeralClient().create_collection("exported-metadata")
+    collection.add(ids=ids, documents=ids, embeddings=[[1.0, 0.0]] * len(ids), metadatas=metadatas)
+    assert collection.count() == len(ids)

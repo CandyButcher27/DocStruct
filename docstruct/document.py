@@ -206,9 +206,10 @@ class Document:
         return [f"{digest}:{c.chunk_id}" for c in self.chunks]
 
     def _metadata(self, chunk: Chunk) -> Dict:
-        """Flat, JSON-safe metadata. Flat because vector stores reject nested values."""
+        """Flat, JSON-safe metadata: vector stores reject nested values and ``None``,
+        so section levels that are not set are left out."""
         sp = chunk.section_path
-        return {
+        meta = {
             "source": self.path,
             "chunk_type": chunk.chunk_type,
             "page": chunk.page_num,
@@ -218,6 +219,7 @@ class Document:
             "section_h3": sp.h3,
             "section_path": " > ".join(x for x in (sp.h1, sp.h2, sp.h3) if x),
         }
+        return {key: value for key, value in meta.items() if value is not None}
 
     # --- framework hand-off ----------------------------------------------
 
