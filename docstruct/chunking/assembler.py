@@ -26,6 +26,7 @@ Token counts approximate with whitespace word counts to stay tokenizer-free.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Dict, List, Optional
 
@@ -94,12 +95,13 @@ def _snapshot(section: SectionPath) -> SectionPath:
 
 
 def _metadata(section: SectionPath, blocks: List[Block]) -> dict:
+    # fsum: built-in sum() rounds floats differently from Python 3.12 on.
     finals = [b.confidence.final for b in blocks if b.confidence]
     return {
         "h1": section.h1,
         "h2": section.h2,
         "h3": section.h3,
-        "mean_confidence": round(sum(finals) / len(finals), 4) if finals else None,
+        "mean_confidence": round(math.fsum(finals) / len(finals), 4) if finals else None,
     }
 
 

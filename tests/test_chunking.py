@@ -348,3 +348,15 @@ def test_references_kept_as_chunks_when_enabled(monkeypatch):
     assert len(refs) == 1
     assert "[1] Some citation 2020" in refs[0].content
     assert "[2] Another citation 2021" in refs[0].content
+
+
+def test_mean_confidence_is_the_same_on_every_python_version():
+    # Left-to-right addition (built-in sum() before 3.12) gives 0.4463 here.
+    from docstruct.chunking.assembler import _metadata
+    from docstruct.schema import SectionPath
+
+    finals = [0.48] * 5 + [0.39] * 3
+    blocks = [_blk(f"b{i}", "text", "w", i) for i in range(len(finals))]
+    for block, final in zip(blocks, finals):
+        block.confidence.final = final
+    assert _metadata(SectionPath(), blocks)["mean_confidence"] == 0.4462

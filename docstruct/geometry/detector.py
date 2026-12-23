@@ -9,6 +9,7 @@ figure detection. Coordinates are top-left (pdfplumber ``top``/``bottom``).
 from __future__ import annotations
 
 import logging
+import math
 import re
 import statistics
 from dataclasses import dataclass
@@ -100,7 +101,7 @@ def _split_columns(lines: List[_Line], page_width: float) -> List[List[_Line]]:
         columns.append(ordered[start:idx])
         start = idx
     columns.append(ordered[start:])
-    columns.sort(key=lambda col: sum((l.x0 + l.x1) / 2 for l in col) / len(col))
+    columns.sort(key=lambda col: math.fsum((l.x0 + l.x1) / 2 for l in col) / len(col))
     return columns
 
 
@@ -265,7 +266,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
             continue
         line_bboxes = [_to_bbox(l.x0, l.top, l.x1, l.bottom, page) for l in lines]
         if config.FIGURE_OVERLAP_BY_AREA:
-            covered = sum(bbox_intersection_area(bbox, lb) for lb in line_bboxes)
+            covered = math.fsum(bbox_intersection_area(bbox, lb) for lb in line_bboxes)
             if bbox.area > 0 and covered / bbox.area > config.FIGURE_MAX_TEXT_OVERLAP:
                 continue
         else:
