@@ -157,6 +157,11 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
+
+    def skip_reference(block: Block) -> None:
+        if config.KEEP_REFERENCES and (block.text or "").strip():
+            ref_buffer.append(block)
+
     counter = 0
 
     def emit(
@@ -231,6 +236,7 @@ def build_chunks(
         if block.label == "header":
             # A running header on a bibliography page does not end the bibliography.
             if refs_level is not None and block.block_id in running_lines:
+                skip_reference(block)
                 continue
             boundary_flush()
             name = (block.text or "").strip()
@@ -242,6 +248,7 @@ def build_chunks(
                 refs_level = level
                 ref_path = _snapshot(section)
                 _set_section(ref_path, level, name)
+                skip_reference(block)
                 continue
             _set_section(section, level, name)
             if config.INLINE_HEADER_TEXT:
@@ -268,8 +275,7 @@ def build_chunks(
             if refs_level is not None and (
                 block.block_id in running_lines or _is_citation_text(block.text or "")
             ):
-                if config.KEEP_REFERENCES and (block.text or "").strip():
-                    ref_buffer.append(block)
+                skip_reference(block)
                 continue
             buffer_append(block)
             if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:

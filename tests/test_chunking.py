@@ -442,3 +442,22 @@ def test_tables_and_captions_after_references_are_kept():
         _blk("t", "table", "Sales 2019 2020 2021", 3),
     ])
     assert [c.chunk_type for c in chunks] == ["figure_caption", "table"]
+
+
+def test_keep_references_loses_no_words(monkeypatch):
+    from docstruct import config
+    monkeypatch.setattr(config, "KEEP_REFERENCES", True)
+    blocks = []
+    for page in range(3):
+        cells = [("header", "References")] if page == 0 else []
+        cells += [("header", f"Journal of Tests {page}"), ("text", _CITATION),
+                  ("table", f"cell {page}"), ("caption", f"Table {page}: cells")]
+        for label, text in cells:
+            block = _blk(f"b{len(blocks)}", label, text, len(blocks), font_size=12)
+            block.page_num = page
+            if text.startswith("Journal"):
+                block.bbox = make_bbox(0, 5, 100, 15)
+            blocks.append(block)
+    chunks = build_chunks(blocks)
+    assert sorted(" ".join(c.content for c in chunks).split()) == sorted(
+        " ".join(b.text for b in blocks).split())
