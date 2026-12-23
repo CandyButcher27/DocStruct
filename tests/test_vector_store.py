@@ -28,6 +28,38 @@ def _docs(store):
     return sorted(store.collection.get()["documents"])
 
 
+def test_reindexing_a_doc_id_replaces_the_document():
+    store = _store()
+    store.index(_chunks("other"), doc_id="b")
+    store.index(_chunks("old one", "old two", "old three", h1="Old"), doc_id="a")
+    assert store.index(_chunks("new one"), doc_id="a") == 1
+    assert _docs(store) == ["new one", "other"]
+    assert "h1" not in store.collection.get(ids=["a:chunk_0000"])["metadatas"][0]
+
+
+def test_reindexing_with_no_chunks_removes_the_document():
+    store = _store()
+    store.index(_chunks("old"), doc_id="a")
+    assert store.index([], doc_id="a") == 0
+    assert store.count() == 0
+
+
+def test_second_document_without_doc_id_is_refused():
+    store = _store()
+    store.index(_chunks("first"))
+    with pytest.raises(ValueError, match="doc_id"):
+        store.index(_chunks("second", "third"))
+    assert _docs(store) == ["first"]
+
+
+def test_repeated_chunk_ids_are_refused_before_anything_is_deleted():
+    store = _store()
+    store.index(_chunks("old"), doc_id="a")
+    with pytest.raises(ValueError, match="doc_id"):
+        store.index(_chunks("x") + _chunks("y"), doc_id="a")
+    assert _docs(store) == ["old"]
+
+
 def test_in_memory_stores_are_independent():
     first, second = _store(), _store()
     first.index(_chunks("apples"))
