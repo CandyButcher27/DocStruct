@@ -20,7 +20,6 @@ from docstruct.errors import load_page, open_pdf
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
-_CAPTION_RE = re.compile(config.CAPTION_PREFIX_PATTERN, re.IGNORECASE)
 _log = logging.getLogger(__name__)
 
 
@@ -103,6 +102,10 @@ def _split_columns(lines: List[_Line], page_width: float) -> List[List[_Line]]:
     columns.append(ordered[start:])
     columns.sort(key=lambda col: math.fsum((l.x0 + l.x1) / 2 for l in col) / len(col))
     return columns
+
+
+def _is_caption(text: str) -> bool:
+    return re.match(config.CAPTION_PREFIX_PATTERN, text, re.IGNORECASE) is not None
 
 
 def _line_kind(line: _Line, body_median: float) -> str:
@@ -243,7 +246,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                     if any(l.bold for l in blines):
                         conf += config.HEADER_BOLD_BONUS
                     _add("header", bbox, conf)
-                elif _CAPTION_RE.match(text):
+                elif _is_caption(text):
                     _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"])
                 else:
                     _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"])
