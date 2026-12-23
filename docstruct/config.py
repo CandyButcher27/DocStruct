@@ -81,19 +81,19 @@ DEHYPHENATE = False
 # reading order, 76 FinTabNet and ICDAR-2013 pages for table rows kept whole. "intact"
 # is the share of 940 gold paragraphs that come out uninterrupted; 0.985 as shipped.
 GUTTER_MIN_WIDTH = 0.65  # em; 0.4 to 0.9 score the same, 1.0 loses real gutters
-# Lines needed on each side. 3 scores the same; 6 fails 4 more olmOCR tests of 357.
+# Lines needed on each side. 3 scores the same; 6 scores 0.983 intact.
 GUTTER_MIN_LINES = 4
 # Median letters per line on each side. 16 drops intact to 0.974 (narrow columns);
-# 9 or fewer starts cutting table label columns (858 -> 851 of 1,241 rows kept).
+# 9 or fewer cuts table label columns (858 -> 851 of 1,241 rows kept).
 GUTTER_MIN_LETTERS = 12
 # Digits / (digits + letters) on each side. 0.2 loses reference lists (intact 0.980).
 GUTTER_MAX_DIGIT_SHARE = 0.3
-# Share of right-hand lines starting within START_TOLERANCE of the leftmost start.
-# 0 cuts 12 more table rows, 0.7 fails 10 more olmOCR tests.
-GUTTER_MIN_ALIGNED = 0.5
-GUTTER_START_TOLERANCE = 0.1
 # A gap wider than this (em) ends the line segment beside a gutter. 1 and 2 score the same.
 GUTTER_SEGMENT_GAP = 1.0
+# Rows closer than this (em, middle to middle) are one line plus its subscripts. Without
+# it an equation-heavy two-column page stays whole (1 of 14 in the test paper); 0.5 to 0.9
+# are within 2 olmOCR tests.
+GUTTER_SUBROW_DISTANCE = 0.7
 # Alternations between the two sides in drawing order, per line: columns are drawn one
 # after the other, table rows across. 98% of true gutters are under 0.3.
 GUTTER_MAX_SWITCHES = 0.3

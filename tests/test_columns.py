@@ -167,3 +167,13 @@ def test_short_headings_stay_with_their_paragraphs():
     blocks = sorted(detect_page(page, 0), key=lambda p: p.reading_order)
     assert [b.label for b in blocks] == ["header", "text"] * 3
     assert [b.bbox.y0 for b in blocks] == sorted(b.bbox.y0 for b in blocks)
+
+
+def test_subscript_rows_do_not_hide_a_gutter():
+    page = Page()
+    for x in (50, 320):
+        for i in range(8):
+            page.write(x, 100 + i * LINE, "where the matrix maps every value")
+            page.write(x + 60, 104 + i * LINE, "k", size=5.0)
+            page.write(x + 70, 108 + i * LINE, "n", size=5.0)
+    assert len(texts(page)) == 2

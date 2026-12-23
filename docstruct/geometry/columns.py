@@ -85,13 +85,18 @@ def _middle(row: Row) -> float:
     return (row[0]["top"] + row[0]["bottom"]) / 2
 
 
-def _segments(rows: List[Row], rect: _Rect, left: bool, max_gap: float) -> List[Row]:
+def _segments(rows: List[Row], rect: _Rect, left: bool, em: float) -> List[Row]:
     """The run of words touching the rectangle's edge in each row, one side only.
 
     The run stops at the next wide gap, so a table row contributes the single cell
-    beside the rectangle while a line of prose contributes the whole line.
+    beside the rectangle while a line of prose contributes the whole line. Subscripts
+    and superscripts form rows of their own; only the widest of overlapping rows counts.
     """
-    segments = []
+    segments: List[Row] = []
+
+    def width(segment: Row) -> float:
+        return segment[-1]["x1"] - segment[0]["x0"]
+
     for row in rows[rect.first : rect.last + 1]:
         if left:
             side = [w for w in reversed(row) if w["text"] and w["x1"] <= rect.x0]
@@ -100,11 +105,18 @@ def _segments(rows: List[Row], rect: _Rect, left: bool, max_gap: float) -> List[
         run = side[:1]
         for w in side[1:]:
             gap = run[-1]["x0"] - w["x1"] if left else w["x0"] - run[-1]["x1"]
-            if gap > max_gap:
+            if gap > config.GUTTER_SEGMENT_GAP * em:
                 break
             run.append(w)
-        if run:
-            segments.append(run[::-1] if left else run)
+        if not run:
+            continue
+        if left:
+            run.reverse()
+        if segments and _middle(run) - _middle(segments[-1]) < config.GUTTER_SUBROW_DISTANCE * em:
+            if width(run) > width(segments[-1]):
+                segments[-1] = run
+        else:
+            segments.append(run)
     return segments
 
 
@@ -143,14 +155,6 @@ def _is_prose(segments: List[Row], min_letters: int) -> bool:
     )
 
 
-def _starts_aligned(segments: List[Row]) -> bool:
-    """Whether most right-hand lines begin at the gutter's edge."""
-    starts = [seg[0]["x0"] for seg in segments]
-    width = max(seg[-1]["x1"] for seg in segments) - min(starts)
-    near = min(starts) + config.GUTTER_START_TOLERANCE * width
-    return sum(x <= near for x in starts) >= config.GUTTER_MIN_ALIGNED * len(starts)
-
-
 def _switches(left: List[Row], right: List[Row]) -> float:
     """How often the PDF draws from one side to the other and back, per line.
 
@@ -169,8 +173,8 @@ def _find_gutter(rows: List[Row], em: float) -> _Rect | None:
     gutters: List[Tuple[Tuple[int, float, float], _Rect]] = []
     tables: List[_Rect] = []
     for rect in _empty_rects(rows, config.GUTTER_MIN_WIDTH * em):
-        left = _segments(rows, rect, True, config.GUTTER_SEGMENT_GAP * em)
-        right = _segments(rows, rect, False, config.GUTTER_SEGMENT_GAP * em)
+        left = _segments(rows, rect, True, em)
+        right = _segments(rows, rect, False, em)
         if min(len(left), len(right)) < config.GUTTER_MIN_LINES:
             continue
         switches = _switches(left, right)
@@ -183,7 +187,7 @@ def _find_gutter(rows: List[Row], em: float) -> _Rect | None:
             if min(len(left), len(right)) < config.GUTTER_MIN_LINES_DRAWN_ACROSS:
                 continue
             letters = config.GUTTER_MIN_LETTERS_DRAWN_ACROSS
-        if _is_prose(left, letters) and _is_prose(right, letters) and _starts_aligned(right):
+        if _is_prose(left, letters) and _is_prose(right, letters):
             key = (min(len(left), len(right)), rect.x1 - rect.x0, -rect.x0)
             gutters.append((key, rect))
     # A narrower rectangle inside a table can look like prose on its own.
