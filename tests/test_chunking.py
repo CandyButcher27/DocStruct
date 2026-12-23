@@ -474,3 +474,17 @@ def test_no_chunk_is_only_the_overlap_of_the_previous_one(monkeypatch):
     assert len(build_chunks(blocks)) == 1
     more = build_chunks(blocks + [_blk("c", "text", "new words", 2)])
     assert more[1].content == "b0 b1 b2 b3\nnew words"
+
+
+def test_reference_entry_detected_as_a_heading_does_not_end_the_references():
+    chunks = build_chunks([
+        _blk("h", "header", "References", 0, font_size=14),
+        _blk("r1", "text", _CITATION, 1),
+        _blk("x", "header", "Anton L, De Vine A, Polyak E", 2, font_size=11),
+        _blk("r2", "text", "2019. HIF-1 stabilization. Placenta 80:41-47.", 3),
+        _blk("a", "header", "Appendix", 4, font_size=12),
+        _blk("n", "text", "12", 5),
+        _blk("t", "text", "proof words", 6),
+    ])
+    assert [c.content for c in chunks] == [
+        "Anton L, De Vine A, Polyak E\nAppendix\n12\nproof words"]

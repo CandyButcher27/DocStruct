@@ -71,11 +71,8 @@ def _set_section(section: SectionPath, level: int, name: Optional[str]) -> None:
 
 
 def _is_citation_text(text: str) -> bool:
-    words = text.split()
-    if all(w.isdigit() for w in words):  # page number
-        return True
     marks = len(_CITATION_MARK_RE.findall(text))
-    return marks / len(words) >= config.REFERENCE_MIN_CITATION_DENSITY
+    return marks >= config.REFERENCE_MIN_CITATION_DENSITY * max(len(text.split()), 1)
 
 
 def _running_line_ids(blocks: List[Block]) -> Set[str]:
@@ -159,6 +156,16 @@ def build_chunks(
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
 
+    def is_page_line(block: Block) -> bool:
+        text = (block.text or "").strip()
+        return not text or text.isdigit() or block.block_id in running_lines
+
+    def citations_follow(index: int) -> bool:
+        for block in ordered[index + 1:]:
+            if block.label == "text" and not is_page_line(block):
+                return _is_citation_text(block.text or "")
+        return False
+
     def skip_reference(block: Block) -> None:
         if config.KEEP_REFERENCES and (block.text or "").strip():
             ref_buffer.append(block)
@@ -236,16 +243,20 @@ def build_chunks(
     def boundary_flush() -> None:
         flush_text(keep_overlap=config.OVERLAP_ON_BOUNDARY, force=False)
 
-    for block in ordered:
+    for index, block in enumerate(ordered):
         if block.label == "header":
-            # A running header on a bibliography page does not end the bibliography.
+            # A running header on a bibliography page does not end the bibliography,
+            # nor does a lower-level heading (often a misread entry) that is followed
+            # by more citations.
             if refs_level is not None and block.block_id in running_lines:
                 skip_reference(block)
                 continue
             boundary_flush()
             name = (block.text or "").strip()
             level = levels.get(block.block_id, config.HEADER_LEVELS)
-            if refs_level is not None:
+            if refs_level is not None and (
+                level <= refs_level or not citations_follow(index)
+            ):
                 _set_section(section, refs_level, None)
                 refs_level = None
             if _REFERENCES_RE.match(name):
@@ -277,7 +288,7 @@ def build_chunks(
 
         else:  # text
             if refs_level is not None and (
-                block.block_id in running_lines or _is_citation_text(block.text or "")
+                is_page_line(block) or _is_citation_text(block.text or "")
             ):
                 skip_reference(block)
                 continue
