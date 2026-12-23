@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import List
 
 from docstruct import config
-from docstruct.schema import Block, ConfidenceBreakdown, Proposal, Source
+from docstruct.schema import Block, ConfidenceBreakdown, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
 
@@ -25,10 +25,8 @@ def blocks_from_proposals(proposals: List[Proposal]) -> List[Block]:
                 label=prop.label,
                 confidence=ConfidenceBreakdown(
                     geometry_score=prop.confidence,
-                    model_score=0.0,
                     final=round(prop.confidence * config.BLOCK_CONFIDENCE_SCALE, 4),
                 ),
-                source=Source.UNILATERAL_GEOMETRY,
                 page_num=prop.page_num,
                 block_id="",
             )

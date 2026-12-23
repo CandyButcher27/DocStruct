@@ -80,13 +80,12 @@ def test_empty_region_never_rejects_the_grid():
 
 
 def _tbl_block(bid, page, ro, grid, x0=50, x1=550):
-    from docstruct.schema import Block, ConfidenceBreakdown, Source
+    from docstruct.schema import Block, ConfidenceBreakdown
     from tests.conftest import make_bbox
     return Block(
         bbox=make_bbox(x0, 0, x1, 200),
         label="table",
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.8),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.8),
         page_num=page, block_id=bid, reading_order=ro,
         text=serialize_table(grid), table_data=grid,
     )

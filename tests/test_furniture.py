@@ -2,7 +2,7 @@ import pytest
 
 from docstruct import config
 from docstruct.extraction.furniture import _normalize, strip_page_furniture
-from docstruct.schema import Block, ConfidenceBreakdown, Source
+from docstruct.schema import Block, ConfidenceBreakdown
 from tests.conftest import make_bbox
 
 
@@ -16,8 +16,7 @@ def _blk(bid, text, y0, page):
     return Block(
         bbox=make_bbox(50, y0, 550, y0 + 15),
         label="text",
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.5),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.5),
         page_num=page,
         block_id=bid,
         text=text,

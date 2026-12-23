@@ -2,7 +2,7 @@ import pytest
 
 from docstruct import config
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
-from docstruct.schema import Block, ConfidenceBreakdown, Source
+from docstruct.schema import Block, ConfidenceBreakdown
 from tests.conftest import make_bbox, make_proposal
 
 
@@ -15,8 +15,7 @@ def _blk(bid, label, box, text):
     return Block(
         bbox=box,
         label=label,
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.5),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.5),
         page_num=0,
         block_id=bid,
         text=text,
@@ -52,10 +51,10 @@ def test_default_off_is_noop():
 
 def test_overlapping_proposals_keep_the_most_confident():
     blocks = blocks_from_proposals([
-        make_proposal("figure", 0.60, make_bbox(0, 0, 100, 100), "geometry", "g0"),
-        make_proposal("table", 0.80, make_bbox(2, 2, 98, 98), "geometry", "g1"),
-        make_proposal("text", 0.70, make_bbox(300, 300, 400, 400), "geometry", "g2"),
-        make_proposal("caption", 0.70, make_bbox(300, 500, 400, 530), "geometry", "g3"),
+        make_proposal("figure", 0.60, make_bbox(0, 0, 100, 100), "g0"),
+        make_proposal("table", 0.80, make_bbox(2, 2, 98, 98), "g1"),
+        make_proposal("text", 0.70, make_bbox(300, 300, 400, 400), "g2"),
+        make_proposal("caption", 0.70, make_bbox(300, 500, 400, 530), "g3"),
     ])
     # confidence order, ties in detection order
     assert [b.label for b in blocks] == ["table", "text", "caption"]
@@ -64,7 +63,7 @@ def test_overlapping_proposals_keep_the_most_confident():
 
 def test_nested_proposal_below_iou_threshold_is_kept():
     blocks = blocks_from_proposals([
-        make_proposal("table", 0.80, make_bbox(0, 0, 200, 200), "geometry", "g0"),
-        make_proposal("text", 0.70, make_bbox(10, 10, 60, 30), "geometry", "g1"),
+        make_proposal("table", 0.80, make_bbox(0, 0, 200, 200), "g0"),
+        make_proposal("text", 0.70, make_bbox(10, 10, 60, 30), "g1"),
     ])
     assert len(blocks) == 2

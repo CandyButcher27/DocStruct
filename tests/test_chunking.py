@@ -1,4 +1,4 @@
-from docstruct.schema import Block, ConfidenceBreakdown, Source
+from docstruct.schema import Block, ConfidenceBreakdown
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
 from tests.conftest import make_bbox
@@ -9,8 +9,7 @@ def _blk(bid, label, text, ro, font_size=None, height=12, caption_target=None):
     return Block(
         bbox=box,
         label=label,
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.8),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.8),
         page_num=0,
         block_id=bid,
         reading_order=ro,
@@ -284,8 +283,7 @@ def test_table_split_rows_emits_multiple_chunks_with_header(monkeypatch):
     tbl = Block(
         bbox=make_bbox(0, 0, 100, 200),
         label="table",
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.8),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.8),
         page_num=0,
         block_id="tb",
         reading_order=0,
@@ -303,8 +301,7 @@ def test_table_not_split_when_disabled():
     tbl = Block(
         bbox=make_bbox(0, 0, 100, 200),
         label="table",
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.8),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.8),
         page_num=0,
         block_id="tb",
         reading_order=0,

@@ -17,7 +17,7 @@ from dataclasses import asdict
 from typing import List
 
 from docstruct.cache.pdf_cache import file_hash, layout_config_fingerprint
-from docstruct.schema import Block, BoundingBox, ConfidenceBreakdown, Source
+from docstruct.schema import Block, BoundingBox, ConfidenceBreakdown
 
 
 def blocks_to_json(blocks: List[Block]) -> str:
@@ -31,7 +31,6 @@ def blocks_from_json(payload) -> List[Block]:
             bbox=BoundingBox(**d["bbox"]),
             label=d["label"],
             confidence=ConfidenceBreakdown(**d["confidence"]),
-            source=Source(d["source"]),
             page_num=d["page_num"],
             block_id=d["block_id"],
             reading_order=d["reading_order"],

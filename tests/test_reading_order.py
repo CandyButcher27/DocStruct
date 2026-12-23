@@ -1,4 +1,4 @@
-from docstruct.schema import Block, ConfidenceBreakdown, Source
+from docstruct.schema import Block, ConfidenceBreakdown
 from docstruct.reading_order import (
     assign_reading_order,
     detect_columns,
@@ -11,8 +11,7 @@ def _block(bid, label, box):
     return Block(
         bbox=box,
         label=label,
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.5),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.5),
         page_num=0,
         block_id=bid,
     )
@@ -75,14 +74,13 @@ def test_reading_order_assigned_sequentially():
 # --- recursive XY-cut ---
 
 def _b(bid, x0, y0, x1, y1):
-    from docstruct.schema import Block, ConfidenceBreakdown, Source
+    from docstruct.schema import Block, ConfidenceBreakdown
     from tests.conftest import make_bbox
 
     return Block(
         bbox=make_bbox(x0, y0, x1, y1),
         label="text",
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.8),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.8),
         page_num=0,
         block_id=bid,
     )

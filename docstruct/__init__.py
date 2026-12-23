@@ -34,7 +34,6 @@ from docstruct.schema import (
     ConfidenceBreakdown,
     Proposal,
     SectionPath,
-    Source,
 )
 
 # Single source of truth is the installed package metadata (pyproject version).
@@ -67,7 +66,6 @@ __all__ = [
     "ConfidenceBreakdown",
     "Proposal",
     "SectionPath",
-    "Source",
     "DocStructError",
     "InvalidPDFError",
     "EncryptedPDFError",

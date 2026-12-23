@@ -2,7 +2,7 @@ import json
 
 import docstruct
 from docstruct.document import Document
-from docstruct.schema import Block, ConfidenceBreakdown, Source
+from docstruct.schema import Block, ConfidenceBreakdown
 from tests.conftest import make_bbox
 
 
@@ -10,8 +10,7 @@ def _blk(bid, label, text, ro, font_size=None, table_data=None, page=0):
     return Block(
         bbox=make_bbox(0, ro * 50, 100, ro * 50 + 12),
         label=label,
-        confidence=ConfidenceBreakdown(0.0, 0.0, 0.8),
-        source=Source.UNILATERAL_GEOMETRY,
+        confidence=ConfidenceBreakdown(0.0, 0.8),
         page_num=page,
         block_id=bid,
         reading_order=ro,

@@ -194,7 +194,6 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 label=label,
                 confidence=round(min(conf, config.GEOMETRY_CONFIDENCE_CEIL), 4),
                 bbox=bbox,
-                source="geometry",
                 page_num=page_num,
                 proposal_id=f"geo_{page_num}_{counter}",
             )

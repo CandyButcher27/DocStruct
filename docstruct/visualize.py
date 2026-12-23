@@ -1,7 +1,7 @@
 """Render blocks as colored overlays on the source PDF (PyMuPDF).
 
 Useful for qualitative inspection and paper figures. Boxes are colored by label
-and annotated with ``label:source``. Coordinates are top-left points, matching
+and annotated with it. Coordinates are top-left points, matching
 PyMuPDF's native space, so no transform is needed.
 """
 
@@ -41,7 +41,7 @@ def render_annotated(pdf_path: str, blocks: List[Block], out_path: str) -> str:
                 page.draw_rect(rect, color=color, width=1.2)
                 page.insert_text(
                     (block.bbox.x0 + 1, max(block.bbox.y0 - 2, 4)),
-                    f"{block.label}:{block.source.value}",
+                    block.label,
                     fontsize=6,
                     color=color,
                 )

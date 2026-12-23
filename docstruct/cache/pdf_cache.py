@@ -94,7 +94,6 @@ def proposals_from_json(payload: str) -> List[Proposal]:
             label=d["label"],
             confidence=d["confidence"],
             bbox=BoundingBox(**d["bbox"]),
-            source=d["source"],
             page_num=d["page_num"],
             proposal_id=d["proposal_id"],
         )
