@@ -126,3 +126,14 @@ def test_multipage_table_merge_off_by_default():
     top = _tbl_block("t0", 0, 0, [["A", "B"], ["1", "2"]])
     bot = _tbl_block("t1", 1, 1, [["A", "B"], ["3", "4"]])
     assert len(merge_multipage_tables([top, bot])) == 2
+
+
+def test_markdown_table_keeps_its_shape_for_any_cell_text():
+    from docstruct.extraction.table_extractor import table_to_markdown
+
+    grid = [["a|b", "c"], ["x\ny\r\nz", "back\\|slash"]]
+    assert table_to_markdown(grid).split("\n") == [
+        r"| a\|b | c |",
+        "| --- | --- |",
+        r"| x<br>y<br>z | back\\\|slash |",
+    ]

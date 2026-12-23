@@ -39,6 +39,12 @@ def extract_table(page, bbox: BoundingBox) -> List[List[str]] | None:
     return [[(cell or "").strip() for cell in row] for row in best]
 
 
+def _md_cell(cell: str) -> str:
+    """Escape what would end a Markdown table cell or row early."""
+    cell = cell.replace("\\", "\\\\").replace("|", "\\|")
+    return "<br>".join(cell.splitlines())
+
+
 def table_to_markdown(grid: List[List[str]]) -> str:
     """Render a cell grid as a GitHub-flavored Markdown table.
 
@@ -49,7 +55,7 @@ def table_to_markdown(grid: List[List[str]]) -> str:
     if not grid:
         return ""
     width = max(len(row) for row in grid)
-    norm = [row + [""] * (width - len(row)) for row in grid]
+    norm = [[_md_cell(c) for c in row] + [""] * (width - len(row)) for row in grid]
     lines = [
         "| " + " | ".join(norm[0]) + " |",
         "| " + " | ".join(["---"] * width) + " |",
