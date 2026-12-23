@@ -3,7 +3,7 @@ import threading
 
 import pytest
 
-from docstruct.cache.block_cache import BlockCache
+from docstruct.cache.block_cache import BlockCache, blocks_from_json, blocks_to_json
 from docstruct.schema import Block, ConfidenceBreakdown, Proposal
 from docstruct.cache.pdf_cache import ProposalCache, file_hash, proposals_from_json, proposals_to_json
 from tests.conftest import make_bbox
@@ -87,3 +87,9 @@ def test_corrupt_entry_is_a_miss(tmp_path, cls, args):
     (entry,) = (tmp_path / "cache").iterdir()
     entry.write_bytes(entry.read_bytes()[:40])
     assert cache.get(str(pdf)) is None
+
+
+def test_block_json_roundtrip_keeps_every_field():
+    blocks = [_block(reading_order=3, caption_target_id="block_0001", table_data=[["a"]],
+                     font_size=12.5, is_bold=True)]
+    assert blocks_from_json(blocks_to_json(blocks)) == blocks

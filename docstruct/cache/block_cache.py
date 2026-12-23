@@ -32,18 +32,11 @@ def blocks_to_json(blocks: List[Block]) -> str:
 def blocks_from_json(payload) -> List[Block]:
     data = json.loads(payload) if isinstance(payload, str) else payload
     return [
-        Block(
-            bbox=BoundingBox(**d["bbox"]),
-            label=d["label"],
-            confidence=ConfidenceBreakdown(**d["confidence"]),
-            page_num=d["page_num"],
-            block_id=d["block_id"],
-            reading_order=d["reading_order"],
-            caption_target_id=d["caption_target_id"],
-            text=d["text"],
-            table_data=d["table_data"],
-            font_size=d["font_size"],
-        )
+        Block(**{
+            **d,
+            "bbox": BoundingBox(**d["bbox"]),
+            "confidence": ConfidenceBreakdown(**d["confidence"]),
+        })
         for d in data
     ]
 
