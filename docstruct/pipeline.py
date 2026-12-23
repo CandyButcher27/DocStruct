@@ -13,12 +13,13 @@ from typing import Callable, Dict, List, Optional
 
 from docstruct import config as _config
 from docstruct.errors import open_pdf
-from docstruct.schema import Block, Chunk
+from docstruct.schema import Block, Chunk, Proposal
 from docstruct.geometry import detector as geometry_detector
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
 from docstruct.reading_order import assign_reading_order
 from docstruct.extraction.text_extractor import populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
+from docstruct.utils.page_objects import use_slim_objects
 from docstruct.extraction.furniture import strip_page_furniture
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
@@ -72,45 +73,47 @@ def run_pipeline(
             return PipelineResult(blocks=cached_blocks, chunks=chunks, diagnostics=cached_diag)
 
     geo_cache = None
-    proposals = None
+    cached = None
     if cache_dir:
         from docstruct.cache.pdf_cache import ProposalCache
 
         geo_cache = ProposalCache(cache_dir)
-        proposals = geo_cache.get(pdf_path)
-    if proposals is None:
-        proposals = geometry_detector.detect(pdf_path, password=password)
-        if geo_cache is not None:
-            geo_cache.set(pdf_path, proposals)
+        hit = geo_cache.get(pdf_path)
+        cached = _group_by_page(hit) if hit is not None else None
 
-    geo_by_page = _group_by_page(proposals)
-    pages = sorted(geo_by_page)
-
+    proposals: List[Proposal] = []
     all_blocks: List[Block] = []
-    id_counter = 0
-    ro_offset = 0
+    n_pages = 0  # pages with at least one proposal
 
-    for page_index, page_num in enumerate(pages):
-        if on_page is not None:
-            on_page(page_index, len(pages))
-        blocks = blocks_from_proposals(geo_by_page[page_num])
-        for block in blocks:
-            block.block_id = f"block_{id_counter:04d}"
-            id_counter += 1
-
-        page_width = blocks[0].bbox.page_width if blocks else 0.0
-        assign_reading_order(blocks, page_width)
-        for block in blocks:
-            block.reading_order += ro_offset
-        ro_offset += len(blocks)
-        all_blocks.extend(blocks)
-
-    # Open the PDF once for both population passes instead of twice; pdfminer
-    # re-parses the whole document on every open, which dominates wall time on
-    # large files.
+    # One pass: pdfplumber parses a page lazily and then holds every object on it, so
+    # detection and extraction share that parse and the page is released afterwards.
     with open_pdf(pdf_path, password=password) as pdf:
-        populate_text(pdf_path, all_blocks, pdf=pdf)
-        populate_tables(pdf_path, all_blocks, pdf=pdf)
+        for page_num, page in enumerate(pdf.pages):
+            if on_page is not None:
+                on_page(page_num, len(pdf.pages))
+            use_slim_objects(page)
+            if cached is None:
+                page_props = geometry_detector.detect_page(page, page_num)
+                proposals.extend(page_props)
+            else:
+                page_props = cached.get(page_num, [])
+            n_pages += bool(page_props)
+
+            blocks = blocks_from_proposals(page_props)
+            offset = len(all_blocks)
+            # Ids first: assign_reading_order links captions to their target's id.
+            for i, block in enumerate(blocks):
+                block.block_id = f"block_{offset + i:04d}"
+            assign_reading_order(blocks, page.width)
+            for block in blocks:
+                block.reading_order += offset
+            populate_text(page, blocks)
+            populate_tables(page, blocks)
+            all_blocks.extend(blocks)
+            page.close()
+
+    if geo_cache is not None and cached is None:
+        geo_cache.set(pdf_path, proposals)
     all_blocks = merge_multipage_tables(all_blocks)
     all_blocks = strip_page_furniture(all_blocks)
     all_blocks = suppress_text_in_tables(all_blocks)
@@ -119,16 +122,16 @@ def run_pipeline(
     chunks = build_chunks(all_blocks, levels)
 
     pages_with_text = {b.page_num for b in all_blocks if (b.text or "").strip()}
-    likely_scanned = bool(pages) and len(pages_with_text) < len(pages) / 2
+    likely_scanned = len(pages_with_text) < n_pages / 2
     if likely_scanned:
         logger.warning(
             "%s: %d/%d pages have no extractable text — likely scanned/image-only; "
             "run a deterministic OCR pass (e.g. ocrmypdf) before DocStruct.",
-            pdf_path, len(pages) - len(pages_with_text), len(pages),
+            pdf_path, n_pages - len(pages_with_text), n_pages,
         )
 
     diagnostics = {
-        "pages": len(pages),
+        "pages": n_pages,
         "n_blocks": len(all_blocks),
         "n_chunks": len(chunks),
         "likely_scanned": likely_scanned,

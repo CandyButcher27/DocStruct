@@ -2150,3 +2150,39 @@ documents at a time per runner. Per-document time between the two identical side
 -9% to +15% on OHR-Bench and -3% to +3% on FinanceBench; corpus totals agreed within 0.2%.
 
 **Kept.** Measurement only; no pipeline change.
+
+## Stage 35 -- Single pass over pages (2026-12-24)
+
+**Why.** Each page was parsed twice (detection, then extraction), parsed pages were held
+until the file closed, and every block crop clipped every object on the page.
+
+**The old 30-minute timeouts (Stage 23) did not reproduce.** `JPMORGAN_2022Q2_10Q`
+(197 pages) takes 105 s on the August code (5ca8ecb), same output as the 0.5.0 base. Table
+density is not the cause: its busiest page has 110 path objects, and tables took 2.2 s of a
+51.5 s staged run. No page in that file took over 0.9 s. What it did have is 1.4 GB held
+per process, with four running at once on a 16 GB machine. Paging is the likely cause and
+is **not proven**: capping one process's working set gave soft faults but no slowdown.
+
+**What is really slow** is vector-heavy figures: pdfminer reads each path operator in Python.
+One `natcomm__PMC12852918` page (12.9k objects) needed 18 s to parse.
+
+**Result.** CPU s/page, min of 2 runs, two-page cuts, summed over 7 files:
+
+| version | sum | peak MB |
+|---|---|---|
+| base | 11.09 | 86 |
+| one pass, pages released | 6.40 | 69 |
+| reject objects outside the block before cropping | 5.30 | 65 |
+| build only the fields we read | 3.30 | 58 |
+
+Whole 197-page filing: 142.9 s to 59.6 s wall, 1,383 MB to 70 MB. Figure clustering in NumPy
+takes 0.38 s instead of 10.3 s on 4,999 separate marks; real pages sampled never exceeded
+0.08 s there. `to_json()` plus `markdown` byte-identical on 57 two-page cuts (final code);
+on 21 whole documents and the 197-page filing before the clustering change.
+
+**Prototype, not merged.** pypdfium2 characters: 5.7x less CPU than the new pdfplumber path
+on 12 cuts, and character counts within 0.3% except on arXiv papers (up to 2.7%). Vertical
+boxes differ by about 1 to 2 pt and font size is unscaled on some files (off by 4 to 5 pt),
+so it would change blocks and headings. It needs a full benchmark, not a drop-in swap.
+
+**Kept.** Page-level process parallelism not added: not measured here.

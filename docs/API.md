@@ -57,7 +57,7 @@ doc = docstruct.parse(
     cache_dir=".cache",               # cache detector output by content hash
     password="secret",                # encrypted PDF
     config={"MIN_CHUNK_TOKENS": 300}, # per-call config override, thread-safe
-    on_page=lambda i, n: print(i, n), # progress callback
+    on_page=lambda i, n: print(i, n), # progress callback, every page
 )
 ```
 

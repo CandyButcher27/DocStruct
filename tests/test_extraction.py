@@ -145,21 +145,14 @@ def test_partial_grid_loses_no_text_in_tables_or_markdown(monkeypatch):
 
     raw = "Model Score\nalpha 1\nbeta 2\ngamma 3"
 
-    class Page:
-        width, height = 600, 800
-
-        def crop(self, box):
-            return self
-
+    class Region:
         def extract_text(self, **_):
             return raw
 
-    class Pdf:
-        pages = [Page()]
-
-    monkeypatch.setattr(te, "extract_table", lambda page, bbox: [["Model", "Score"]])
+    monkeypatch.setattr(te, "crop_objects", lambda page, bbox, kinds: Region())
+    monkeypatch.setattr(te, "extract_table", lambda region: [["Model", "Score"]])
     block = _tbl_block("t", 0, 0, None)
-    te.populate_tables("unused.pdf", [block], pdf=Pdf())
+    te.populate_tables(None, [block])
     assert block.text == raw
     assert [" ".join(row) for row in block.table_data] == raw.splitlines()
     markdown = Document("unused.pdf", [block], [], {}).markdown
