@@ -2120,3 +2120,69 @@ tool sets per cell (9 MiniLM cells have five tools).
 **Kept.** Added to the paper's Embedder and retriever paragraph, losses included; the
 paragraph was compressed to hold 8 pages. Fixed two literal tab characters that had
 replaced `\t` in `\texttt`. Raw shards backed up to `../DocStruct_backups/sweep-ext-2026-11-22/`.
+
+## Stage 35 -- A/B harness on Actions and all-evidence recall (2026-12-24)
+
+`scripts/ab.py` and `.github/workflows/ab.yml` compare two refs on OHR-Bench (95 docs) and
+FinanceBench (84 docs), geometry-only, parsing each document once per ref and scoring span,
+region and page from the same chunks. Indexing is per document, so sharding cannot change a
+score. `benchmark_tool(exact=True)` ranks by brute-force cosine: on random vectors, Chroma's
+HNSW returned different neighbours for identical inputs at 600 and 1,500 chunks (not at 150).
+
+All-evidence recall is 1 only when the top-k covers every evidence row of a question.
+FinanceBench has 35 of 150 questions with evidence on 2+ pages. OHR-Bench has none: all
+5,039 QA in its source file carry one evidence page, so the fetch script drops nothing.
+
+**A/A run (main 33f46a3 against itself, Actions run 51450317930, 17 min).** Chunks and all
+rows identical, 0 failed documents. This is the baseline:
+
+| corpus | mode | MRR | Recall@5 | all-evidence@5 | all-evidence@5, 2+ pages |
+|---|---|---|---|---|---|
+| OHR-Bench | span | 0.7049 | 0.7889 | 0.7889 | - |
+| OHR-Bench | region | 0.6568 | 0.7841 | 0.7841 | - |
+| OHR-Bench | page | 0.7236 | 0.8825 | 0.8825 | - |
+| FinanceBench | span | 0.2712 | 0.3968 | 0.4000 | 0.1143 |
+| FinanceBench | region | 0.1828 | 0.3016 | 0.3200 | 0.0571 |
+| FinanceBench | page | 0.2455 | 0.3915 | 0.4067 | 0.0571 |
+
+Parse time: OHR-Bench 854 s for 3,787 pages, FinanceBench 3,959 s for 12,013 pages, two
+documents at a time per runner. Per-document time between the two identical sides varied by
+-9% to +15% on OHR-Bench and -3% to +3% on FinanceBench; corpus totals agreed within 0.2%.
+
+**Kept.** Measurement only; no pipeline change.
+
+## Stage 35 -- Single pass over pages (2026-12-24)
+
+**Why.** Each page was parsed twice (detection, then extraction), parsed pages were held
+until the file closed, and every block crop clipped every object on the page.
+
+**The old 30-minute timeouts (Stage 23) did not reproduce.** `JPMORGAN_2022Q2_10Q`
+(197 pages) takes 105 s on the August code (5ca8ecb), same output as the 0.5.0 base. Table
+density is not the cause: its busiest page has 110 path objects, and tables took 2.2 s of a
+51.5 s staged run. No page in that file took over 0.9 s. What it did have is 1.4 GB held
+per process, with four running at once on a 16 GB machine. Paging is the likely cause and
+is **not proven**: capping one process's working set gave soft faults but no slowdown.
+
+**What is really slow** is vector-heavy figures: pdfminer reads each path operator in Python.
+One `natcomm__PMC12852918` page (12.9k objects) needed 18 s to parse.
+
+**Result.** CPU s/page, min of 2 runs, two-page cuts, summed over 7 files:
+
+| version | sum | peak MB |
+|---|---|---|
+| base | 11.09 | 86 |
+| one pass, pages released | 6.40 | 69 |
+| reject objects outside the block before cropping | 5.30 | 65 |
+| build only the fields we read | 3.30 | 58 |
+
+Whole 197-page filing: 142.9 s to 59.6 s wall, 1,383 MB to 70 MB. Figure clustering in NumPy
+takes 0.38 s instead of 10.3 s on 4,999 separate marks; real pages sampled never exceeded
+0.08 s there. `to_json()` plus `markdown` byte-identical on 57 two-page cuts (final code);
+on 21 whole documents and the 197-page filing before the clustering change.
+
+**Prototype, not merged.** pypdfium2 characters: 5.7x less CPU than the new pdfplumber path
+on 12 cuts, and character counts within 0.3% except on arXiv papers (up to 2.7%). Vertical
+boxes differ by about 1 to 2 pt and font size is unscaled on some files (off by 4 to 5 pt),
+so it would change blocks and headings. It needs a full benchmark, not a drop-in swap.
+
+**Kept.** Page-level process parallelism not added: not measured here.

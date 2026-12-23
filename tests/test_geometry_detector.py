@@ -1,3 +1,5 @@
+import random
+
 from docstruct import config
 from docstruct.geometry.detector import (
     _Line,
@@ -88,6 +90,34 @@ def test_cluster_graphics_merges_transitively_regardless_of_order():
     assert len(_cluster_graphics([a, c, b], gap=1.0)) == 1
     # order independence: any permutation yields the same single cluster
     assert len(_cluster_graphics([b, a, c], gap=1.0)) == 1
+
+
+def _cluster_pairwise(boxes, gap):
+    """Reference: merge any two boxes within ``gap`` until no pair is left."""
+    clusters = [list(b) for b in boxes]
+    i = 0
+    while i < len(clusters):
+        a = clusters[i]
+        for j in range(i + 1, len(clusters)):
+            b = clusters[j]
+            if not (a[2] < b[0] - gap or a[0] > b[2] + gap or a[3] < b[1] - gap or a[1] > b[3] + gap):
+                clusters[i] = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
+                del clusters[j]
+                i = -1  # restart: the grown box may now reach an earlier one
+                break
+        i += 1
+    return [tuple(c) for c in clusters]
+
+
+def test_cluster_graphics_matches_pairwise_reference():
+    rng = random.Random(0)
+    for n in (0, 1, 2, 10, 40, 80):
+        for _ in range(15):
+            boxes = []
+            for _ in range(n):
+                x, y = rng.uniform(0, 600), rng.uniform(0, 800)
+                boxes.append((x, y, x + rng.uniform(0, 40), y + rng.uniform(0, 40)))
+            assert _cluster_graphics(boxes, 10.0) == _cluster_pairwise(boxes, 10.0)
 
 
 def test_caption_regex():

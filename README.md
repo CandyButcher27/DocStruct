@@ -228,7 +228,8 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 - Full-width elements above a two-column body, such as a title, can sort after it.
 - Tables without ruled lines are read as plain text, so row labels and values can
   separate.
-- Long financial filings are slow: three of 120–217 pages took over 30 minutes each.
+- Long filings take minutes: across 179 benchmark documents, the slowest was a 257-page
+  10-K at 62 s on a GitHub Actions runner.
 
 ## How it works
 

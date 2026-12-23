@@ -8,6 +8,11 @@ All notable changes are documented here. This project adheres to
 First packaged release.
 
 ### Changed
+- `parse()` reads each page once and releases it, clips only the text inside a block and
+  builds only the fields it uses. A 197-page filing went from 143 s to 60 s on the same
+  laptop, and from 1,383 MB to 70 MB peak memory. Output is byte-identical.
+- `on_page` now fires for every page of the PDF as it is processed; before, it fired
+  after detection and skipped pages with no content.
 - **Distribution renamed to `docstruct-rag`.** The name `docstruct` was already taken
   on PyPI by an unrelated document-tree package (smrt-co, last released 2023-06-22).
   **The import name is unchanged**: `pip install docstruct-rag`, then `import docstruct`.
@@ -29,6 +34,22 @@ First packaged release.
 - The empty `[eval]` extra; `[all]` no longer installs pytest.
 
 ### Fixed
+- Indexing a `doc_id` again replaces that document instead of keeping the old text. A
+  second document without a `doc_id` raises `ValueError`. `docstruct index` now stores
+  the full path, so rebuild indexes made with relative paths.
+- In-memory stores no longer share one collection, more than 5,461 chunks can be
+  indexed at once, and hybrid search sees documents added after its first query.
+- `run --out`, `visualize`, `export-annotations` and the `Document` export methods
+  refuse to write over the input PDF.
+- Exported ids in JSONL, LangChain and LlamaIndex are unique per document. An edited file
+  gets new ids, so delete its old entries by `source` first.
+- `to_langchain()` leaves out unset `section_h*` keys, which Chroma rejected as `None`.
+- Markdown and `Document.tables` keep the table text that an incomplete ruled grid
+  misses, and Markdown cells escape pipes, backslashes and newlines.
+- The CLI prints one error line and exits 1 for a bad PDF or path. `index` accepts
+  folders, `--db` defaults to `./chroma`, and `benchmark` no longer overwrites reports.
+- The evaluation LLM client refuses plain `http` to other machines and never resends its
+  key on a redirect.
 - `mean_confidence` rounds the same way on Python 3.11 and 3.12+.
 - Graphic clusters now merge to a fixed point (order-independent figure regions).
 
@@ -79,6 +100,6 @@ First packaged release.
 - Chunks can differ between `pdfplumber` versions. The minimum is now 0.11.7.
 - Output can differ between Python 3.11 and 3.12+ on some tables, because pdfplumber
   averages table edges with the built-in `sum()`. See `docs/API.md`.
-- Dense financial filings are slow: three OHR-Bench 10-K/10-Q documents (120–217
-  pages) each needed over 30 minutes to parse.
+- Long filings take minutes: the slowest of 179 benchmark documents, a 257-page 10-K,
+  took 62 s on a GitHub Actions runner.
 - Born-digital PDFs only. No OCR.

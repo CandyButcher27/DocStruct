@@ -18,8 +18,11 @@ like a text-extraction library rather than like its internals.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import shutil
 from dataclasses import asdict
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Tuple, Union
@@ -36,11 +39,19 @@ def _escape_md(text: str) -> str:
     return _MD_ESCAPE_RE.sub(r"\\\1", text)
 
 
+def refuse_overwrite(out: Union[str, Path], *inputs: Union[str, Path]) -> None:
+    """Raise if ``out`` is one of ``inputs``, however its path is spelled."""
+    for src in inputs:
+        if os.path.exists(out) and os.path.exists(src) and os.path.samefile(out, src):
+            raise shutil.SameFileError(f"{out} is the input PDF; choose another output path")
+
+
 class Document:
     """A parsed PDF: its blocks, its chunks, and views over them."""
 
     def __init__(self, path: str, blocks: List[Block], chunks: List[Chunk], diagnostics: Dict):
         self.path = path
+        self._abs_path = os.path.abspath(path)  # still the input after a chdir
         self.blocks = blocks
         self.chunks = chunks
         self.diagnostics = diagnostics
@@ -56,6 +67,11 @@ class Document:
 
     def __len__(self) -> int:
         return len(self.chunks)
+
+    def _write(self, path: Union[str, Path], payload: str) -> None:
+        refuse_overwrite(path, self.path, self._abs_path)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(payload)
 
     # --- text views ------------------------------------------------------
 
@@ -105,8 +121,7 @@ class Document:
         """Return :attr:`markdown`, optionally writing it to ``path``."""
         md = self.markdown
         if path:
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(md)
+            self._write(path, md)
         return md
 
     @property
@@ -162,29 +177,39 @@ class Document:
     def to_json(self, path: Optional[str] = None, *, indent: int = 2) -> str:
         payload = json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
         if path:
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(payload)
+            self._write(path, payload)
         return payload
 
     def to_jsonl(self, path: Optional[str] = None) -> str:
         """One chunk per line -- the shape most vector-store ingest scripts expect."""
         lines = []
-        for c in self.chunks:
+        for export_id, c in zip(self._export_ids(), self.chunks):
             lines.append(json.dumps({
-                "id": c.chunk_id,
+                "id": export_id,
                 "text": c.content,
                 "metadata": self._metadata(c),
             }, ensure_ascii=False))
         payload = chr(10).join(lines)
         if path:
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(payload + chr(10))
+            self._write(path, payload + chr(10))
         return payload
 
+    def _export_ids(self) -> List[str]:
+        """Chunk ids that stay unique when several documents share one store.
+
+        ``chunk_id`` restarts at ``chunk_0000`` in every document, so it is prefixed
+        with a digest of the path and the chunk text. Text alone would collide for two
+        copies of one file; path alone for two uploads with the same name.
+        """
+        key = json.dumps([self.path, [c.content for c in self.chunks]])
+        digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+        return [f"{digest}:{c.chunk_id}" for c in self.chunks]
+
     def _metadata(self, chunk: Chunk) -> Dict:
-        """Flat, JSON-safe metadata. Flat because vector stores reject nested values."""
+        """Flat, JSON-safe metadata: vector stores reject nested values and ``None``,
+        so section levels that are not set are left out."""
         sp = chunk.section_path
-        return {
+        meta = {
             "source": self.path,
             "chunk_type": chunk.chunk_type,
             "page": chunk.page_num,
@@ -194,6 +219,7 @@ class Document:
             "section_h3": sp.h3,
             "section_path": " > ".join(x for x in (sp.h1, sp.h2, sp.h3) if x),
         }
+        return {key: value for key, value in meta.items() if value is not None}
 
     # --- framework hand-off ----------------------------------------------
 
@@ -210,8 +236,8 @@ class Document:
             raise ImportError(
                 "to_langchain() needs langchain-core: pip install langchain-core"
             ) from err
-        return [LCDocument(page_content=c.content, metadata=self._metadata(c))
-                for c in self.chunks]
+        return [LCDocument(id=export_id, page_content=c.content, metadata=self._metadata(c))
+                for export_id, c in zip(self._export_ids(), self.chunks)]
 
     def to_llamaindex(self) -> List:
         """Convert to LlamaIndex ``TextNode`` objects, section path in metadata."""
@@ -221,8 +247,8 @@ class Document:
             raise ImportError(
                 "to_llamaindex() needs llama-index-core: pip install llama-index-core"
             ) from err
-        return [TextNode(text=c.content, id_=c.chunk_id, metadata=self._metadata(c))
-                for c in self.chunks]
+        return [TextNode(text=c.content, id_=export_id, metadata=self._metadata(c))
+                for export_id, c in zip(self._export_ids(), self.chunks)]
 
     def stats(self) -> Dict:
         """Counts a caller needs before indexing: how many chunks, how much text,

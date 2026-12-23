@@ -17,18 +17,8 @@ from pdfplumber.table import (
 )
 
 from docstruct import config
-from docstruct.extraction.text_extractor import _pdf_context, _text_kwargs
-from docstruct.schema import Block, BoundingBox
-
-
-def _crop(page, bbox: BoundingBox):
-    x0 = max(0, bbox.x0)
-    top = max(0, bbox.y0)
-    x1 = min(page.width, bbox.x1)
-    bottom = min(page.height, bbox.y1)
-    if x1 <= x0 or bottom <= top:
-        return None
-    return page.crop((x0, top, x1, bottom))
+from docstruct.extraction.text_extractor import _text_kwargs, crop_objects
+from docstruct.schema import Block
 
 
 _log = logging.getLogger(__name__)
@@ -74,14 +64,13 @@ def _extract_tables(page, settings: dict | None) -> List[List[List[str | None]]]
     return [table.extract(**text_settings) for table in find_tables(page, settings)]
 
 
+# Everything table finding reads: characters plus the three edge sources.
+_TABLE_KINDS = ("char", "line", "rect", "curve")
 _TEXT_STRATEGY = {"vertical_strategy": "text", "horizontal_strategy": "text"}
 
 
-def extract_table(page, bbox: BoundingBox) -> List[List[str]] | None:
-    """Return the largest table grid found inside a bbox, or None."""
-    region = _crop(page, bbox)
-    if region is None:
-        return None
+def extract_table(region) -> List[List[str]] | None:
+    """Return the largest table grid found inside a cropped page region, or None."""
     tables = _extract_tables(region, config.TABLE_SETTINGS or None)
     if not tables and config.TABLE_TEXT_STRATEGY_FALLBACK:
         # Borderless table: no ruled grid. Retry with the text-alignment strategy.
@@ -90,6 +79,12 @@ def extract_table(page, bbox: BoundingBox) -> List[List[str]] | None:
         return None
     best = max(tables, key=lambda t: len(t) * (len(t[0]) if t else 0))
     return [[(cell or "").strip() for cell in row] for row in best]
+
+
+def _md_cell(cell: str) -> str:
+    """Escape what would end a Markdown table cell or row early."""
+    cell = cell.replace("\\", "\\\\").replace("|", "\\|")
+    return "<br>".join(cell.splitlines())
 
 
 def table_to_markdown(grid: List[List[str]]) -> str:
@@ -102,7 +97,7 @@ def table_to_markdown(grid: List[List[str]]) -> str:
     if not grid:
         return ""
     width = max(len(row) for row in grid)
-    norm = [row + [""] * (width - len(row)) for row in grid]
+    norm = [[_md_cell(c) for c in row] + [""] * (width - len(row)) for row in grid]
     lines = [
         "| " + " | ".join(norm[0]) + " |",
         "| " + " | ".join(["---"] * width) + " |",
@@ -216,30 +211,23 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
     return [b for b in blocks if b.block_id not in drop]
 
 
-def populate_tables(pdf_path: str, blocks: List[Block], *, password: str | None = None,
-                    pdf=None) -> List[Block]:
-    """Set ``table_data`` and serialized ``text`` on table blocks, in place."""
-    by_page: Dict[int, List[Block]] = {}
+def populate_tables(page, blocks: List[Block]) -> None:
+    """Set ``table_data`` and serialized ``text`` on one page's table blocks."""
     for block in blocks:
-        if block.label == "table":
-            by_page.setdefault(block.page_num, []).append(block)
-    if not by_page:
-        return blocks
-
-    with _pdf_context(pdf_path, pdf, password) as pdf:
-        for page_num, page_blocks in by_page.items():
-            if page_num >= len(pdf.pages):
-                continue
-            page = pdf.pages[page_num]
-            for block in page_blocks:
-                region = _crop(page, block.bbox)
-                raw = (region.extract_text(**_text_kwargs()) or "").strip() if region is not None else ""
-                grid = extract_table(page, block.bbox)
-                if grid:
-                    block.table_data = grid
-                    rendered = serialize_table(grid)
-                    # Prefer the structured render, but never at the cost of losing rows.
-                    block.text = rendered if _grid_covers_region(rendered, raw) else raw
-                elif raw:
-                    block.text = raw
-    return blocks
+        if block.label != "table":
+            continue
+        region = crop_objects(page, block.bbox, _TABLE_KINDS)
+        if region is None:
+            continue
+        raw = (region.extract_text(**_text_kwargs()) or "").strip()
+        grid = extract_table(region)
+        if grid:
+            rendered = serialize_table(grid)
+            # Prefer the structured render, but never at the cost of losing rows.
+            if _grid_covers_region(rendered, raw):
+                block.table_data, block.text = grid, rendered
+            else:
+                # One cell per line: no columns, but nothing missing either.
+                block.table_data, block.text = [[line] for line in raw.splitlines()], raw
+        elif raw:
+            block.text = raw
