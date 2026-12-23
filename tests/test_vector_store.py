@@ -93,3 +93,19 @@ def test_hybrid_sees_documents_indexed_after_the_first_query(tmp_path):
 
     store.index(_chunks("ripe pears"), doc_id="b")  # same number of chunks, new text
     assert "ripe pears" in {r.content for r in retriever.retrieve("pears")}
+
+
+@pytest.mark.parametrize("hybrid", [False, True])
+def test_filter_on_two_keys_and_top_k_zero(hybrid):
+    pytest.importorskip("rank_bm25")
+    from docstruct.query.retriever import Retriever
+
+    store = _store()
+    store.index(_chunks("a methods", h1="Methods"), doc_id="a")
+    store.index(_chunks("b methods", h1="Methods"), doc_id="b")
+    store.index(_chunks("b results", h1="Results"), doc_id="c")
+    retriever = Retriever(store, hybrid=hybrid)
+    hits = retriever.retrieve("methods", where={"h1": "Methods", "doc_id": "b"})
+    assert [h.content for h in hits] == ["b methods"]
+    assert len(retriever.retrieve("methods", where={})) == 3
+    assert retriever.retrieve("methods", top_k=0) == []

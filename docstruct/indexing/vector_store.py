@@ -29,6 +29,13 @@ def _chunk_metadata(chunk: Chunk, doc_id: Optional[str]) -> dict:
     return meta
 
 
+def chroma_where(where: Optional[dict]) -> Optional[dict]:
+    """Chroma takes one key per filter; join several with ``$and``."""
+    if where and len(where) > 1:
+        return {"$and": [{key: value} for key, value in where.items()]}
+    return where or None
+
+
 class VectorStore:
     """Embeds chunks and stores them in a Chroma collection."""
 
@@ -103,7 +110,7 @@ class VectorStore:
         """Return the raw Chroma query response for a text query."""
         embedding = self.embedder.encode([text], show_progress_bar=False).tolist()
         return self.collection.query(
-            query_embeddings=embedding, n_results=top_k, where=where
+            query_embeddings=embedding, n_results=top_k, where=chroma_where(where)
         )
 
     def count(self) -> int:
