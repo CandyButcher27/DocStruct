@@ -189,10 +189,13 @@ def populate_tables(pdf_path: str, blocks: List[Block], *, password: str | None 
                 raw = (region.extract_text(**_text_kwargs()) or "").strip() if region is not None else ""
                 grid = extract_table(page, block.bbox)
                 if grid:
-                    block.table_data = grid
                     rendered = serialize_table(grid)
                     # Prefer the structured render, but never at the cost of losing rows.
-                    block.text = rendered if _grid_covers_region(rendered, raw) else raw
+                    if _grid_covers_region(rendered, raw):
+                        block.table_data, block.text = grid, rendered
+                    else:
+                        # One cell per line: no columns, but nothing missing either.
+                        block.table_data, block.text = [[line] for line in raw.splitlines()], raw
                 elif raw:
                     block.text = raw
     return blocks
