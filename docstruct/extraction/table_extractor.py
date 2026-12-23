@@ -39,6 +39,12 @@ def extract_table(page, bbox: BoundingBox) -> List[List[str]] | None:
     return [[(cell or "").strip() for cell in row] for row in best]
 
 
+def _md_cell(cell: str) -> str:
+    """Escape what would end a Markdown table cell or row early."""
+    cell = cell.replace("\\", "\\\\").replace("|", "\\|")
+    return "<br>".join(cell.splitlines())
+
+
 def table_to_markdown(grid: List[List[str]]) -> str:
     """Render a cell grid as a GitHub-flavored Markdown table.
 
@@ -49,7 +55,7 @@ def table_to_markdown(grid: List[List[str]]) -> str:
     if not grid:
         return ""
     width = max(len(row) for row in grid)
-    norm = [row + [""] * (width - len(row)) for row in grid]
+    norm = [[_md_cell(c) for c in row] + [""] * (width - len(row)) for row in grid]
     lines = [
         "| " + " | ".join(norm[0]) + " |",
         "| " + " | ".join(["---"] * width) + " |",
@@ -183,10 +189,13 @@ def populate_tables(pdf_path: str, blocks: List[Block], *, password: str | None 
                 raw = (region.extract_text(**_text_kwargs()) or "").strip() if region is not None else ""
                 grid = extract_table(page, block.bbox)
                 if grid:
-                    block.table_data = grid
                     rendered = serialize_table(grid)
                     # Prefer the structured render, but never at the cost of losing rows.
-                    block.text = rendered if _grid_covers_region(rendered, raw) else raw
+                    if _grid_covers_region(rendered, raw):
+                        block.table_data, block.text = grid, rendered
+                    else:
+                        # One cell per line: no columns, but nothing missing either.
+                        block.table_data, block.text = [[line] for line in raw.splitlines()], raw
                 elif raw:
                     block.text = raw
     return blocks

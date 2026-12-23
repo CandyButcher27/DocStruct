@@ -115,7 +115,7 @@ only the batch iteration order that varies.
 | `.blocks` | `list[Block]` | Pre-chunking layout regions, with bboxes and confidence |
 | `.pages()` | `dict[int, str]` | Text keyed by page number |
 | `.sections()` | `list[str]` | Section paths in document order |
-| `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids |
+| `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids. When the ruled grid misses part of the table, each row is one text line in a single cell |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
 | `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
 | `.diagnostics` | `dict` | `pages`, `n_blocks`, `n_chunks`, `likely_scanned` |
@@ -132,6 +132,9 @@ only the batch iteration order that varies.
 | `.to_markdown(path=None)` | Markdown string, optionally written |
 | `.stats()` | Counts: chunks, pages, word totals, chunks by type |
 
+A write to the input PDF itself is refused with `shutil.SameFileError`; any other existing
+file is overwritten.
+
 ### Framework hand-off
 
 ```python
@@ -146,6 +149,13 @@ fixed-size splitter cannot tell it that, because it never knew.
 Neither framework is a hard dependency. Calling these without the package installed
 raises `ImportError` naming exactly what to `pip install`.
 
+### Exported ids
+
+`chunk.chunk_id` restarts at `chunk_0000` in every document. The ids in `.to_jsonl()`,
+`.to_langchain()` and `.to_llamaindex()` are `<digest>:chunk_0000`, where the digest covers
+the document path and its chunk text, so several documents can share one store. A changed
+file therefore gets new ids: delete its old entries by `source` before adding it again.
+
 ### Chunk metadata
 
 Every exported chunk carries this, flat:
@@ -158,13 +168,14 @@ Every exported chunk carries this, flat:
   "reading_order": 12,
   "section_h1":    "Method",
   "section_h2":    "Architecture Overview",
-  "section_h3":    None,
   "section_path":  "Method > Architecture Overview",
 }
 ```
 
+A section level that is not set (`section_h3` here) is left out.
+
 **Flat on purpose.** Chroma, Pinecone and most vector stores reject nested metadata
-values, and a nested dict here would fail at the user's ingest call rather than
+values and `None`, and either one here would fail at the user's ingest call rather than
 anywhere near our code. There is a test pinning this.
 
 ---
@@ -172,12 +183,21 @@ anywhere near our code. There is a test pinning this.
 ## CLI
 
 ```bash
-docstruct run paper.pdf                  # chunk and print
-docstruct index corpus/ --db ./chroma    # build a vector index
-docstruct query "how does X work?"       # retrieve
-docstruct visualize paper.pdf --out png  # render detected blocks
+docstruct run paper.pdf                            # chunk and print
+docstruct index corpus/ --db ./chroma              # build a vector index
+docstruct query "how does X work?" --db ./chroma   # retrieve
+docstruct visualize paper.pdf --out boxes.pdf      # copy of the PDF with blocks drawn on it
 docstruct benchmark --pdfs-dir data/ --qa gold.json   # leaderboard
 ```
+
+- `index` takes PDF files and folders; a folder is searched with its subfolders. A file is
+  stored under its full path, so indexing it again replaces its chunks. A PDF that cannot
+  be read is reported and skipped, and the exit code is then 1.
+- `--db` defaults to `./chroma` for both `index` and `query`.
+- A bad PDF or path prints one `error: ...` line on stderr and exits with code 1.
+- `benchmark` writes a new `reports/benchmark_<n>.md` and `.json` unless `--report-md` and
+  `--report-json` name other files.
+- No command writes over its input PDF.
 
 `python -m docstruct.cli` always works; the `docstruct` shim can go stale if the
 project directory moves.

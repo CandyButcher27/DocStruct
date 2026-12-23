@@ -1,4 +1,9 @@
+import contextlib
 import json
+import os
+import shutil
+
+import pytest
 
 import docstruct
 from docstruct.document import Document
@@ -132,3 +137,75 @@ def test_parse_on_page_callback_fires_per_page():
     assert seen and seen[0][0] == 0
     assert all(n == seen[0][1] for _, n in seen)
     assert [i for i, _ in seen] == list(range(len(seen)))
+
+
+@pytest.mark.parametrize("method", ["to_json", "to_jsonl", "to_markdown"])
+def test_export_refuses_to_overwrite_the_input(tmp_path, monkeypatch, method):
+    pdf = tmp_path / "paper.pdf"
+    pdf.write_bytes(b"%PDF original")
+    (tmp_path / "sub").mkdir()
+    os.link(pdf, tmp_path / "hardlink.pdf")
+    monkeypatch.chdir(tmp_path)
+    doc = Document("paper.pdf", _doc().blocks, _doc().chunks, {})
+    for out in ("paper.pdf", pdf, "sub/../paper.pdf", "hardlink.pdf"):
+        with pytest.raises(shutil.SameFileError):
+            getattr(doc, method)(out)
+    monkeypatch.chdir(tmp_path / "sub")
+    with pytest.raises(shutil.SameFileError):
+        getattr(doc, method)("../paper.pdf")
+    assert pdf.read_bytes() == b"%PDF original"
+
+    other = tmp_path / "existing.txt"
+    other.write_text("old", encoding="utf-8")
+    getattr(doc, method)(other)
+    assert other.read_text(encoding="utf-8") != "old"
+
+
+@pytest.mark.parametrize("args", [["--out"], ["--format", "md", "--out"],
+                                  ["--format", "text", "--out"], ["--json"]])
+def test_cli_run_refuses_to_overwrite_the_input(tmp_path, args):
+    fitz = pytest.importorskip("fitz")
+    from docstruct.cli import main
+
+    pdf = tmp_path / "paper.pdf"
+    with fitz.open() as src:
+        src.new_page().insert_text((72, 72), "some text")
+        src.save(pdf)
+    before = pdf.read_bytes()
+    (tmp_path / "sub").mkdir()
+    with contextlib.suppress(shutil.SameFileError):
+        main(["run", str(pdf), *args, str(tmp_path / "sub" / ".." / "paper.pdf")])
+    assert pdf.read_bytes() == before
+
+
+def _export_ids(doc, how):
+    if how == "jsonl":
+        return [json.loads(line)["id"] for line in doc.to_jsonl().splitlines()]
+    if how == "langchain":
+        pytest.importorskip("langchain_core")
+        return [d.id for d in doc.to_langchain()]
+    pytest.importorskip("llama_index.core")
+    return [n.node_id for n in doc.to_llamaindex()]
+
+
+@pytest.mark.parametrize("how", ["jsonl", "langchain", "llamaindex"])
+def test_exported_ids_do_not_collide_across_documents(how):
+    first = _doc()
+    renamed = Document("other.pdf", first.blocks, first.chunks, {})
+    edited = _doc()
+    edited.chunks[0].content += " changed"  # another upload with the same file name
+    ids = [i for d in (first, renamed, edited) for i in _export_ids(d, how)]
+    assert len(set(ids)) == 3 * len(first.chunks)
+    assert _export_ids(first, how) == _export_ids(_doc(), how)
+    assert first.chunks[0].chunk_id == "chunk_0000"
+
+
+def test_exported_metadata_is_accepted_by_chroma():
+    chromadb = pytest.importorskip("chromadb")
+    doc = _doc()
+    metadatas = [json.loads(line)["metadata"] for line in doc.to_jsonl().splitlines()]
+    assert not any(value is None for meta in metadatas for value in meta.values())
+    ids = [str(i) for i in range(len(metadatas))]
+    collection = chromadb.EphemeralClient().create_collection("exported-metadata")
+    collection.add(ids=ids, documents=ids, embeddings=[[1.0, 0.0]] * len(ids), metadatas=metadatas)
+    assert collection.count() == len(ids)

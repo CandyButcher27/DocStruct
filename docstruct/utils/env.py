@@ -8,7 +8,10 @@ Ollama-cloud / GROQ credentials without a hard dependency.
 from __future__ import annotations
 
 import os
-from typing import Optional
+from typing import Dict, Optional
+
+# What load_dotenv() set, as opposed to the real environment.
+from_file: Dict[str, str] = {}
 
 
 def load_dotenv(path: Optional[str] = None) -> None:
@@ -17,7 +20,7 @@ def load_dotenv(path: Optional[str] = None) -> None:
     for candidate in candidates:
         if not candidate or not os.path.exists(candidate):
             continue
-        with open(candidate, "r", encoding="utf-8") as fh:
+        with open(candidate, "r", encoding="utf-8-sig") as fh:
             for raw in fh:
                 line = raw.strip()
                 if not line or line.startswith("#") or "=" not in line:
@@ -26,5 +29,5 @@ def load_dotenv(path: Optional[str] = None) -> None:
                 key = key.strip()
                 value = value.strip().strip('"').strip("'")
                 if key and key not in os.environ:
-                    os.environ[key] = value
+                    os.environ[key] = from_file[key] = value
         return

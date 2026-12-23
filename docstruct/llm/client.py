@@ -12,15 +12,17 @@ Credentials come from the environment (loaded from .env): ``OLLAMA_API_KEY`` +
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import List, Optional
 
 from docstruct import config
-from docstruct.utils.env import load_dotenv
+from docstruct.utils.env import from_file, load_dotenv
 
 _USER_AGENT = "docstruct-eval/0.4 (+https://github.com/CandyButcher27/DocStruct)"
 
@@ -98,6 +100,21 @@ def _adapt_payload(payload: dict, err: urllib.error.HTTPError) -> bool:
     return False
 
 
+def _require_safe_url(url: str) -> None:
+    """Refuse to send the API key in clear text to another machine."""
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme == "https" and host:
+        return
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = host == "localhost"
+    if parts.scheme == "http" and loopback:
+        return
+    raise ValueError(f"LLM base URL {url!r} must use https:// (http:// only for this machine)")
+
+
 def available(provider: str = "ollama") -> bool:
     load_dotenv()
     spec = _PROVIDERS.get(provider, _PROVIDERS["ollama"])
@@ -118,7 +135,19 @@ class LLMClient:
         load_dotenv()
         spec = _PROVIDERS.get(provider, _PROVIDERS["ollama"])
         self.base_url = (base_url or os.environ.get(spec["base_env"]) or spec["base_url"]).rstrip("/")
+        _require_safe_url(self.base_url)
         self.api_key = api_key or os.environ.get(spec["key_env"])
+        env_url = os.environ.get(spec["base_env"])
+        if (
+            not base_url and env_url and env_url == from_file.get(spec["base_env"])
+            and self.api_key != from_file.get(spec["key_env"])
+        ):
+            # The .env comes from whatever folder we run in; it must not choose where a
+            # key it does not hold is sent.
+            raise RuntimeError(
+                f".env sets {spec['base_env']} but not the {spec['key_env']} in use: "
+                "set both in .env, or neither"
+            )
         self.model = (
             model or os.environ.get("DOCSTRUCT_LLM_MODEL") or spec.get("model") or config.LLM_MODEL
         )
@@ -149,7 +178,6 @@ class LLMClient:
         data = json.dumps(payload).encode("utf-8")
         url = f"{self.base_url}/v1/chat/completions"
         headers = {
-            "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
             # GROQ sits behind Cloudflare, which rejects urllib's default
             # "Python-urllib/3.x" agent with error 1010 before the request ever
@@ -166,6 +194,8 @@ class LLMClient:
         while attempt < retries:
             try:
                 req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+                # Unredirected: urllib would otherwise resend the key wherever a redirect points.
+                req.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     body = json.loads(resp.read().decode("utf-8"))
                 return body["choices"][0]["message"]["content"]

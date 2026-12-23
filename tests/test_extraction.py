@@ -126,3 +126,41 @@ def test_multipage_table_merge_off_by_default():
     top = _tbl_block("t0", 0, 0, [["A", "B"], ["1", "2"]])
     bot = _tbl_block("t1", 1, 1, [["A", "B"], ["3", "4"]])
     assert len(merge_multipage_tables([top, bot])) == 2
+
+
+def test_markdown_table_keeps_its_shape_for_any_cell_text():
+    from docstruct.extraction.table_extractor import table_to_markdown
+
+    grid = [["a|b", "c"], ["x\ny\r\nz", "back\\|slash"]]
+    assert table_to_markdown(grid).split("\n") == [
+        r"| a\|b | c |",
+        "| --- | --- |",
+        r"| x<br>y<br>z | back\\\|slash |",
+    ]
+
+
+def test_partial_grid_loses_no_text_in_tables_or_markdown(monkeypatch):
+    from docstruct.document import Document
+    from docstruct.extraction import table_extractor as te
+
+    raw = "Model Score\nalpha 1\nbeta 2\ngamma 3"
+
+    class Page:
+        width, height = 600, 800
+
+        def crop(self, box):
+            return self
+
+        def extract_text(self, **_):
+            return raw
+
+    class Pdf:
+        pages = [Page()]
+
+    monkeypatch.setattr(te, "extract_table", lambda page, bbox: [["Model", "Score"]])
+    block = _tbl_block("t", 0, 0, None)
+    te.populate_tables("unused.pdf", [block], pdf=Pdf())
+    assert block.text == raw
+    assert [" ".join(row) for row in block.table_data] == raw.splitlines()
+    markdown = Document("unused.pdf", [block], [], {}).markdown
+    assert all(line in markdown for line in raw.splitlines())
