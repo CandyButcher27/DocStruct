@@ -6,37 +6,57 @@ without the ~10-minute retrieval benchmark.
 """
 
 import hashlib
-import os
 
 import pytest
 
 import docstruct
 from docstruct.errors import DocStructError
 
-_PDF_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "raw-pdfs")
-_GOLDEN_PDF = os.path.join(_PDF_DIR, "doc11.pdf")
-
-# Recompute with the snippet in the commit message if a *deliberate* output change
-# lands; an accidental flip is the whole point of this test.
+# Recompute deliberately, in the commit that changes the output.
 _GOLDEN_N_CHUNKS = 4
-_GOLDEN_SHA = "8b4c376ab5e9e2605ab0d26c3307a57bbc63162effb011823d450202d2f25923"
-# The corpus is gitignored and rebuilt by scripts/fetch_dataset_v2.py, which
-# assigns docN.pdf sequentially — so "doc11.pdf" is not a stable identity, it is
-# whatever the eleventh fetch happened to land. A rebuild silently repoints this
-# test at a different paper, and the mismatch then reads as a chunking regression.
-# Pin the input by content: a different PDF skips, only a real output change fails.
-_GOLDEN_PDF_SHA = "e37e2df1c9b0dcb2e9b9d64bbd9d13c6a4bbb2f6c4b1a8e6ab4e5cd7e2a86f1b"
+_GOLDEN_SHA = "5fe98f1925153f061071fad03554bdc63547b9cc1d9f2fc6cd3a5852090f157b"
 
 
-def _file_sha(path: str) -> str:
-    with open(path, "rb") as fh:
-        return hashlib.sha256(fh.read()).hexdigest()
+def _golden_pdf_bytes() -> bytes:
+    """Two pages with headings, prose and a ruled table, written by hand.
 
+    Built here because the corpora are gitignored: a golden test pinned to one of
+    their files is silently skipped as soon as the corpus is rebuilt.
+    """
+    def text(x, y, size, s):
+        return f"BT /F1 {size} Tf {x} {y} Td ({s}) Tj ET"
 
-pytestmark = pytest.mark.skipif(
-    not os.path.exists(_GOLDEN_PDF) or _file_sha(_GOLDEN_PDF) != _GOLDEN_PDF_SHA,
-    reason="golden corpus PDF absent or replaced by a corpus rebuild",
-)
+    def prose(y, topic, n):
+        return [text(72, y - 14 * i, 11, f"Sentence {i} of the {topic} text reports the value {i * 37 % 101} exactly.")
+                for i in range(n)]
+
+    page1 = [text(72, 740, 18, "1 Introduction"), *prose(712, "introduction", 20),
+             text(72, 400, 18, "2 Results"), *prose(372, "results", 20)]
+    rows = [("Model", "Score"), ("alpha", "0.71"), ("beta", "0.65"), ("gamma", "0.80")]
+    page2 = [text(72, 740, 18, "3 Tables")]
+    for r, cells in enumerate(rows):
+        page2 += [text(80 + 150 * c, 690 - 20 * r, 11, s) for c, s in enumerate(cells)]
+    page2 += [f"72 {705 - 20 * r} m 372 {705 - 20 * r} l S" for r in range(5)]
+    page2 += [f"{x} 705 m {x} 625 l S" for x in (72, 222, 372)]
+    page2 += prose(590, "closing", 12)
+
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>",
+               "<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>",
+               "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    for n, ops in enumerate((page1, page2)):
+        stream = "\n".join(ops)
+        objects.append("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources "
+                       f"<< /Font << /F1 3 0 R >> >> /Contents {5 + 2 * n} 0 R >>")
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
+    out, offsets = "%PDF-1.4\n", []
+    for n, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{n} 0 obj\n{body}\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n"
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets)
+    out += f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+    return out.encode("latin-1")
 
 
 def _chunk_hash(doc) -> str:
@@ -45,14 +65,14 @@ def _chunk_hash(doc) -> str:
 
 
 def test_golden_chunks_are_stable():
-    doc = docstruct.parse(_GOLDEN_PDF)
+    doc = docstruct.parse_bytes(_golden_pdf_bytes())
     assert len(doc.chunks) == _GOLDEN_N_CHUNKS
     assert _chunk_hash(doc) == _GOLDEN_SHA
 
 
 def test_parse_is_deterministic():
-    assert _chunk_hash(docstruct.parse(_GOLDEN_PDF)) == _chunk_hash(
-        docstruct.parse(_GOLDEN_PDF)
+    assert _chunk_hash(docstruct.parse_bytes(_golden_pdf_bytes())) == _chunk_hash(
+        docstruct.parse_bytes(_golden_pdf_bytes())
     )
 
 
@@ -73,7 +93,7 @@ def test_corrupt_pdf_raises_docstruct_error(tmp_path):
 
 
 def test_truncated_pdf_never_hangs_or_crashes_uncaught(tmp_path):
-    raw = open(_GOLDEN_PDF, "rb").read()
+    raw = _golden_pdf_bytes()
     truncated = _write(tmp_path, "truncated.pdf", raw[: len(raw) // 2])
     try:
         doc = docstruct.parse(truncated)
