@@ -257,8 +257,9 @@ def parse(
 
     ``cache_dir`` caches detector output and populated blocks by PDF content hash,
     so re-parsing an unchanged file is close to free. ``password`` unlocks an
-    encrypted PDF, and turns the cache off for this call. ``config`` is a mapping of ``config.py`` overrides applied only for
-    this call (thread-safe, no permanent global mutation), e.g.
+    encrypted PDF, and turns the cache off for this call. ``config`` is a mapping of
+    ``config.py`` overrides applied only for this call (no global mutation, so other
+    threads never see them), e.g.
     ``parse("x.pdf", config={"MIN_CHUNK_TOKENS": 300})``.
     """
     from docstruct.pipeline import run_pipeline
@@ -334,6 +335,12 @@ def parse_many(
     guaranteed either way.
     """
     import concurrent.futures as cf
+
+    from docstruct import config as _config
+
+    # Worker processes do not inherit a surrounding config.override().
+    if overrides := {**_config.active_overrides(), **(kwargs.get("config") or {})}:
+        kwargs["config"] = overrides
 
     paths = [str(p) for p in pdf_paths]
     if on_error not in ("raise", "return"):

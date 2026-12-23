@@ -49,9 +49,9 @@ def run_pipeline(
     on_page: Optional[Callable[[int, int], None]] = None,
 ) -> PipelineResult:
     """Run the full pipeline on a single PDF."""
-    # Per-parse config overrides: apply under the config lock, then re-enter with
-    # config=None so the body below reads the (temporarily) overridden globals. The
-    # cache fingerprint reads the same globals, so overrides key the cache correctly.
+    # Per-parse config overrides: enter them, then re-enter with config=None so the body
+    # below reads the overridden values. The cache fingerprint reads the same values, so
+    # overrides key the cache correctly.
     if config:
         with _config.override(**config):
             return run_pipeline(

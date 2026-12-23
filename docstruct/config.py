@@ -4,39 +4,41 @@ No magic numbers live in pipeline code. Values marked ``# unvalidated``
 are inherited from the v0 prototype and have not yet been tuned against the
 annotated evaluation set.
 
-Per-parse overrides go through :func:`override` (used by ``parse(config=...)``): it
-temporarily sets module globals under a lock and restores them afterwards, so a
-caller's overrides never permanently mutate process-global state and two threads
-cannot interleave different configs. This is deliberately lighter than threading a
-frozen config object through every function — overridden parses serialize on the
-lock rather than running fully in parallel, which is the accepted ceiling.
+Per-parse overrides go through :func:`override` (used by ``parse(config=...)``). They
+live in a context variable, not in the module globals: an overridden parse in one thread
+or asyncio task is invisible to every other one, and overrides nest, inner values
+winning. Pipeline code still just reads ``config.NAME``; the class swap at the bottom
+of this file makes that lookup check the context first. Assigning ``config.NAME = x``
+changes the process-wide default.
 """
 
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import sys
-import threading
+import types
 
-_override_lock = threading.Lock()
+_overrides: contextvars.ContextVar[dict] = contextvars.ContextVar("docstruct_config", default={})
+
+
+def active_overrides() -> dict:
+    """The overrides in effect in this context, to hand to another process."""
+    return dict(_overrides.get())
 
 
 @contextlib.contextmanager
 def override(**values):
-    """Temporarily set config values for the duration of the block (thread-safe)."""
-    module = sys.modules[__name__]
-    unknown = [k for k in values if not hasattr(module, k)]
+    """Override config values in the calling context for the duration of the block."""
+    unknown = [k for k in values if k not in _NAMES]
     if unknown:
         raise AttributeError(f"unknown config keys: {unknown}")
-    with _override_lock:
-        saved = {k: getattr(module, k) for k in values}
-        for k, v in values.items():
-            setattr(module, k, v)
-        try:
-            yield
-        finally:
-            for k, v in saved.items():
-                setattr(module, k, v)
+    token = _overrides.set({**_overrides.get(), **values})
+    try:
+        yield
+    finally:
+        _overrides.reset(token)
+
 
 # --- Block deduplication ---
 # Of two proposals on a page overlapping above this IoU, the more confident one stays.
@@ -295,3 +297,23 @@ RELEVANCE_REGION_MIN_OVERLAP = 0.7
 # Hybrid retrieval (BM25 lexical + dense vector, fused by Reciprocal Rank Fusion)
 RRF_K = 60                      # standard RRF constant
 BM25_CANDIDATES = 20            # candidate pool per retriever before fusion
+
+
+# --- Context-local reads (see the module docstring) ---
+def _setting(name: str) -> property:
+    defaults = globals()
+
+    def read(_module):
+        overrides = _overrides.get()
+        return overrides[name] if name in overrides else defaults[name]
+
+    def write(_module, value):
+        defaults[name] = value
+
+    return property(read, write)
+
+
+_NAMES = frozenset(name for name in globals() if name.isupper() and not name.startswith("_"))
+sys.modules[__name__].__class__ = type(
+    "_Config", (types.ModuleType,), {name: _setting(name) for name in _NAMES}
+)
