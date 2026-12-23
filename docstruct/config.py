@@ -53,32 +53,7 @@ LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
 
 # --- Reading order ---
-COLUMN_GAP_RATIO = 0.15         # legacy centre-gap column split (XY_CUT = False)
-# Split on *every* centre gap wider than COLUMN_GAP_RATIO x page_width, yielding k
-# columns instead of exactly 1 or 2 (the single largest gap). Removes the structural
-# ceiling for 3-column layouts. Expected byte-identical on 1/2-column pages — the
-# arXiv corpus — so a change there is a bug. [MEASURE: assert no-op on current corpus]
-MULTI_COLUMN = False
-# Before column-splitting, cut the page into horizontal bands at full-width blocks (a
-# block wider than FULL_WIDTH_RATIO x page_width acts as a separator), then run the
-# existing column split within each band. Targets the one case the centre-gap
-# splitter provably gets wrong — a full-width title/table across a 2-column body —
-# without changing column detection globally the way XY-cut did (its measured loss).
-# [MEASURE — highest-value reading-order experiment given decisions.md]
-BAND_SPLIT = False
-FULL_WIDTH_RATIO = 0.7
 CAPTION_MAX_DISTANCE = 100.0
-# Recursive XY-cut: split a region at real whitespace bands and recurse, instead of
-# forcing every page into one or two centre-defined columns. It is the more
-# principled algorithm and it handles layouts the legacy split provably gets wrong
-# (a full-width title or table across a two-column body — see tests), but on this
-# corpus it measured *worse*: MRR 0.7356 vs 0.7457, Hit@1 0.6275 vs 0.6409, with
-# recall identical. Raising XY_CUT_MIN_ROW_GAP 4x changed nothing, so the delta is
-# entirely in column detection, not band detection. Off by default until there is a
-# corpus where it wins; the implementation and its tests stay. See notes.md Stage 6.
-XY_CUT = False
-XY_CUT_MIN_COLUMN_GAP_RATIO = 0.03  # gutter must span this fraction of page width
-XY_CUT_MIN_ROW_GAP = 3.0            # points of clear horizontal whitespace to cut on
 
 # --- Text extraction ---
 # pdfplumber inserts a space when the gap between two characters exceeds a
