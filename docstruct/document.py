@@ -235,7 +235,7 @@ class Document:
             "path": self.path,
             "n_blocks": len(self.blocks),
             "n_chunks": len(self.chunks),
-            "n_pages": len({b.page_num for b in self.blocks}),
+            "n_pages": self.diagnostics.get("pages", len({b.page_num for b in self.blocks})),
             "chunk_words_total": sum(words),
             "chunk_words_mean": round(sum(words) / len(words), 1) if words else 0.0,
             "chunk_words_min": min(words) if words else 0,

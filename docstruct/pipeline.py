@@ -114,6 +114,7 @@ def run_pipeline(
     # re-parses the whole document on every open, which dominates wall time on
     # large files.
     with open_pdf(pdf_path, password=password) as pdf:
+        n_pages = len(pdf.pages)
         populate_text(pdf_path, all_blocks, pdf=pdf)
         populate_tables(pdf_path, all_blocks, pdf=pdf)
     all_blocks = merge_multipage_tables(all_blocks)
@@ -124,16 +125,16 @@ def run_pipeline(
     chunks = build_chunks(all_blocks, levels)
 
     pages_with_text = {b.page_num for b in all_blocks if (b.text or "").strip()}
-    likely_scanned = bool(pages) and len(pages_with_text) < len(pages) / 2
+    likely_scanned = len(pages_with_text) < n_pages / 2
     if likely_scanned:
         logger.warning(
             "%s: %d/%d pages have no extractable text — likely scanned/image-only; "
             "run a deterministic OCR pass (e.g. ocrmypdf) before DocStruct.",
-            pdf_path, len(pages) - len(pages_with_text), len(pages),
+            pdf_path, n_pages - len(pages_with_text), n_pages,
         )
 
     diagnostics = {
-        "pages": len(pages),
+        "pages": n_pages,
         "n_blocks": len(all_blocks),
         "n_chunks": len(chunks),
         "likely_scanned": likely_scanned,

@@ -128,7 +128,7 @@ only the batch iteration order that varies.
 | `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
 | `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
-| `.diagnostics` | `dict` | `pages`, `n_blocks`, `n_chunks`, `likely_scanned` |
+| `.diagnostics` | `dict` | `pages` (all pages, blank ones included), `n_blocks`, `n_chunks`, `likely_scanned` |
 
 `len(doc)` is the chunk count and `iter(doc)` iterates chunks, so `for c in doc:` works.
 
@@ -202,11 +202,18 @@ All inherit `DocStructError`, so one `except` catches everything:
 |---|---|
 | `InvalidPDFError` | Not a PDF, structurally corrupt, or the path is missing, unreadable or a directory |
 | `EncryptedPDFError` | Password-protected and no/wrong password |
-| `EmptyDocumentError` | Parsed fine, no extractable text — usually a scan |
+| `EmptyDocumentError` | Never raised by DocStruct; there for your code to raise |
 
-`EmptyDocumentError` is the one to handle explicitly: DocStruct is **born-digital
-only**. A scanned page has no text layer, and we do not run OCR. Route those to an OCR
-pipeline and come back.
+**A scan is not an error.** DocStruct is **born-digital only**: a scanned page has no text
+layer, and we do not run OCR. Such a document parses normally, with a logged warning and
+`doc.diagnostics["likely_scanned"]` set to `True` when fewer than half of its pages have
+text. Check that flag, route those files to an OCR pipeline and come back. To treat it as
+an error instead:
+
+```python
+if doc.diagnostics["likely_scanned"]:
+    raise docstruct.EmptyDocumentError(doc.path)
+```
 
 ---
 

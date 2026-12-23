@@ -29,7 +29,11 @@ class EncryptedPDFError(DocStructError):
 
 
 class EmptyDocumentError(DocStructError):
-    """The PDF parsed but yielded no extractable content (e.g. scanned/image-only)."""
+    """For callers that want to reject a document with no text.
+
+    DocStruct never raises this itself: a scan parses to a Document with
+    ``diagnostics["likely_scanned"]`` set, so a batch job can route it to OCR.
+    """
 
 
 def open_file(path: str) -> BinaryIO:
