@@ -29,6 +29,22 @@ First packaged release.
 - The empty `[eval]` extra; `[all]` no longer installs pytest.
 
 ### Fixed
+- Indexing a `doc_id` again replaces that document instead of keeping the old text. A
+  second document without a `doc_id` raises `ValueError`. `docstruct index` now stores
+  the full path, so rebuild indexes made with relative paths.
+- In-memory stores no longer share one collection, more than 5,461 chunks can be
+  indexed at once, and hybrid search sees documents added after its first query.
+- `run --out`, `visualize`, `export-annotations` and the `Document` export methods
+  refuse to write over the input PDF.
+- Exported ids in JSONL, LangChain and LlamaIndex are unique per document. An edited file
+  gets new ids, so delete its old entries by `source` first.
+- `to_langchain()` leaves out unset `section_h*` keys, which Chroma rejected as `None`.
+- Markdown and `Document.tables` keep the table text that an incomplete ruled grid
+  misses, and Markdown cells escape pipes, backslashes and newlines.
+- The CLI prints one error line and exits 1 for a bad PDF or path. `index` accepts
+  folders, `--db` defaults to `./chroma`, and `benchmark` no longer overwrites reports.
+- The evaluation LLM client refuses plain `http` to other machines and never resends its
+  key on a redirect.
 - `mean_confidence` rounds the same way on Python 3.11 and 3.12+.
 - Graphic clusters now merge to a fixed point (order-independent figure regions).
 
