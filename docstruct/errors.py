@@ -84,6 +84,8 @@ def open_pdf(pdf_path: str, *, password: Optional[str] = None) -> Iterator["pdfp
                     f"{pdf_path}: PDF is encrypted or password is wrong"
                 ) from exc
             raise InvalidPDFError(f"{pdf_path}: could not open PDF ({exc})") from exc
+        if not pdf.pages:  # pdfminer recovers what it can from a truncated file
+            raise InvalidPDFError(f"{pdf_path}: no pages found (truncated or corrupt)")
         try:
             yield pdf
         finally:

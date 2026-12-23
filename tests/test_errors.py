@@ -119,6 +119,11 @@ def test_malformed_page_is_an_invalid_pdf(tmp_path, attrs, content):
     assert err.value.__cause__ is not None
 
 
+def test_pdf_without_pages_is_invalid(tmp_path):
+    with pytest.raises(InvalidPDFError, match="no pages found"):
+        docstruct.parse(write_pdf(tmp_path / "none.pdf", []))
+
+
 def test_corrupt_page_content_is_an_invalid_pdf(tmp_path):
     pdf = write_pdf(tmp_path / "bad.pdf", [(b"/MediaBox[0 0 612 792]", text(72, 700, "words"))])
     pdf.write_bytes(pdf.read_bytes().replace(b"<</Length", b"<</Filter/Nope/Length"))
