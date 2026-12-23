@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 dependencies = [
-    "pdfplumber>=0.11",
+    "pdfplumber>=0.11.7",
     "numpy>=1.26",
 ]
 
