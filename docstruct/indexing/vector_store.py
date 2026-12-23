@@ -95,15 +95,11 @@ class VectorStore:
         if doc_id:
             # Not upsert: it keeps metadata keys and extra chunks of the old version.
             self.collection.delete(where={"doc_id": doc_id})
-        step = self.client.get_max_batch_size()
-        for i in range(0, len(ids), step):
-            batch = slice(i, i + step)
-            self.collection.add(
-                ids=ids[batch],
-                documents=documents[batch],
-                metadatas=metadatas[batch],
-                embeddings=embeddings[batch],
-            )
+        if ids:
+            from chromadb.utils.batch_utils import create_batches
+
+            for batch in create_batches(self.client, ids, embeddings, metadatas, documents):
+                self.collection.add(*batch)
         return len(ids)
 
     def query(self, text: str, top_k: int = config.RETRIEVAL_TOP_K, where: Optional[dict] = None):
