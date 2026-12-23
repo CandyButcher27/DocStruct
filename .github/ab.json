@@ -1,0 +1,7 @@
+{
+  "base": "main",
+  "candidate": "main",
+  "limit": 1,
+  "doc_timeout": 3600,
+  "shards": {"ohrbench": 4, "financebench": 12}
+}
