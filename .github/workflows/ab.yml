@@ -1,7 +1,6 @@
 name: ab
 
-# Before/after benchmark of two refs on OHR-Bench and FinanceBench, geometry-only.
-# Set base and candidate in .github/ab.json, then push to a branch named bench/ab-<name>.
+# Before/after benchmark of two refs, geometry-only. Set base, candidate and corpora in .github/ab.json, then push to a branch named bench/ab-<name>.
 # See scripts/ab.py.
 
 on:
@@ -38,10 +37,13 @@ jobs:
             sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq .sha)
             echo "$side=$sha" | tee -a "$GITHUB_OUTPUT"
           done
+          jq -r '"shared=" + ((.corpora // (.shards | keys)) | any(. == "ohrbench" or . == "financebench") | tostring)' \
+            .github/ab.json | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - id: cache
+        if: steps.refs.outputs.shared == 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -50,7 +52,7 @@ jobs:
           key: ab-pdfs-v1
       - run: pip install pdfplumber pyarrow
       - name: Fetch the corpora
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.refs.outputs.shared == 'true' && steps.cache.outputs.cache-hit != 'true'
         run: |
           python scripts/fetch_ohrbench.py
           python scripts/fetch_financebench.py
@@ -92,6 +94,7 @@ jobs:
             uv pip install --python "venv-$side" -c "ref-$side/.github/bench-constraints.txt" "./ref-$side"
           done
       - uses: actions/cache/restore@v4
+        if: matrix.corpus == 'ohrbench' || matrix.corpus == 'financebench'
         with:
           path: |
             data/ohrbench/*.pdf
@@ -105,6 +108,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: plan
+      # These PDFs may not be redistributed: no cache and no artifact, every job downloads its own.
+      - if: matrix.corpus == 'uda' || matrix.corpus == 'mmlongbench'
+        run: |
+          python scripts/ab.py docs --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} --out docs.json
+          python scripts/fetch_${{ matrix.corpus }}.py --docs docs.json
       - run: |
           python scripts/ab.py run --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} \
             --base-python venv-base/bin/python --candidate-python venv-candidate/bin/python \
