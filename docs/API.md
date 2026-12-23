@@ -102,6 +102,12 @@ for path, doc in docstruct.parse_many(glob.glob("corpus/*.pdf"), workers=8,
 `on_error="return"` yields the exception in place of the Document. Use it for real
 corpora: one malformed PDF in 500 should not lose the other 499.
 
+Stopping early, whether by an error under `on_error="raise"` or a `break`, cancels the
+documents still queued and waits only for those already running.
+
+Options are pickled to the worker processes, so `on_page` must be a module-level function
+here, not a lambda, and it runs in the worker.
+
 Results arrive out of order. Each *document's* chunks are still deterministic; it is
 only the batch iteration order that varies.
 

@@ -1,4 +1,7 @@
+import os
+import time
 import tomllib
+import uuid
 from pathlib import Path
 
 import pytest
@@ -127,3 +130,25 @@ def test_corrupt_page_content_is_an_invalid_pdf(tmp_path):
 def test_parse_many_checks_on_error_when_called():
     with pytest.raises(ValueError):
         docstruct.parse_many([], on_error="explode")
+
+
+def _leave_a_marker(i, n):
+    open(os.path.join(os.environ["MARKER_DIR"], uuid.uuid4().hex), "w").close()
+    time.sleep(0.2)
+
+
+@pytest.mark.parametrize("stop_early", [False, True])
+def test_parse_many_cancels_queued_work_when_it_stops(tmp_path, monkeypatch, stop_early):
+    markers = tmp_path / "markers"
+    markers.mkdir()
+    monkeypatch.setenv("MARKER_DIR", str(markers))
+    good = write_pdf(tmp_path / "good.pdf", [(b"/MediaBox[0 0 612 792]", text(72, 700, "words"))])
+    if stop_early:
+        results = docstruct.parse_many([good] * 12, workers=1, on_page=_leave_a_marker)
+        next(results)
+        results.close()
+    else:
+        paths = [tmp_path / "missing.pdf"] + [good] * 12
+        with pytest.raises(InvalidPDFError):
+            list(docstruct.parse_many(paths, workers=1, on_page=_leave_a_marker))
+    assert len(list(markers.iterdir())) < 8

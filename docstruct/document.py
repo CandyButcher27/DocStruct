@@ -333,6 +333,9 @@ def parse_many(
     Results arrive in completion order, not input order. Sort by path if you need
     determinism across the *batch*; determinism of each document's chunks is
     guaranteed either way.
+
+    Options are pickled to the workers, so ``on_page`` must be a module-level function
+    here, not a lambda; it runs in the worker process.
     """
     import concurrent.futures as cf
 
@@ -349,14 +352,19 @@ def parse_many(
     def results():
         with cf.ProcessPoolExecutor(max_workers=workers) as ex:
             futures = {ex.submit(parse, p, **kwargs): p for p in paths}
-            for fut in cf.as_completed(futures):
-                path = futures[fut]
-                try:
-                    yield path, fut.result()
-                except Exception as err:  # noqa: BLE001
-                    if on_error == "raise":
-                        raise
-                    yield path, err
+            try:
+                for fut in cf.as_completed(futures):
+                    path = futures[fut]
+                    try:
+                        yield path, fut.result()
+                    except Exception as err:  # noqa: BLE001
+                        if on_error == "raise":
+                            raise
+                        yield path, err
+            finally:
+                # On an error, or when the caller stops iterating, drop the queued work;
+                # leaving the `with` block would otherwise run all of it first.
+                ex.shutdown(wait=False, cancel_futures=True)
 
     # A nested generator, so bad arguments raise here and not at the first next().
     return results()
