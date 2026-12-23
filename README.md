@@ -219,20 +219,18 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 [`paper/main.tex`](https://github.com/CandyButcher27/DocStruct/blob/main/paper/main.tex); corpora and checksums are
 [`datasets/`](https://github.com/CandyButcher27/DocStruct/blob/main/datasets/); what was tried and abandoned is [`notes.md`](https://github.com/CandyButcher27/DocStruct/blob/main/notes.md).
 
-**Known defects, recorded rather than fixed quietly:** a layout block spanning both
-columns can have its text extracted across the gutter, interleaving the columns into
-an unreadable section heading; and full-width elements above a two-column body — a
-title, an author block — sort after the columns rather than before. Both found by
-drawing the pipeline's real output (`notes.md` Stage 22), both open in
-[`ROADMAP.md`](https://github.com/CandyButcher27/DocStruct/blob/main/ROADMAP.md).
+**Known limits.** Columns are read one after the other when a clear gutter has prose on
+both sides. Still misread: columns of fewer than four lines, text beside a chart, and
+some unruled two-column text tables, which are read as columns.
 
 ## How it works
 
 ```
 PDF
+ ├─ geometry/columns.py    gutters → columns, in reading order
  ├─ geometry/detector.py   pdfplumber rules → labelled proposals
  ├─ blocks.py              overlapping proposals: keep the most confident
- ├─ reading_order.py       columns + top→bottom; caption → figure/table
+ ├─ reading_order.py       tables + figures among the text; caption → target
  ├─ extraction/            block text + table grids (font-scaled word spacing)
  ├─ chunking/              header levels by font rank → section-aware chunks,
  │                         with a minimum-size floor on structural boundaries

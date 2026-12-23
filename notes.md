@@ -2120,3 +2120,37 @@ tool sets per cell (9 MiniLM cells have five tools).
 **Kept.** Added to the paper's Embedder and retriever paragraph, losses included; the
 paragraph was compressed to hold 8 pages. Fixed two literal tab characters that had
 replaced `\t` in `\texttt`. Raw shards backed up to `../DocStruct_backups/sweep-ext-2026-11-22/`.
+
+## Stage 35 -- Columns split at real gutters (2026-12-24)
+
+**Problem.** Lines were joined across the page before columns were looked for, so blocks
+crossed the gutter. Columns then came from gaps between block centres, which also moved
+short headings ahead of the text on one-column pages.
+
+**Change.** `geometry/columns.py` finds tall empty rectangles between words and accepts one
+only with prose on both sides. It then repeats above, left, right and below, so three or more
+columns and changing counts need no separate code. PDF drawing order is used only as evidence:
+columns are drawn one after the other, table rows across. Thin rules and ruled tables stop a
+gutter. `MULTI_COLUMN`, `BAND_SPLIT`, `XY_CUT` and `utils/xy_cut.py` are deleted.
+
+**Measured** on public gold, split by document. Thresholds were chosen on the tuning half.
+The held-out half was scored once, then again after two late edits (subscript rows, and
+dropping a start-alignment check), both chosen on tuning pages and the test paper.
+
+| | tuning before | tuning after | held-out before | held-out after |
+|---|---|---|---|---|
+| OmniDocBench paragraphs uninterrupted (940 / 692) | 0.180 | 0.985 | 0.279 | 0.938 |
+| OmniDocBench neighbours in order (1,005 / 782 pairs) | 0.490 | 0.910 | 0.540 | 0.882 |
+| pages with a block across the gutter | 101/102 | 8/102 | 72/76 | 11/76 |
+| olmOCR-bench order tests (357 / 368) | 0.112 | 0.796 | 0.171 | 0.837 |
+| FinTabNet rows kept whole | 78/86 | 78/86 | 185/197 | 185/197 |
+| ICDAR-2013 rows kept whole | 858/1241 | 858/1241 | 543/763 | 543/763 |
+
+First held-out run: 0.925 uninterrupted, 0.879 in order, 14/76 crossing, olmOCR 0.840.
+One-column pages with a block read before one above it: 366 of 597 before, 0 after.
+Weakest held-out layout: pages mixing one and more columns, 0.791 uninterrupted.
+
+**Tried and dropped.** Extending a found gutter into weaker neighbours cut tables whose one
+side is prose. Image edges as stop lines broke pages made of image tiles.
+
+**Kept.** Retrieval effect not measured yet; every earlier leaderboard used the old order.

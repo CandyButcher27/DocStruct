@@ -8,6 +8,11 @@ All notable changes are documented here. This project adheres to
 First release published to PyPI.
 
 ### Changed
+- Pages with two or more columns are read column by column. Before, words at the same
+  height were joined across the gutter and the columns came out mixed. On one-column
+  pages, short headings no longer move ahead of their paragraphs. Chunks change on most
+  PDFs, so rebuild existing indexes.
+- `MULTI_COLUMN`, `BAND_SPLIT` and `XY_CUT` are gone; column splitting replaces them.
 - **Distribution renamed to `docstruct-rag`.** The name `docstruct` was already taken
   on PyPI by an unrelated document-tree package (smrt-co, last released 2023-06-22).
   **The import name is unchanged**: `pip install docstruct-rag`, then `import docstruct`.
@@ -73,7 +78,7 @@ First release published to PyPI.
   primitive cap so pathological pages can't hang.
 - GitHub Actions CI (test matrix + wheel build / `twine check`).
 - Config-gated, default-off features awaiting ablation before they are enabled:
-  `MULTI_COLUMN`, `BAND_SPLIT`, `STRIP_PAGE_FURNITURE`, `DEDUPE_CHARS`,
+  `STRIP_PAGE_FURNITURE`, `DEDUPE_CHARS`,
   `DEHYPHENATE`, `NORMALIZE_TEXT`, `FIGURE_OVERLAP_BY_AREA`,
   `TABLE_TEXT_STRATEGY_FALLBACK`, `TABLE_SERIALIZATION`, `TABLE_SPLIT_ROWS`,
   `TABLE_SETTINGS`, `HEADER_RANK_BY_WEIGHT`, `KEEP_REFERENCES`,

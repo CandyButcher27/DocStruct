@@ -45,17 +45,14 @@ and reported as such. The 92-document figures are not reproducible and are not
 presented as though they were.
 
 ### 1.2 Re-run internal benchmark and ablations on the 56
-The reason the corpus mattered. Unblocks `BAND_SPLIT`, which is the fix for the
-reading-order defect.
+The reason the corpus mattered.
 
 ---
 
 ## 2. CPU-only, no new data — do these next
 
-### 2.1 `BAND_SPLIT` measurement, then flip the default
-Already implemented and verified to fix the reading-order defect (a full-width title
-sorts 1st instead of 7th). Default-OFF only because nothing measured it. This is now
-a measurement task.
+### 2.1 Reading order: done
+Columns are split at real gutters (`notes.md` Stage 35), which replaced `BAND_SPLIT`.
 
 ### 2.2 MinerU baseline — free, and the field expects it
 OHR-Bench's `retrieval.zip` **already contains MinerU's parse of the exact pages**, so
@@ -107,8 +104,8 @@ route to calibrating the `# unvalidated` confidence constants.
 
 | Defect | State |
 |---|---|
-| Full-width blocks extracted across the column gutter | **Open.** A gutter-splitting fix was written, found the correct gutter, and measured 14 garbled tokens before and 14 after. Reverted. Next question: why does the right-hand crop stay interleaved when the split point is correct? |
-| Full-width elements sort after the columns | **Fixed in code** by `BAND_SPLIT`; needs §2.1 |
+| Full-width blocks extracted across the column gutter | **Fixed** by splitting at gutters before lines are built (`notes.md` Stage 35). |
+| Full-width elements sort after the columns | **Fixed**, same change. |
 | `fetch_dataset_v2.py` dedupes against the manifest, not disk | **Known since `futureplans.md`**, and it is what destroyed the corpus. Do not revive that script without fixing it to key on `arxiv_id`. |
 | 8 min to parse a figure-dense paper; 4h for a 200-page filing | Open. Sharpest practical limitation; two candidate fixes in `notes.md` Stage 18. |
 
