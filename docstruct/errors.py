@@ -49,13 +49,31 @@ def _is_encryption_error(exc: Optional[BaseException]) -> bool:
     return False
 
 
+def _move_origin_to_top_left(page) -> None:
+    """Make page coordinates run from (0, 0) at the top-left, whatever the MediaBox.
+
+    pdfminer reports positions relative to the MediaBox corner, and pdfplumber adds the
+    corner back, so a page whose box does not start at 0 has negative or shifted
+    coordinates. pdfminer also takes the corner as written: a MediaBox given by its
+    other diagonal ([612 792 0 0]) is legal but moves everything off the page.
+    Must run before the page's content is parsed.
+    """
+    x0, y0, x1, y1 = page.page_obj.mediabox
+    if x0 > x1 or y0 > y1:
+        page.page_obj.mediabox = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+    if page.bbox[0] or page.bbox[1]:
+        page.bbox = page.mediabox = (0, 0, page.width, page.height)
+
+
 @contextlib.contextmanager
 def open_pdf(pdf_path: str, *, password: Optional[str] = None) -> Iterator["pdfplumber.PDF"]:
     """Open a PDF, translating pdfminer/pdfplumber failures into DocStruct errors."""
     with open_file(pdf_path) as stream:
         try:
             pdf = pdfplumber.open(stream, password=password or "")
-            pdf.pages  # built lazily; a malformed page tree or MediaBox raises here
+            # pdf.pages is built lazily; a malformed page tree or MediaBox raises here.
+            for page in pdf.pages:
+                _move_origin_to_top_left(page)
         except Exception as exc:  # pdfminer raises a wide, undocumented surface
             if _is_encryption_error(exc):
                 raise EncryptedPDFError(
