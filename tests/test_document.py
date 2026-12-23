@@ -176,3 +176,25 @@ def test_cli_run_refuses_to_overwrite_the_input(tmp_path, args):
     with contextlib.suppress(shutil.SameFileError):
         main(["run", str(pdf), *args, str(tmp_path / "sub" / ".." / "paper.pdf")])
     assert pdf.read_bytes() == before
+
+
+def _export_ids(doc, how):
+    if how == "jsonl":
+        return [json.loads(line)["id"] for line in doc.to_jsonl().splitlines()]
+    if how == "langchain":
+        pytest.importorskip("langchain_core")
+        return [d.id for d in doc.to_langchain()]
+    pytest.importorskip("llama_index.core")
+    return [n.node_id for n in doc.to_llamaindex()]
+
+
+@pytest.mark.parametrize("how", ["jsonl", "langchain", "llamaindex"])
+def test_exported_ids_do_not_collide_across_documents(how):
+    first = _doc()
+    renamed = Document("other.pdf", first.blocks, first.chunks, {})
+    edited = _doc()
+    edited.chunks[0].content += " changed"  # another upload with the same file name
+    ids = [i for d in (first, renamed, edited) for i in _export_ids(d, how)]
+    assert len(set(ids)) == 3 * len(first.chunks)
+    assert _export_ids(first, how) == _export_ids(_doc(), how)
+    assert first.chunks[0].chunk_id == "chunk_0000"

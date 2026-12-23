@@ -18,6 +18,7 @@ like a text-extraction library rather than like its internals.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -182,9 +183,9 @@ class Document:
     def to_jsonl(self, path: Optional[str] = None) -> str:
         """One chunk per line -- the shape most vector-store ingest scripts expect."""
         lines = []
-        for c in self.chunks:
+        for export_id, c in zip(self._export_ids(), self.chunks):
             lines.append(json.dumps({
-                "id": c.chunk_id,
+                "id": export_id,
                 "text": c.content,
                 "metadata": self._metadata(c),
             }, ensure_ascii=False))
@@ -192,6 +193,17 @@ class Document:
         if path:
             self._write(path, payload + chr(10))
         return payload
+
+    def _export_ids(self) -> List[str]:
+        """Chunk ids that stay unique when several documents share one store.
+
+        ``chunk_id`` restarts at ``chunk_0000`` in every document, so it is prefixed
+        with a digest of the path and the chunk text. Text alone would collide for two
+        copies of one file; path alone for two uploads with the same name.
+        """
+        key = json.dumps([self.path, [c.content for c in self.chunks]])
+        digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+        return [f"{digest}:{c.chunk_id}" for c in self.chunks]
 
     def _metadata(self, chunk: Chunk) -> Dict:
         """Flat, JSON-safe metadata. Flat because vector stores reject nested values."""
@@ -222,8 +234,8 @@ class Document:
             raise ImportError(
                 "to_langchain() needs langchain-core: pip install langchain-core"
             ) from err
-        return [LCDocument(page_content=c.content, metadata=self._metadata(c))
-                for c in self.chunks]
+        return [LCDocument(id=export_id, page_content=c.content, metadata=self._metadata(c))
+                for export_id, c in zip(self._export_ids(), self.chunks)]
 
     def to_llamaindex(self) -> List:
         """Convert to LlamaIndex ``TextNode`` objects, section path in metadata."""
@@ -233,8 +245,8 @@ class Document:
             raise ImportError(
                 "to_llamaindex() needs llama-index-core: pip install llama-index-core"
             ) from err
-        return [TextNode(text=c.content, id_=c.chunk_id, metadata=self._metadata(c))
-                for c in self.chunks]
+        return [TextNode(text=c.content, id_=export_id, metadata=self._metadata(c))
+                for export_id, c in zip(self._export_ids(), self.chunks)]
 
     def stats(self) -> Dict:
         """Counts a caller needs before indexing: how many chunks, how much text,
