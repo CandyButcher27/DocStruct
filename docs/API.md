@@ -172,12 +172,19 @@ anywhere near our code. There is a test pinning this.
 ## CLI
 
 ```bash
-docstruct run paper.pdf                  # chunk and print
-docstruct index corpus/ --db ./chroma    # build a vector index
-docstruct query "how does X work?"       # retrieve
-docstruct visualize paper.pdf --out png  # render detected blocks
+docstruct run paper.pdf                            # chunk and print
+docstruct index corpus/ --db ./chroma              # build a vector index
+docstruct query "how does X work?" --db ./chroma   # retrieve
+docstruct visualize paper.pdf --out boxes.pdf      # copy of the PDF with blocks drawn on it
 docstruct benchmark --pdfs-dir data/ --qa gold.json   # leaderboard
 ```
+
+- `index` takes PDF files and folders; a folder is searched with its subfolders. A file is
+  stored under its full path, so indexing it again replaces its chunks. A PDF that cannot
+  be read is reported and skipped, and the exit code is then 1.
+- `--db` defaults to `./chroma` for both `index` and `query`.
+- A bad PDF or path prints one `error: ...` line on stderr and exits with code 1.
+- No command writes over its input PDF.
 
 `python -m docstruct.cli` always works; the `docstruct` shim can go stale if the
 project directory moves.

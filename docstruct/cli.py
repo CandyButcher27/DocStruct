@@ -5,11 +5,15 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from typing import Optional, Sequence
+from pathlib import Path
+from typing import List, Optional, Sequence
 
 from docstruct.document import refuse_overwrite
 from docstruct.errors import DocStructError
 from docstruct.pipeline import run_pipeline
+
+
+_DEFAULT_DB = "./chroma"
 
 
 def _fail(message) -> int:
@@ -58,24 +62,48 @@ def _cmd_run(args) -> int:
     return 0
 
 
+def _expand_pdfs(paths: Sequence[str]) -> List[str]:
+    """Replace each folder by the PDFs in it and its subfolders."""
+    pdfs: List[str] = []
+    for path in paths:
+        if os.path.isdir(path):
+            found = sorted(str(p) for p in Path(path).rglob("*")
+                           if p.suffix.lower() == ".pdf" and p.is_file())
+            if not found:
+                raise FileNotFoundError(f"{path}: no PDF files in this folder")
+            pdfs += found
+        else:
+            pdfs.append(path)
+    return pdfs
+
+
 def _cmd_index(args) -> int:
     from docstruct.indexing.vector_store import VectorStore
 
+    pdfs = _expand_pdfs(args.pdfs)
+    if os.path.exists(args.db) and not os.path.isdir(args.db):
+        raise NotADirectoryError(f"{args.db}: --db must be a folder")
     store = VectorStore(persist_dir=args.db)
-    total = 0
-    for pdf in args.pdfs:
-        result = run_pipeline(pdf, cache_dir=args.cache_dir)
-        n = store.index(result.chunks, doc_id=pdf)
-        total += n
+    status = 0
+    for pdf in pdfs:
+        try:
+            result = run_pipeline(pdf, cache_dir=args.cache_dir)
+        except (DocStructError, OSError) as e:
+            status = _fail(e)
+            continue
+        # The full path, so two files called report.pdf stay two documents.
+        n = store.index(result.chunks, doc_id=os.path.realpath(pdf))
         print(f"indexed {n} chunks from {pdf}")
     print(f"collection now holds {store.count()} chunks")
-    return 0
+    return status
 
 
 def _cmd_query(args) -> int:
     from docstruct.indexing.vector_store import VectorStore
     from docstruct.query.retriever import Retriever
 
+    if not os.path.isdir(args.db):
+        raise FileNotFoundError(f"{args.db}: no index here; run `docstruct index` first")
     where = {"h1": args.h1} if args.h1 else None
     retriever = Retriever(
         VectorStore(persist_dir=args.db), hybrid=args.hybrid, rerank_model=args.rerank_model
@@ -206,14 +234,14 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.set_defaults(func=_cmd_run)
 
     idx_p = sub.add_parser("index", help="Index one or more PDFs into a vector store")
-    idx_p.add_argument("pdfs", nargs="+", help="PDF paths to index")
-    idx_p.add_argument("--db", required=True, help="Chroma persist directory")
+    idx_p.add_argument("pdfs", nargs="+", help="PDF files, or folders searched for PDFs")
+    idx_p.add_argument("--db", default=_DEFAULT_DB, help="index folder (default: %(default)s)")
     idx_p.add_argument("--cache-dir", default=None)
     idx_p.set_defaults(func=_cmd_index)
 
     q_p = sub.add_parser("query", help="Query an indexed vector store")
     q_p.add_argument("text", help="query string")
-    q_p.add_argument("--db", required=True, help="Chroma persist directory")
+    q_p.add_argument("--db", default=_DEFAULT_DB, help="index folder (default: %(default)s)")
     q_p.add_argument("--top-k", type=int, default=5)
     q_p.add_argument("--h1", default=None, help="filter to a top-level section")
     q_p.add_argument("--hybrid", action="store_true", help="dense + BM25 fused by RRF")

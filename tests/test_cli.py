@@ -44,6 +44,11 @@ def _error_line(capsys):
     ["visualize", "good.pdf", "--out", "nodir/x.pdf"],
     ["visualize", "good.pdf", "--out", "good.pdf"],
     ["export-annotations", "good.pdf", "--out", "good.pdf"],
+    ["index", "missing.pdf"],
+    ["index", "emptydir"],
+    ["index", "good.pdf", "--db", "bad.pdf"],
+    ["query", "words", "--db", "nodb"],
+    ["query", "words"],
 ])
 def test_bad_paths_print_one_error_line(tmp_path, monkeypatch, capsys, fake_embedder, argv):
     monkeypatch.chdir(tmp_path)
@@ -54,3 +59,26 @@ def test_bad_paths_print_one_error_line(tmp_path, monkeypatch, capsys, fake_embe
     assert main(argv) == 1
     _error_line(capsys)
     assert good.read_bytes() == before
+    assert not (tmp_path / "nodb").exists()
+
+
+def test_index_folder_then_query_with_the_default_db(tmp_path, monkeypatch, capsys, fake_embedder):
+    monkeypatch.chdir(tmp_path)
+    _pdf(tmp_path / "corpus" / "a" / "report.pdf", "red apples")
+    _pdf(tmp_path / "corpus" / "b" / "report.PDF", "striped zebras")
+    (tmp_path / "corpus" / "bad.pdf").write_bytes(b"hello")
+
+    assert main(["index", "corpus/"]) == 1
+    assert "bad.pdf" in _error_line(capsys)
+
+    # The same relative name from another folder is still another document.
+    monkeypatch.chdir(tmp_path / "corpus" / "a")
+    assert main(["index", "report.pdf", "--db", "../../chroma"]) == 0
+    monkeypatch.chdir(tmp_path / "corpus" / "b")
+    assert main(["index", "report.PDF", "--db", "../../chroma"]) == 0
+    assert "collection now holds 2 chunks" in capsys.readouterr().out
+
+    monkeypatch.chdir(tmp_path)
+    assert main(["query", "zebras"]) == 0
+    out = capsys.readouterr().out
+    assert "red apples" in out and "striped zebras" in out
