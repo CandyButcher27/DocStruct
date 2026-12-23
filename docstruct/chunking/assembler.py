@@ -9,7 +9,8 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - caption    -> figure_caption chunk, linked to its target figure/table
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
-- references -> skipped entirely
+- references -> citation text under a references heading is skipped; anything there
+                that does not read like citations is kept
 
 A structural boundary only *ends* the running text chunk once it holds at least
 ``MIN_CHUNK_TOKENS`` words; below the floor the boundary is crossed and the buffer
@@ -28,13 +29,27 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Dict, List, Optional
+from collections import defaultdict
+from typing import Dict, List, Optional, Set
 
 from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
+from docstruct.extraction.furniture import _normalize
 
-_REFERENCES_RE = re.compile(r"^\s*(references|bibliography|works cited)\b", re.IGNORECASE)
+# The whole heading must match: "References to Prior Work" is an ordinary section.
+_REFERENCES_RE = re.compile(
+    r"^\s*(references|bibliography|works\s+cited)"
+    r"(\s+(and\s+(notes|further\s+reading)|cited|\(?continued\)?))?[\s.:]*$",
+    re.IGNORECASE,
+)
+_CITATION_MARK_RE = re.compile(
+    r"\b(?:19|20)\d\d[a-z]?\b|\b[A-Z]\.|\d\s?[-\u2013]\s?\d"
+    r"|^\s*(?:\[\d+\]|\d{1,3}\.\s(?=[A-Z]))"
+    r"|(?i:\bdoi\b|arxiv|https?://|\bet al\b|\bpp\.|\bin:"
+    r"|\b(?:proceedings|conference|journal)\b)",
+    re.MULTILINE,
+)
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 
@@ -42,21 +57,37 @@ def _section_names(section: SectionPath) -> List[str]:
     return [s for s in (section.h1, section.h2, section.h3) if s]
 
 
-def _in_references(section: SectionPath) -> bool:
-    return any(_REFERENCES_RE.match(s) for s in _section_names(section))
-
-
 def _in_abstract(section: SectionPath) -> bool:
     return any(_ABSTRACT_RE.match(s) for s in _section_names(section))
 
 
-def _set_section(section: SectionPath, level: int, name: str) -> None:
+def _set_section(section: SectionPath, level: int, name: Optional[str]) -> None:
     if level <= 1:
         section.h1, section.h2, section.h3 = name, None, None
     elif level == 2:
         section.h2, section.h3 = name, None
     else:
         section.h3 = name
+
+
+def _is_citation_text(text: str) -> bool:
+    marks = len(_CITATION_MARK_RE.findall(text))
+    return marks >= config.REFERENCE_MIN_CITATION_DENSITY * max(len(text.split()), 1)
+
+
+def _running_line_ids(blocks: List[Block]) -> Set[str]:
+    """Ids of lines repeated at the same height on FURNITURE_MIN_PAGES pages."""
+    lines: Dict[tuple, List[Block]] = defaultdict(list)
+    for block in blocks:
+        if block.label in ("header", "text"):
+            band = round(block.bbox.y0 / config.FURNITURE_Y_TOLERANCE)
+            lines[(_normalize(block.text or ""), band)].append(block)
+    return {
+        b.block_id
+        for group in lines.values()
+        if len({b.page_num for b in group}) >= config.FURNITURE_MIN_PAGES
+        for b in group
+    }
 
 
 def _token_count(blocks: List[Block]) -> int:
@@ -117,7 +148,28 @@ def build_chunks(
     chunks: List[Chunk] = []
     buffer: List[Block] = []
     buffer_section: Optional[SectionPath] = None
+    carried = 0  # leading buffer blocks already emitted, kept as overlap
     ref_buffer: List[Block] = []
+    ref_path = SectionPath("References")
+    # Level of the open references heading. `section` stays on the section before it,
+    # so nothing kept from here on is filed under "References".
+    refs_level: Optional[int] = None
+    running_lines = _running_line_ids(ordered)
+
+    def is_page_line(block: Block) -> bool:
+        text = (block.text or "").strip()
+        return not text or text.isdigit() or block.block_id in running_lines
+
+    def citations_follow(index: int) -> bool:
+        for block in ordered[index + 1:]:
+            if block.label == "text" and not is_page_line(block):
+                return _is_citation_text(block.text or "")
+        return False
+
+    def skip_reference(block: Block) -> None:
+        if config.KEEP_REFERENCES and (block.text or "").strip():
+            ref_buffer.append(block)
+
     counter = 0
 
     def emit(
@@ -161,15 +213,14 @@ def build_chunks(
         already holds ``MIN_CHUNK_TOKENS`` words, otherwise the boundary is crossed
         and accumulation continues.
         """
-        nonlocal buffer, buffer_section
+        nonlocal buffer, buffer_section, carried
         if not buffer:
             return
         path = buffer_section if buffer_section is not None else _snapshot(section)
-        if _in_references(path):
-            buffer = []
-            buffer_section = None
-            return
         if not force and _token_count(buffer) < config.MIN_CHUNK_TOKENS:
+            return
+        if len(buffer) == carried:
+            buffer, buffer_section, carried = [], None, 0
             return
         chunk_type = "abstract" if _in_abstract(path) else "text"
         content = "\n".join(b.text for b in buffer if b.text)
@@ -185,47 +236,61 @@ def build_chunks(
                 words += bw
             buffer = overlap
             buffer_section = _snapshot(section) if overlap else None
+            carried = len(overlap)
         else:
-            buffer = []
-            buffer_section = None
+            buffer, buffer_section, carried = [], None, 0
 
     def boundary_flush() -> None:
         flush_text(keep_overlap=config.OVERLAP_ON_BOUNDARY, force=False)
 
-    for block in ordered:
+    for index, block in enumerate(ordered):
         if block.label == "header":
+            # A running header on a bibliography page does not end the bibliography,
+            # nor does a lower-level heading (often a misread entry) that is followed
+            # by more citations.
+            if refs_level is not None and block.block_id in running_lines:
+                skip_reference(block)
+                continue
             boundary_flush()
-            _set_section(
-                section,
-                levels.get(block.block_id, config.HEADER_LEVELS),
-                (block.text or "").strip(),
-            )
-            if config.INLINE_HEADER_TEXT and not _in_references(section):
+            name = (block.text or "").strip()
+            level = levels.get(block.block_id, config.HEADER_LEVELS)
+            if refs_level is not None and (
+                level <= refs_level or not citations_follow(index)
+            ):
+                _set_section(section, refs_level, None)
+                refs_level = None
+            if _REFERENCES_RE.match(name):
+                refs_level = level
+                ref_path = _snapshot(section)
+                _set_section(ref_path, level, name)
+                skip_reference(block)
+                continue
+            _set_section(section, level, name)
+            if config.INLINE_HEADER_TEXT:
                 buffer_append(block)
 
         elif block.label == "table":
             if config.BREAK_TEXT_ON_TABLE:
                 boundary_flush()
-            if not _in_references(section):
-                for segment in _table_segments(block):
-                    emit("table", segment, [block])
+            for segment in _table_segments(block):
+                emit("table", segment, [block])
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:
                 boundary_flush()
-            if not _in_references(section):
-                ids = [block.block_id]
-                if block.caption_target_id:
-                    ids.append(block.caption_target_id)
-                emit("figure_caption", block.text or "", [block], ids=ids)
+            ids = [block.block_id]
+            if block.caption_target_id:
+                ids.append(block.caption_target_id)
+            emit("figure_caption", block.text or "", [block], ids=ids)
 
         elif block.label == "figure":
             continue
 
         else:  # text
-            if _in_references(section):
-                if config.KEEP_REFERENCES and (block.text or "").strip():
-                    ref_buffer.append(block)
+            if refs_level is not None and (
+                is_page_line(block) or _is_citation_text(block.text or "")
+            ):
+                skip_reference(block)
                 continue
             buffer_append(block)
             if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:
@@ -236,7 +301,6 @@ def build_chunks(
     # References are dropped by default; when kept, emit them as their own chunks,
     # sized like text chunks and attributed to the references section.
     if ref_buffer:
-        ref_path = _snapshot(section) if _in_references(section) else SectionPath("References")
         segment: List[Block] = []
         for block in ref_buffer:
             segment.append(block)
