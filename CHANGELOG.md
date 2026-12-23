@@ -8,6 +8,11 @@ All notable changes are documented here. This project adheres to
 First packaged release.
 
 ### Changed
+- `parse()` reads each page once and releases it, clips only the text inside a block and
+  builds only the fields it uses. A 197-page filing went from 143 s to 60 s on the same
+  laptop, and from 1,383 MB to 70 MB peak memory. Output is byte-identical.
+- `on_page` now fires for every page of the PDF as it is processed; before, it fired
+  after detection and skipped pages with no content.
 - **Distribution renamed to `docstruct-rag`.** The name `docstruct` was already taken
   on PyPI by an unrelated document-tree package (smrt-co, last released 2023-06-22).
   **The import name is unchanged**: `pip install docstruct-rag`, then `import docstruct`.
