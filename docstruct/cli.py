@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import os
 import sys
-from datetime import datetime
 from pathlib import Path
 from typing import List, Optional, Sequence
 
@@ -211,7 +211,8 @@ def _cmd_benchmark(args) -> int:
         "config": config_snapshot(),
     }
     # A new name by default, so a run never replaces an earlier report unasked.
-    stem = os.path.join("reports", f"benchmark_{datetime.now():%Y%m%d_%H%M%S_%f}")
+    stems = (os.path.join("reports", f"benchmark_{n}") for n in itertools.count(1))
+    stem = next(s for s in stems if not (os.path.exists(s + ".md") or os.path.exists(s + ".json")))
     report_md = args.report_md or stem + ".md"
     report_json = args.report_json or stem + ".json"
     os.makedirs(os.path.dirname(os.path.abspath(report_json)), exist_ok=True)
@@ -291,9 +292,9 @@ def build_parser() -> argparse.ArgumentParser:
     b_p.add_argument("--pdfs-dir", required=True, help="directory of PDFs")
     b_p.add_argument("--qa", required=True, help="Q&A JSON from gen-qa")
     b_p.add_argument("--report-md", default=None,
-                     help="default: a new reports/benchmark_<time>.md")
+                     help="default: a new reports/benchmark_<n>.md")
     b_p.add_argument("--report-json", default=None,
-                     help="default: a new reports/benchmark_<time>.json")
+                     help="default: a new reports/benchmark_<n>.json")
     b_p.add_argument("--tools", default=None, help="comma list (default: all available)")
     b_p.add_argument("--top-k", type=int, default=5)
     b_p.add_argument("--model", default=None, help="LLM model id used (recorded in report)")
