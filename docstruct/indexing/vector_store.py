@@ -7,6 +7,7 @@ on ``h1``/``h2``/``h3`` (e.g. ``where={"h1": "3. Methodology"}``).
 
 from __future__ import annotations
 
+import uuid
 from typing import List, Optional
 
 from docstruct import config
@@ -40,6 +41,10 @@ class VectorStore:
     ) -> None:
         import chromadb
 
+        if not persist_dir:
+            # Every EphemeralClient in a process shares one database, so two in-memory
+            # stores with the same collection name would read each other's chunks.
+            collection_name = f"{collection_name}-{uuid.uuid4().hex[:12]}"
         self.client = (
             chromadb.PersistentClient(path=persist_dir)
             if persist_dir
