@@ -24,6 +24,7 @@ def _write_pdf(path, pages=3, password=None):
                 page.insert_text((76 + 100 * col, 314 + 20 * row), f"r{row}c{col}")
         page.insert_text((72, 400), "Table 1: a small grid")
         page.draw_rect(fitz.Rect(100, 500, 300, 700))
+        page.draw_polyline([(320, 500), (400, 500), (400, 560), (320, 560), (320, 500)])
         page.draw_bezier((120, 520), (180, 700), (220, 500), (280, 680))
     if password:
         doc.save(str(path), encryption=fitz.PDF_ENCRYPT_AES_256, owner_pw="o", user_pw=password)
@@ -103,3 +104,27 @@ def test_cropped_region_equals_pdfplumber_crop(tmp_path):
             assert region.objects == {k: v for k, v in plain.objects.items() if k in _TABLE_KINDS}
             assert region.extract_text() == plain.extract_text()
             assert region.extract_tables() == plain.extract_tables()
+
+
+def test_slim_objects_equal_pdfplumber_objects(tmp_path):
+    from docstruct.errors import open_pdf
+    from docstruct.utils.page_objects import use_slim_objects
+
+    path = _write_pdf(tmp_path / "a.pdf", pages=2)
+    # Shifted media box and rotation: the cases where pdfplumber adjusts coordinates.
+    doc = fitz.open(path)
+    doc[1].set_mediabox(fitz.Rect(20, 30, 600, 820))
+    doc[1].set_rotation(90)
+    doc.saveIncr()
+    doc.close()
+    with open_pdf(path) as full, open_pdf(path) as slim:
+        for a, b in zip(full.pages, slim.pages):
+            use_slim_objects(b)
+            assert set(a.objects) == set(b.objects) >= {"char", "line", "rect", "curve"}
+            for kind, objs in b.objects.items():
+                assert objs == [
+                    {k: full_obj[k] for k in obj} for obj, full_obj in zip(objs, a.objects[kind], strict=True)
+                ]
+            assert a.extract_words(extra_attrs=["fontname", "size"]) == b.extract_words(
+                extra_attrs=["fontname", "size"])
+            assert a.extract_tables() == b.extract_tables()

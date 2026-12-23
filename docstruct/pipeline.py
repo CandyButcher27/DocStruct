@@ -19,6 +19,7 @@ from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
 from docstruct.reading_order import assign_reading_order
 from docstruct.extraction.text_extractor import populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
+from docstruct.utils.page_objects import use_slim_objects
 from docstruct.extraction.furniture import strip_page_furniture
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
@@ -90,6 +91,7 @@ def run_pipeline(
         for page_num, page in enumerate(pdf.pages):
             if on_page is not None:
                 on_page(page_num, len(pdf.pages))
+            use_slim_objects(page)
             if cached is None:
                 page_props = geometry_detector.detect_page(page, page_num)
                 proposals.extend(page_props)
