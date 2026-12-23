@@ -34,6 +34,9 @@ First packaged release.
 - The empty `[eval]` extra; `[all]` no longer installs pytest.
 
 ### Fixed
+- Text after a references heading is dropped only if it reads like citations. Before,
+  appendices, conclusions placed there by reading order, and any section whose heading
+  began with "References" were lost. No chunk is a pure copy of the previous one's end.
 - Indexing a `doc_id` again replaces that document instead of keeping the old text. A
   second document without a `doc_id` raises `ValueError`. `docstruct index` now stores
   the full path, so rebuild indexes made with relative paths.
@@ -93,6 +96,11 @@ First packaged release.
   `TABLE_TEXT_STRATEGY_FALLBACK`, `TABLE_SERIALIZATION`, `TABLE_SPLIT_ROWS`,
   `TABLE_SETTINGS`, `HEADER_RANK_BY_WEIGHT`, `KEEP_REFERENCES`,
   `LABEL_AWARE_CONTAINMENT`.
+
+### Performance
+- `parse()` reads each page once and then releases it: about 3 times faster on 179
+  benchmark documents, and 70 MB instead of 1.4 GB on a 197-page filing.
+  `on_page` now fires for every page.
 
 ### Known limitations
 - Two-column pages are not read column by column: text is mixed across the gutter.

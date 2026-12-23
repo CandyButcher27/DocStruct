@@ -1,3 +1,5 @@
+import pytest
+
 from docstruct.schema import Block, ConfidenceBreakdown
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
@@ -360,3 +362,129 @@ def test_mean_confidence_is_the_same_on_every_python_version():
     for block, final in zip(blocks, finals):
         block.confidence.final = final
     assert _metadata(SectionPath(), blocks)["mean_confidence"] == 0.4462
+
+
+@pytest.mark.parametrize("heading, kept", [
+    ("References to Prior Work", True),
+    ("Bibliography of the Author", True),
+    ("References", False),
+    ("REFERENCES:", False),
+    ("References and Notes", False),
+    ("Works Cited", False),
+])
+def test_only_a_whole_references_heading_drops_its_section(heading, kept):
+    chunks = build_chunks([
+        _blk("h", "header", heading, 0, font_size=14),
+        _blk("t", "text", "[1] A. Someone. In: Proceedings, 2020.", 1),
+    ])
+    assert bool(chunks) is kept
+
+
+@pytest.mark.parametrize("appendix_size", [20, 16, 12])
+def test_section_after_references_is_kept_at_any_level(appendix_size):
+    chunks = build_chunks([
+        _blk("h0", "header", "Introduction", 0, font_size=20),
+        _blk("t0", "text", "intro words", 1),
+        _blk("h1", "header", "References", 2, font_size=16),
+        _blk("r", "text", "[1] A. Someone. A paper. In: Proceedings, 2020.", 3),
+        _blk("h2", "header", "Appendix", 4, font_size=appendix_size),
+        _blk("t", "text", "proof words", 5),
+    ])
+    text = " ".join(c.content for c in chunks)
+    assert "Appendix" in text and "proof words" in text
+    assert "Someone" not in text
+
+
+def test_section_after_references_is_not_nested_under_them():
+    chunks = build_chunks([
+        _blk("h1", "header", "References", 0, font_size=20),
+        _blk("h2", "header", "Appendix", 1, font_size=16),
+        _blk("t", "text", "proof words", 2),
+    ])
+    assert (chunks[0].section_path.h1, chunks[0].section_path.h2) == (None, "Appendix")
+
+
+def test_running_header_does_not_end_the_references():
+    blocks = [_blk("h1", "header", "References", 0, font_size=20)]
+    for page in range(3):
+        head = _blk(f"run{page}", "header", f"{page} Journal of Tests", 1, font_size=12)
+        cite = _blk(f"r{page}", "text", "[1] A. Someone. In: Proceedings, 2020.", 2)
+        for block in (head, cite):
+            block.page_num = page
+            block.reading_order += 2 * page
+        blocks += [head, cite]
+    assert build_chunks(blocks) == []
+
+
+_CITATION = ("[1] A. Aghajanyan, A. Gupta, and L. Zettlemoyer. Muppet: Massive multi-task "
+             "representations. In Proceedings of EMNLP 2021, pages 5799-5811.")
+
+
+def test_body_ordered_after_the_references_heading_is_kept():
+    # Headings of a single-column page can all be ordered ahead of their bodies.
+    chunks = build_chunks([
+        _blk("h0", "header", "Conclusion", 0, font_size=14),
+        _blk("h1", "header", "References", 1, font_size=14),
+        _blk("t", "text", "We investigate the limitation of bounded memory", 2),
+        _blk("r", "text", _CITATION, 3),
+        _blk("n", "text", "10", 4),
+    ])
+    assert [c.content for c in chunks] == [
+        "Conclusion\nWe investigate the limitation of bounded memory"]
+    assert chunks[0].section_path.h1 == "Conclusion"
+
+
+def test_tables_and_captions_after_references_are_kept():
+    chunks = build_chunks([
+        _blk("h", "header", "References", 0, font_size=14),
+        _blk("r", "text", _CITATION, 1),
+        _blk("c", "caption", "Table 5: Sales by year", 2),
+        _blk("t", "table", "Sales 2019 2020 2021", 3),
+    ])
+    assert [c.chunk_type for c in chunks] == ["figure_caption", "table"]
+
+
+def test_keep_references_loses_no_words(monkeypatch):
+    from docstruct import config
+    monkeypatch.setattr(config, "KEEP_REFERENCES", True)
+    blocks = []
+    for page in range(3):
+        cells = [("header", "References")] if page == 0 else []
+        cells += [("header", f"Journal of Tests {page}"), ("text", _CITATION),
+                  ("table", f"cell {page}"), ("caption", f"Table {page}: cells")]
+        for label, text in cells:
+            block = _blk(f"b{len(blocks)}", label, text, len(blocks), font_size=12)
+            block.page_num = page
+            if text.startswith("Journal"):
+                block.bbox = make_bbox(0, 5, 100, 15)
+            blocks.append(block)
+    chunks = build_chunks(blocks)
+    assert sorted(" ".join(c.content for c in chunks).split()) == sorted(
+        " ".join(b.text for b in blocks).split())
+
+
+def test_no_chunk_is_only_the_overlap_of_the_previous_one(monkeypatch):
+    from docstruct import config
+    monkeypatch.setattr(config, "MAX_CHUNK_TOKENS", 20)
+    monkeypatch.setattr(config, "CHUNK_OVERLAP_TOKENS", 5)
+    blocks = [
+        _blk("a", "text", " ".join(f"a{i}" for i in range(16)), 0),
+        _blk("b", "text", "b0 b1 b2 b3", 1),
+    ]
+    assert len(build_chunks(blocks)) == 1
+    more = build_chunks(blocks + [_blk("c", "text", "new words", 2)])
+    assert more[1].content == "b0 b1 b2 b3\nnew words"
+
+
+def test_reference_entry_detected_as_a_heading_does_not_end_the_references():
+    chunks = build_chunks([
+        _blk("h", "header", "References", 0, font_size=14),
+        _blk("r1", "text", _CITATION, 1),
+        _blk("x", "header", "Anton L, De Vine A, Polyak E", 2, font_size=11),
+        _blk("r2", "text", "2019. HIF-1 stabilization. Placenta 80:41-47.", 3),
+        _blk("a", "header", "Appendix", 4, font_size=12),
+        _blk("n", "text", "12", 5),
+        _blk("t", "text", "proof words", 6),
+    ])
+    assert [c.content for c in chunks] == [
+        "Anton L, De Vine A, Polyak E\nAppendix\n12\nproof words"]
