@@ -68,7 +68,6 @@ class Retriever:
         self.rerank_model = rerank_model
         self._reranker = None
         self._corpus = None  # (ids, docs, metas, bm25)
-        self._corpus_key = "__unset__"
 
     def retrieve(
         self, query: str, top_k: int = config.RETRIEVAL_TOP_K, where: Optional[dict] = None
@@ -132,21 +131,23 @@ class Retriever:
     # --- hybrid ----------------------------------------------------------
 
     def _ensure_corpus(self, where: Optional[dict]):
-        """BM25 over the documents matching ``where`` (cached per filter)."""
-        key = tuple(sorted(where.items())) if where else None
-        if self._corpus is None or self._corpus_key != key:
+        """BM25 over the documents matching ``where``.
+
+        The matching documents are read on every query, because the collection can
+        change through any store object or process; only the BM25 index is cached.
+        """
+        kwargs = {"include": ["documents", "metadatas"]}
+        if where:
+            kwargs["where"] = where
+        got = self.store.collection.get(**kwargs)
+        ids = got["ids"]
+        docs = got["documents"] or []
+        metas = got.get("metadatas") or [{} for _ in ids]
+        if self._corpus is None or self._corpus[:3] != (ids, docs, metas):
             from rank_bm25 import BM25Okapi
 
-            kwargs = {"include": ["documents", "metadatas"]}
-            if where:
-                kwargs["where"] = where
-            got = self.store.collection.get(**kwargs)
-            ids = got["ids"]
-            docs = got["documents"] or []
-            metas = got.get("metadatas") or [{} for _ in ids]
             bm25 = BM25Okapi([(d or "").lower().split() for d in docs]) if ids else None
             self._corpus = (ids, docs, metas, bm25)
-            self._corpus_key = key
         return self._corpus
 
     def _hybrid(self, query, top_k, where: Optional[dict] = None) -> List[RetrievalResult]:

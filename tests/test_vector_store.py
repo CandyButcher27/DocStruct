@@ -75,3 +75,21 @@ def test_index_accepts_more_chunks_than_one_chroma_batch(tmp_path):
     for _ in range(2):  # the second pass also replaces more than one batch
         assert store.index(chunks, doc_id="big") == 6000
         assert store.count() == 6000
+
+
+def test_hybrid_sees_documents_indexed_after_the_first_query(tmp_path):
+    pytest.importorskip("rank_bm25")
+    from docstruct.query.retriever import Retriever
+
+    store = _store(persist_dir=str(tmp_path))
+    store.index(_chunks("red apples", "green apples"), doc_id="a")
+    retriever = Retriever(store, hybrid=True)
+    retriever.retrieve("apples")
+
+    # Through a second store object, as another part of an application would.
+    _store(persist_dir=str(tmp_path)).index(_chunks("striped zebras"), doc_id="b")
+    results = retriever.retrieve("zebras")
+    assert {r.content for r in results} == {"red apples", "green apples", "striped zebras"}
+
+    store.index(_chunks("ripe pears"), doc_id="b")  # same number of chunks, new text
+    assert "ripe pears" in {r.content for r in retriever.retrieve("pears")}
