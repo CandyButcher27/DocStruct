@@ -7,6 +7,8 @@ import statistics
 import unicodedata
 from typing import List
 
+from pdfplumber.utils import crop_to_bbox
+
 from docstruct import config
 from docstruct.schema import Block, BoundingBox
 
@@ -27,7 +29,12 @@ def _clean_text(text: str) -> str:
     return text
 
 
-def _crop(page, bbox: BoundingBox):
+def crop_objects(page, bbox: BoundingBox, kinds=("char",)):
+    """``page.crop`` clamped to the page and holding only ``kinds``, or None if empty.
+
+    pdfplumber's own crop runs its clipping arithmetic on every object of the page for
+    every block. Rejecting the objects that miss the box first leaves the same region.
+    """
     x0 = max(0, bbox.x0)
     top = max(0, bbox.y0)
     x1 = min(page.width, bbox.x1)
@@ -35,6 +42,24 @@ def _crop(page, bbox: BoundingBox):
     if x1 <= x0 or bottom <= top:
         return None
     region = page.crop((x0, top, x1, bottom))
+    region._objects = {
+        kind: crop_to_bbox(
+            [
+                o for o in page.objects[kind]
+                if o["x1"] >= x0 and o["x0"] <= x1 and o["bottom"] >= top and o["top"] <= bottom
+            ],
+            region.bbox,
+        )
+        for kind in kinds
+        if kind in page.objects
+    }
+    return region
+
+
+def _crop(page, bbox: BoundingBox):
+    region = crop_objects(page, bbox)
+    if region is None:
+        return None
     if config.DEDUPE_CHARS:
         region = region.dedupe_chars(tolerance=1)
     # Exclude rotated/vertical glyphs so margin text doesn't pollute block text.

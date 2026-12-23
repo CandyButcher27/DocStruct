@@ -79,3 +79,27 @@ def test_on_page_counts_every_page(tmp_path):
     seen = []
     docstruct.parse(_write_pdf(tmp_path / "a.pdf"), on_page=lambda i, n: seen.append((i, n)))
     assert seen == [(0, 3), (1, 3), (2, 3)]
+
+
+def _boxes(page):
+    from docstruct.schema import BoundingBox
+
+    w, h = page.width, page.height
+    yield BoundingBox(0, 0, w, h, w, h)
+    for i in range(0, 12):
+        yield BoundingBox(20 + 11.3 * i, 40 + 47.7 * i, 180 + 31 * i, 130 + 53.1 * i, w, h)
+
+
+def test_cropped_region_equals_pdfplumber_crop(tmp_path):
+    from docstruct.errors import open_pdf
+    from docstruct.extraction.table_extractor import _TABLE_KINDS
+    from docstruct.extraction.text_extractor import crop_objects
+
+    with open_pdf(_write_pdf(tmp_path / "a.pdf", pages=1)) as pdf:
+        page = pdf.pages[0]
+        for box in _boxes(page):
+            region = crop_objects(page, box, _TABLE_KINDS)
+            plain = page.crop(region.bbox)
+            assert region.objects == {k: v for k, v in plain.objects.items() if k in _TABLE_KINDS}
+            assert region.extract_text() == plain.extract_text()
+            assert region.extract_tables() == plain.extract_tables()

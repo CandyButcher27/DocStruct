@@ -7,28 +7,17 @@ from collections import defaultdict
 from typing import Dict, List
 
 from docstruct import config
-from docstruct.extraction.text_extractor import _text_kwargs
-from docstruct.schema import Block, BoundingBox
+from docstruct.extraction.text_extractor import _text_kwargs, crop_objects
+from docstruct.schema import Block
 
 
-def _crop(page, bbox: BoundingBox):
-    x0 = max(0, bbox.x0)
-    top = max(0, bbox.y0)
-    x1 = min(page.width, bbox.x1)
-    bottom = min(page.height, bbox.y1)
-    if x1 <= x0 or bottom <= top:
-        return None
-    return page.crop((x0, top, x1, bottom))
-
-
+# Everything table finding reads: characters plus the three edge sources.
+_TABLE_KINDS = ("char", "line", "rect", "curve")
 _TEXT_STRATEGY = {"vertical_strategy": "text", "horizontal_strategy": "text"}
 
 
-def extract_table(page, bbox: BoundingBox) -> List[List[str]] | None:
-    """Return the largest table grid found inside a bbox, or None."""
-    region = _crop(page, bbox)
-    if region is None:
-        return None
+def extract_table(region) -> List[List[str]] | None:
+    """Return the largest table grid found inside a cropped page region, or None."""
     tables = region.extract_tables(config.TABLE_SETTINGS or None)
     if not tables and config.TABLE_TEXT_STRATEGY_FALLBACK:
         # Borderless table: no ruled grid. Retry with the text-alignment strategy.
@@ -168,9 +157,11 @@ def populate_tables(page, blocks: List[Block]) -> None:
     for block in blocks:
         if block.label != "table":
             continue
-        region = _crop(page, block.bbox)
-        raw = (region.extract_text(**_text_kwargs()) or "").strip() if region is not None else ""
-        grid = extract_table(page, block.bbox)
+        region = crop_objects(page, block.bbox, _TABLE_KINDS)
+        if region is None:
+            continue
+        raw = (region.extract_text(**_text_kwargs()) or "").strip()
+        grid = extract_table(region)
         if grid:
             block.table_data = grid
             rendered = serialize_table(grid)
