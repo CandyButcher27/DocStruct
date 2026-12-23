@@ -34,7 +34,12 @@ from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 
-_REFERENCES_RE = re.compile(r"^\s*(references|bibliography|works cited)\b", re.IGNORECASE)
+# The whole heading must match: "References to Prior Work" is an ordinary section.
+_REFERENCES_RE = re.compile(
+    r"^\s*(references|bibliography|works\s+cited)"
+    r"(\s+(and\s+(notes|further\s+reading)|cited|\(?continued\)?))?[\s.:]*$",
+    re.IGNORECASE,
+)
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 

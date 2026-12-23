@@ -1,3 +1,5 @@
+import pytest
+
 from docstruct.schema import Block, ConfidenceBreakdown
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
@@ -360,3 +362,19 @@ def test_mean_confidence_is_the_same_on_every_python_version():
     for block, final in zip(blocks, finals):
         block.confidence.final = final
     assert _metadata(SectionPath(), blocks)["mean_confidence"] == 0.4462
+
+
+@pytest.mark.parametrize("heading, kept", [
+    ("References to Prior Work", True),
+    ("Bibliography of the Author", True),
+    ("References", False),
+    ("REFERENCES:", False),
+    ("References and Notes", False),
+    ("Works Cited", False),
+])
+def test_only_a_whole_references_heading_drops_its_section(heading, kept):
+    chunks = build_chunks([
+        _blk("h", "header", heading, 0, font_size=14),
+        _blk("t", "text", "body words", 1),
+    ])
+    assert bool(chunks) is kept
