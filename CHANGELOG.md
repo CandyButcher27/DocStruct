@@ -79,6 +79,6 @@ First packaged release.
 - Chunks can differ between `pdfplumber` versions. The minimum is now 0.11.7.
 - Output can differ between Python 3.11 and 3.12+ on some tables, because pdfplumber
   averages table edges with the built-in `sum()`. See `docs/API.md`.
-- Dense financial filings are slow: three OHR-Bench 10-K/10-Q documents (120–217
-  pages) each needed over 30 minutes to parse.
+- Long filings take minutes: the slowest of 179 benchmark documents, a 197-page 10-K,
+  took 161 s on a GitHub Actions runner.
 - Born-digital PDFs only. No OCR.

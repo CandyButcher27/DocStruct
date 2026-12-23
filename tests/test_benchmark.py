@@ -1,6 +1,13 @@
 import math
 
-from docstruct.eval.benchmark import _score, _qa_by_doc, _rrf, _ckpt_path, ToolResult
+import numpy as np
+import pytest
+
+from docstruct.eval import benchmark
+from docstruct.eval.adapters.base import ChunkAdapter, EvalChunk
+from docstruct.eval.benchmark import (
+    ToolResult, _ckpt_path, _qa_by_doc, _rrf, _score, benchmark_tool,
+)
 from docstruct.eval.qa_generator import QAItem
 
 
@@ -67,3 +74,33 @@ def test_ckpt_path_separates_relevance_modes(tmp_path):
 
 def test_ckpt_path_none_without_cache_dir():
     assert _ckpt_path(None, "docstruct", "page") is None
+
+
+class _WordEmbedder:
+    vocab = ["alpha", "beta", "gamma", "delta"]
+
+    def encode(self, texts, show_progress_bar=False):
+        return np.array([[t.split().count(w) + 0.01 for w in self.vocab] for t in texts])
+
+
+class _Fixed(ChunkAdapter):
+    name = "fixed"
+
+    def chunk(self, pdf_path):
+        texts = ["alpha alpha first evidence block", "beta beta second evidence block",
+                 "gamma filler", "delta filler"]
+        return [EvalChunk(str(i), t, {"pages": [i]}) for i, t in enumerate(texts)]
+
+
+@pytest.mark.parametrize("top_k, expected", [(1, 0.0), (4, 1.0)])
+def test_benchmark_reports_all_evidence_recall(monkeypatch, top_k, expected):
+    pytest.importorskip("rank_bm25")
+    monkeypatch.setattr(benchmark, "raw_document_text", lambda p: "alpha beta")
+    monkeypatch.setattr(benchmark, "_REFERENCE_CACHE", {})
+    qa = [QAItem("alpha alpha beta", "alpha first evidence block", "a.pdf", "id1", 0, ""),
+          QAItem("alpha alpha beta", "beta second evidence block", "a.pdf", "id1", 1, "")]
+    r = benchmark_tool(_Fixed(), ["a.pdf"], qa, _WordEmbedder(), top_k=top_k,
+                       relevance="page", exact=True)
+    assert r.recall == (0.5 if top_k == 1 else 1.0)
+    assert r.all_evidence_recall == r.all_evidence_recall_multipage == expected
+    assert (r.n_source_questions, r.n_multipage_questions) == (1, 1)

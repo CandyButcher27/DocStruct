@@ -1,6 +1,12 @@
 import pytest
 
-from docstruct.eval.stats import align_per_question, bootstrap_ci, paired_bootstrap
+from docstruct.eval.stats import (
+    align_per_question,
+    bootstrap_ci,
+    paired_bootstrap,
+    paired_by_question,
+    question_records,
+)
 
 _SCORES = [0.0, 1.0, 0.5, 0.25, 1.0, 0.0, 0.3333, 1.0, 0.2, 0.5] * 10
 
@@ -74,3 +80,36 @@ def test_alignment_skips_records_missing_the_metric():
     reference = [{"doc": "a.pdf", "question": "q1", "hyb_rr": 1.0}]
     other = [{"doc": "a.pdf", "question": "q1"}]
     assert align_per_question(reference, other, "hyb_rr") == ([], [])
+
+
+def _row(question, recall, page=0, source_id="q1", rr=1.0):
+    return {"doc": "a.pdf", "question": question, "source_id": source_id,
+            "page_num": page, "hyb_recall": recall, "hyb_rr": rr}
+
+
+def test_all_evidence_needs_every_page_of_a_cross_page_answer():
+    rows = [_row("q", 1.0, page=40), _row("q", 0.0, page=62, rr=0.0)]
+    [record] = question_records(rows)
+    assert record["hyb_recall"] == 0.5
+    assert record["all_evidence"] == 0.0
+    assert (record["n_evidence"], record["n_pages"]) == (2, 2)
+    assert question_records([_row("q", 1.0, 40), _row("q", 1.0, 62)])[0]["all_evidence"] == 1.0
+
+
+def test_two_blocks_on_one_page_are_not_multi_page():
+    assert question_records([_row("q", 1.0, 3), _row("q", 1.0, 3)])[0]["n_pages"] == 1
+
+
+def test_generated_gold_sharing_a_chunk_id_stays_separate_questions():
+    rows = [_row("q1", 1.0, -1, "fulldoc"), _row("q2", 0.0, -1, "fulldoc")]
+    records = question_records(rows)
+    assert [r["all_evidence"] for r in records] == [1.0, 0.0]
+    assert records[0]["n_pages"] == 0
+
+
+def test_question_bootstrap_does_not_count_duplicated_rows_as_evidence():
+    treat = [_row(f"q{i}", float(i % 3 > 0), source_id=str(i)) for i in range(30)]
+    control = [_row(f"q{i}", float(i % 2), source_id=str(i)) for i in range(30)]
+    once = paired_by_question(treat, control, "all_evidence")
+    assert once["n"] == 30
+    assert paired_by_question(treat * 4, control * 4, "all_evidence") == once

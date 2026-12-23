@@ -2120,3 +2120,33 @@ tool sets per cell (9 MiniLM cells have five tools).
 **Kept.** Added to the paper's Embedder and retriever paragraph, losses included; the
 paragraph was compressed to hold 8 pages. Fixed two literal tab characters that had
 replaced `\t` in `\texttt`. Raw shards backed up to `../DocStruct_backups/sweep-ext-2026-11-22/`.
+
+## Stage 35 -- A/B harness on Actions and all-evidence recall (2026-12-24)
+
+`scripts/ab.py` and `.github/workflows/ab.yml` compare two refs on OHR-Bench (95 docs) and
+FinanceBench (84 docs), geometry-only, parsing each document once per ref and scoring span,
+region and page from the same chunks. Indexing is per document, so sharding cannot change a
+score. `benchmark_tool(exact=True)` ranks by brute-force cosine: on random vectors, Chroma's
+HNSW returned different neighbours for identical inputs at 600 and 1,500 chunks (not at 150).
+
+All-evidence recall is 1 only when the top-k covers every evidence row of a question.
+FinanceBench has 35 of 150 questions with evidence on 2+ pages. OHR-Bench has none: all
+5,039 QA in its source file carry one evidence page, so the fetch script drops nothing.
+
+**A/A run (main 33f46a3 against itself, Actions run 51450317930, 17 min).** Chunks and all
+rows identical, 0 failed documents. This is the baseline:
+
+| corpus | mode | MRR | Recall@5 | all-evidence@5 | all-evidence@5, 2+ pages |
+|---|---|---|---|---|---|
+| OHR-Bench | span | 0.7049 | 0.7889 | 0.7889 | - |
+| OHR-Bench | region | 0.6568 | 0.7841 | 0.7841 | - |
+| OHR-Bench | page | 0.7236 | 0.8825 | 0.8825 | - |
+| FinanceBench | span | 0.2712 | 0.3968 | 0.4000 | 0.1143 |
+| FinanceBench | region | 0.1828 | 0.3016 | 0.3200 | 0.0571 |
+| FinanceBench | page | 0.2455 | 0.3915 | 0.4067 | 0.0571 |
+
+Parse time: OHR-Bench 854 s for 3,787 pages, FinanceBench 3,959 s for 12,013 pages, two
+documents at a time per runner. Per-document time between the two identical sides varied by
+-9% to +15% on OHR-Bench and -3% to +3% on FinanceBench; corpus totals agreed within 0.2%.
+
+**Kept.** Measurement only; no pipeline change.
