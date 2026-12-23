@@ -128,7 +128,7 @@ only the batch iteration order that varies.
 | `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
 | `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
-| `.diagnostics` | `dict` | `pages` (all pages, blank ones included), `n_blocks`, `n_chunks`, `likely_scanned` |
+| `.diagnostics` | `dict` | `pages` (all pages, blank ones included), `n_blocks`, `n_chunks`, `likely_scanned`, and `rotated_pages` when there are any |
 
 `len(doc)` is the chunk count and `iter(doc)` iterates chunks, so `for c in doc:` works.
 
@@ -214,6 +214,11 @@ an error instead:
 if doc.diagnostics["likely_scanned"]:
     raise docstruct.EmptyDocumentError(doc.path)
 ```
+
+**Sideways text is skipped.** Only upright text is extracted, which keeps margin stamps out
+of the chunks. A page whose text is mostly sideways therefore loses it; such pages are
+listed (0-based) in `doc.diagnostics["rotated_pages"]` and logged as a warning. The key is
+absent when there are none.
 
 ---
 

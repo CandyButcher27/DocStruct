@@ -17,7 +17,7 @@ from docstruct.schema import Block, Chunk
 from docstruct.geometry import detector as geometry_detector
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
 from docstruct.reading_order import assign_reading_order
-from docstruct.extraction.text_extractor import populate_text
+from docstruct.extraction.text_extractor import is_mostly_rotated, populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
 from docstruct.extraction.furniture import strip_page_furniture
 from docstruct.chunking.hierarchy_builder import assign_header_levels
@@ -115,6 +115,7 @@ def run_pipeline(
     # large files.
     with open_pdf(pdf_path, password=password) as pdf:
         n_pages = len(pdf.pages)
+        rotated_pages = [i for i, page in enumerate(pdf.pages) if is_mostly_rotated(page)]
         populate_text(pdf_path, all_blocks, pdf=pdf)
         populate_tables(pdf_path, all_blocks, pdf=pdf)
     all_blocks = merge_multipage_tables(all_blocks)
@@ -125,6 +126,7 @@ def run_pipeline(
     chunks = build_chunks(all_blocks, levels)
 
     pages_with_text = {b.page_num for b in all_blocks if (b.text or "").strip()}
+    pages_with_text.update(rotated_pages)  # it is there, just not read: OCR is no help
     likely_scanned = len(pages_with_text) < n_pages / 2
     if likely_scanned:
         logger.warning(
@@ -139,6 +141,12 @@ def run_pipeline(
         "n_chunks": len(chunks),
         "likely_scanned": likely_scanned,
     }
+    if rotated_pages:
+        diagnostics["rotated_pages"] = rotated_pages
+        logger.warning(
+            "%s: most text on pages %s (0-based) is sideways and was not extracted; "
+            "correct the page rotation first.", pdf_path, rotated_pages,
+        )
     if block_cache is not None:
         block_cache.set(pdf_path, all_blocks, {k: v for k, v in diagnostics.items() if k != "n_chunks"})
     logger.info("pipeline complete: %s", diagnostics)

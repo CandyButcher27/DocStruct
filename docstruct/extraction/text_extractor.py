@@ -48,6 +48,12 @@ def _crop(page, bbox: BoundingBox):
     return region.filter(lambda obj: obj.get("upright", True))
 
 
+def is_mostly_rotated(page) -> bool:
+    """Whether most of a page's characters are sideways, so extraction skips them."""
+    chars = page.chars
+    return sum(not c.get("upright", True) for c in chars) > len(chars) / 2
+
+
 def extract_text(page, bbox: BoundingBox) -> str:
     """Extract text contained in a bbox on a pdfplumber page."""
     region = _crop(page, bbox)
