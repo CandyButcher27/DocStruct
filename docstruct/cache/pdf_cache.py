@@ -9,8 +9,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import uuid
 from dataclasses import asdict
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 from docstruct import config
 from docstruct.schema import BoundingBox, Proposal
@@ -83,6 +84,33 @@ def file_hash(path: str) -> str:
     return digest.hexdigest()
 
 
+def read_entry(path: str, decode: Callable):
+    """``decode`` of a cache file's text, or ``None`` (a miss: re-derive the entry) when
+    the file is absent, being replaced by another process, or corrupt."""
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return decode(fh.read())
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def write_atomic(path: str, text: str) -> None:
+    """Write ``text`` to ``path`` so readers and other writers never see half a file."""
+    tmp = f"{path}.{uuid.uuid4().hex[:8]}.tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+    except PermissionError:
+        # Windows refuses to replace a file another process has open. That file is the
+        # same entry (the name is a content hash), so losing this write costs nothing.
+        if not os.path.exists(path):
+            raise
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 def proposals_to_json(proposals: List[Proposal]) -> str:
     return json.dumps([asdict(p) for p in proposals])
 
@@ -113,12 +141,7 @@ class ProposalCache:
         return os.path.join(self.cache_dir, name)
 
     def get(self, pdf_path: str) -> Optional[List[Proposal]]:
-        path = self._path(pdf_path)
-        if not os.path.exists(path):
-            return None
-        with open(path, "r", encoding="utf-8") as fh:
-            return proposals_from_json(fh.read())
+        return read_entry(self._path(pdf_path), proposals_from_json)
 
     def set(self, pdf_path: str, proposals: List[Proposal]) -> None:
-        with open(self._path(pdf_path), "w", encoding="utf-8") as fh:
-            fh.write(proposals_to_json(proposals))
+        write_atomic(self._path(pdf_path), proposals_to_json(proposals))
