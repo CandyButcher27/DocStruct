@@ -257,7 +257,7 @@ def parse(
 
     ``cache_dir`` caches detector output and populated blocks by PDF content hash,
     so re-parsing an unchanged file is close to free. ``password`` unlocks an
-    encrypted PDF. ``config`` is a mapping of ``config.py`` overrides applied only for
+    encrypted PDF, and turns the cache off for this call. ``config`` is a mapping of ``config.py`` overrides applied only for
     this call (thread-safe, no permanent global mutation), e.g.
     ``parse("x.pdf", config={"MIN_CHUNK_TOKENS": 300})``.
     """

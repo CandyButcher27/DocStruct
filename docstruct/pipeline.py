@@ -58,6 +58,11 @@ def run_pipeline(
                 pdf_path, cache_dir=cache_dir, password=password, on_page=on_page,
             )
 
+    # Documents that need a password are neither cached nor looked up: a hit would skip
+    # the password check, and the entry would hold their text in the clear.
+    if password:
+        cache_dir = None
+
     block_cache = None
     if cache_dir:
         from docstruct.cache.block_cache import BlockCache

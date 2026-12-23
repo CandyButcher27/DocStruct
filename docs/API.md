@@ -54,8 +54,8 @@ The main entry point.
 ```python
 doc = docstruct.parse(
     "paper.pdf",
-    cache_dir=".cache",               # cache detector output by content hash
-    password="secret",                # encrypted PDF
+    cache_dir=".cache",               # cache parsed blocks by content hash
+    password="secret",                # encrypted PDF (never cached)
     config={"MIN_CHUNK_TOKENS": 300}, # per-call config override, thread-safe
     on_page=lambda i, n: print(i, n), # progress callback
 )
@@ -63,6 +63,10 @@ doc = docstruct.parse(
 
 `config` overrides anything in `docstruct/config.py` for this call only — no global
 mutation, so two threads can parse with different settings.
+
+Passing `password` turns `cache_dir` off for that call. Cache files are plain JSON, so
+the text of a protected document is never written there, and a cache hit can never stand
+in for the password check.
 
 ### `parse_bytes(data, *, name="<bytes>", **options) -> Document`
 

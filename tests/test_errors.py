@@ -56,3 +56,21 @@ def test_encrypted_file_opens_with_password(tmp_path):
     doc.close()
     with open_pdf(str(enc), password="user") as pdf:
         assert len(pdf.pages) == 1
+
+
+def _write_encrypted(path):
+    fitz = pytest.importorskip("fitz")
+    doc = fitz.open()
+    doc.new_page().insert_text((72, 72), "secret words")
+    doc.save(str(path), encryption=fitz.PDF_ENCRYPT_AES_256, owner_pw="owner", user_pw="user")
+    doc.close()
+
+
+def test_cache_never_bypasses_the_password(tmp_path):
+    enc, cache = tmp_path / "enc.pdf", tmp_path / "cache"
+    _write_encrypted(enc)
+    assert "secret words" in docstruct.parse(enc, password="user", cache_dir=str(cache)).text
+    for password in (None, "wrong"):
+        with pytest.raises(EncryptedPDFError):
+            docstruct.parse(enc, password=password, cache_dir=str(cache))
+    assert not cache.exists() or not any(cache.iterdir())
