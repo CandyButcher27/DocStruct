@@ -15,6 +15,18 @@ First release published to PyPI.
   as a fallback for pre-rename editable installs. Before this it reported
   `0.0.0.dev0` on a clean install.
 
+### Removed
+- The optional YOLOv8/DocLayNet vision detector: the `weights=` argument, the
+  `--weights` flags and the `[model]` extra. It gave no measured retrieval gain, did
+  worse than geometry alone on section boundaries, and needed an AGPL dependency.
+  With it go `run_pipeline(pipeline_mode=, model_detector=)`, `Source`,
+  `Block.source`, `ConfidenceBreakdown.model_score`, and the `mode`, `matched` and
+  `unmatched_*` diagnostics. Chunks are unchanged.
+- The empty `[eval]` extra; `[all]` no longer installs pytest.
+
+### Fixed
+- `mean_confidence` rounds the same way on Python 3.11 and 3.12+.
+
 ### Added
 - `parse_bytes(data, name=...)` — parse a PDF held in memory, for HTTP uploads and
   object stores. Raises `InvalidPDFError` immediately on a missing `%PDF` header.
@@ -37,9 +49,8 @@ First release published to PyPI.
 - Optional extras: `[langchain]`, `[llamaindex]`.
 
 ### Known limitations
-- Determinism is verified for the geometry-only path. The hybrid path runs a model
-  through CUDA, whose kernel selection is not guaranteed bit-reproducible, and is
-  **unverified**.
+- Output can differ between Python 3.11 and 3.12+ on some tables, because pdfplumber
+  averages table edges with the built-in `sum()`. See `docs/API.md`.
 - Dense financial filings are slow: three OHR-Bench 10-K/10-Q documents (120–217
   pages) each needed over 30 minutes to parse.
 - Born-digital PDFs only. No OCR.

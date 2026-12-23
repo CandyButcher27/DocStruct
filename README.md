@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/CandyButcher27/DocStruct/main/docs/demo.gif" alt="DocStruct parsing a two-column PDF page: fused layout blocks, column-aware reading order, and the chunks they assemble into" width="620">
+  <img src="https://raw.githubusercontent.com/CandyButcher27/DocStruct/main/docs/demo.gif" alt="DocStruct parsing a two-column PDF page: layout blocks, column-aware reading order, and the chunks they assemble into" width="620">
 </p>
 
 <p align="center">
@@ -28,23 +28,22 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-234-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-224-brightgreen">
 </p>
 
 ---
 
 DocStruct turns born-digital PDFs into retrieval-ready chunks that respect document
-structure. It runs two **independent** layout detectors — a rules-based geometry pass
-over pdfplumber primitives, and an optional YOLOv8/DocLayNet vision model — reconciles
-them with a deterministic fusion algorithm, orders the result into real reading order,
-and emits chunks annotated with their section path.
+structure. It finds layout blocks with geometry rules over the PDF's own text, lines
+and images, orders them into real reading order, and emits chunks annotated with their
+section path.
 
 Three properties define the project:
 
-- **No LLM calls in the pipeline.** Same PDF in → same chunks out (measured: 95/95
+- **No LLM or model calls in the pipeline.** Same PDF in → same chunks out (measured: 95/95
   documents byte-identical across independent processes).
 - **Fully local.** No API, no internet at parse time. Runs air-gapped.
-- **Structured output.** Bounding boxes, per-source confidence, reading order and
+- **Structured output.** Bounding boxes, confidence, reading order and
   section hierarchy — so retrieval can be filtered (`where={"h1": "3. Methodology"}`).
 
 Naive chunking splits on token counts, which destroys exactly the structure that makes
@@ -70,7 +69,8 @@ import name is unchanged. Core install pulls two dependencies (`pdfplumber`, `nu
 and needs no network at parse time; everything else is an extra:
 
 ```bash
-pip install "docstruct-rag[model]"        # YOLOv8/DocLayNet vision detector
+pip install "docstruct-rag[retrieval]"    # docstruct index / query (ChromaDB)
+pip install "docstruct-rag[viz]"          # docstruct visualize (PyMuPDF)
 pip install "docstruct-rag[langchain]"    # doc.to_langchain()
 pip install "docstruct-rag[llamaindex]"   # doc.to_llamaindex()
 pip install "docstruct-rag[all]"          # everything incl. benchmark tooling
@@ -81,8 +81,7 @@ pip install "docstruct-rag[all]"          # everything incl. benchmark tooling
 ```python
 import docstruct
 
-doc = docstruct.parse("paper.pdf")                       # geometry-only, offline
-doc = docstruct.parse("paper.pdf", weights="weights/yolov8m-doclaynet.pt")
+doc = docstruct.parse("paper.pdf")
 doc = docstruct.parse("locked.pdf", password="secret")
 
 doc.text            # whole document in reading order
@@ -112,9 +111,7 @@ docstruct visualize paper.pdf --out annotated.pdf      # inspect detections
 ## Results
 
 The embedder and both retrievers are **held constant across every tool** — only the
-chunker varies — so the tables below measure chunking and nothing else. DocStruct
-below is the default, geometry-only pipeline; the optional vision detector is
-reported separately.
+chunker varies — so the tables below measure chunking and nothing else.
 
 ### The headline, and the catch: the relevance rule decides the winner
 
@@ -180,7 +177,7 @@ scored later on the 122 papers with locatable gold (rows marked 122); docstruct 
 |---|---|---|---|---|
 | **docstruct** | **0.4226** | **0.3418** | 26.8 | 134 |
 | pymupdf4llm | 0.4800 | 0.4490 | 17.7 | 134 |
-| docstruct + vision | 0.4818 | 0.3531 | 37.5 | 134 |
+| docstruct + vision (removed) | 0.4818 | 0.3531 | 37.5 | 134 |
 | llamaindex_semantic | 0.5337 | 0.5128 | 29.1 | 134 |
 | lumberchunker | 0.6486 | 0.4793 | 60.6 | 122 |
 | llamaindex | 0.6952 | 0.5979 | 42.7 | 134 |
@@ -213,9 +210,9 @@ exact margin is not yet quotable.
   4.2× the token bill.
 - **Academic is our weakest domain** (span 0.457, 5th of 8, LumberChunker 0.535).
   We win overall by winning law and manuals.
-- **The vision detector does not pay for itself**, so it is off by default. On
-  OHR-Bench it is worth +0.0012 span (p=0.80) and +0.0090 region (p=0.12). On PMC
-  section boundaries, geometry-only *beats* the hybrid at 2.4× the speed.
+- **A vision detector did not help.** We tested a YOLOv8/DocLayNet detector next to
+  the geometry rules; it gave no significant retrieval gain (OHR-Bench: +0.0012 span,
+  p=0.80; +0.0090 region, p=0.12) and worse section boundaries, so it was removed.
 
 Full runs with per-document breakdowns, paired-significance tables, extraction
 fidelity and the config snapshot behind each: [`reports/`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/). The write-up is
@@ -233,12 +230,8 @@ drawing the pipeline's real output (`notes.md` Stage 22), both open in
 
 ```
 PDF
- ├─ geometry/detector.py   pdfplumber rules ─┐  (blind to the model)
- ├─ model/detector.py      YOLOv8/DocLayNet ─┤  (optional, blind to geometry)
- │                                           ▼
- │                         fusion/matcher    greedy IoU match + priority NMS
- │                         fusion/arbiter    confirmed vs disputed (label)
- │                         fusion/fusion     → List[Block] + ConfidenceBreakdown
+ ├─ geometry/detector.py   pdfplumber rules → labelled proposals
+ ├─ blocks.py              overlapping proposals: keep the most confident
  ├─ reading_order.py       columns + top→bottom; caption → figure/table
  ├─ extraction/            block text + table grids (font-scaled word spacing)
  ├─ chunking/              header levels by font rank → section-aware chunks,
@@ -247,17 +240,6 @@ PDF
  └─ query/                 top-k chunks + section-path citations
 ```
 
-Both detectors run fully independently and never see each other's output. All
-reconciliation happens in `fusion/`. That independence is what makes the confidence
-scores meaningful — agreement between two uncorrelated observers, rather than one
-model's softmax renamed.
-
-| Fusion case | Condition | Final confidence |
-|---|---|---|
-| Confirmed | both detect, same label, IoU ≥ 0.35 | `0.85 + 0.10·model_conf + 0.05·IoU` |
-| Disputed | both detect, different label, IoU ≥ 0.35 | `winner_conf × 0.85` |
-| Unilateral | one detector only | source-scaled and bounded (see `config.py`) |
-
 **The chunk-size floor**: a structural boundary only *ends* a chunk once it already
 holds `MIN_CHUNK_TOKENS` (200) words. Without it, a page of prose interleaved with three
 figures becomes four tiny chunks that rank poorly. The 200/500 bounds were first chosen
@@ -265,9 +247,8 @@ on an internal corpus whose gold was later withdrawn, then re-swept on OHR-Bench
 PMC, where no other setting beats them significantly on retrieval.
 
 Coordinates are **top-left** throughout (`y0` = top, y increasing downward), matching
-pdfplumber, so geometry, model (after a pixel→point transform), extraction and
-visualization share one space. Chunk sizes are counted in whitespace words, not
-tokenizer tokens — a real tokenizer would tie chunk boundaries to a model version and
+pdfplumber, so geometry, extraction and visualization share one space. Chunk sizes are
+counted in whitespace words, not tokenizer tokens — a real tokenizer would tie chunk boundaries to a model version and
 break "same PDF in → same chunks out". All thresholds live in `config.py`, each with a
 comment naming the measurement that chose it; values inherited from the v0 prototype
 are flagged `# unvalidated`.
@@ -298,7 +279,7 @@ python scripts/fetch_ohrbench.py                        # 95 docs, 3,558 human Q
 
 python -m docstruct.cli benchmark \
   --pdfs-dir data/ohrbench --qa data/qa/ohrbench.json \
-  --relevance span --weights weights/yolov8m-doclaynet.pt \
+  --relevance span \
   --cache-dir .bench_cache \
   --report-md reports/run.md --report-json reports/run.json
 ```
@@ -324,9 +305,9 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 - **In scope:** born-digital, prose-structured PDFs — papers, reports, manuals, books.
 - **Out of scope:** scanned documents (no OCR, by design), slide decks,
   forms/invoices.
-- Borderless tables are caught by the model, not by geometry (`find_tables` is
-  ruled-line based) — a concrete motivation for the hybrid design.
-- Geometry-only hierarchy is font-driven, so it can conflate title, author and section
+- Borderless tables are not detected as tables (`find_tables` is ruled-line based);
+  their text is still kept as text blocks.
+- Section hierarchy is font-driven, so it can conflate title, author and section
   headers.
 - Rotated and margin text is filtered out of the reading flow.
 - **The headline tables use one retrieval configuration** (`all-MiniLM-L6-v2` +
@@ -336,8 +317,8 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
   retrieval, and Docling leads `page` under dense retrieval
   ([`reports/sweep/summary.md`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/sweep/summary.md)). Docling and LumberChunker
   were run with bge-base and e5-base only.
-- The determinism measurement is geometry-only; the hybrid path goes through CUDA,
-  which is not guaranteed bit-reproducible.
+- Determinism holds for one Python version: 3.11 and 3.12+ can differ on tables
+  ([why](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely)).
 - **The internal arXiv corpus and every number measured on it are withdrawn** — a
   re-fetch reused `docN.pdf` filenames for different papers, so its gold no longer
   matches its PDFs (`notes.md` Stage 24). Gold is being regenerated.
@@ -345,8 +326,8 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 ## Project layout
 
 ```
-docstruct/          the library (geometry, model, fusion, chunking, eval, cli)
-tests/              pytest suite, 234 tests
+docstruct/          the library (geometry, chunking, eval, cli)
+tests/              pytest suite, 224 tests
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
 reports/            benchmark reports, each with its full config snapshot
@@ -361,7 +342,7 @@ ROADMAP.md          current work queue
 ```bash
 pip install uv
 uv venv && uv pip install -e ".[all,dev]"
-uv run pytest -q                                     # 234 tests, ~4 min
+uv run pytest -q                                     # 224 tests, ~4 min
 ```
 
 Tests that need optional extras, real PDFs or an LLM self-skip when those are absent,

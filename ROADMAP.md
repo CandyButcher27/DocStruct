@@ -63,12 +63,6 @@ this is a read from disk: no inference, no GPU, no new dependency. Label the row
 "MinerU parse + page chunking" rather than "MinerU", because that is what it is.
 Carried over from `futureplans.md` §4 and still accurate.
 
-### 2.3 Remove or wire `suppress_contained`
-`pipeline.py` imports `suppress_contained` and `suppress_table_contained` from
-`fusion/containment.py` and **never calls either**. Still true today (1 reference: the
-import). Either wire it behind a measured flag or delete the import — a dead import
-that looks load-bearing is worse than neither.
-
 ### 2.4 Diagnose the worst documents rather than tuning blind
 `implementation_plan.md` §7.2: the outlier documents sit far below the corpus range.
 Dump their block/chunk output and find the real failure mode before touching general
@@ -87,31 +81,21 @@ validity; corpus prose turned into a table; an artifact statement. All writing.
 Every gated feature in `config.py` is shipped, unit-tested and default-OFF because
 nothing measured it. `scripts/_sweep.sh`. Outstanding for three sessions.
 
-### 3.2 Hybrid-path determinism
-The determinism result covers geometry-only. The hybrid path runs a model through
-CUDA, whose kernel selection is not guaranteed bit-reproducible. `verify_determinism.py
---weights ...` on a GPU box answers it. **Be prepared for a negative answer** — it
-would qualify the claim to `docstruct_geo`, which the paper already says.
-
 ### 3.3 FinanceBench for borderless tables only
-Not a retrieval leaderboard (`notes.md` Stage 19). It is still the one corpus where
-the model detector could justify itself: 122 detected tables against pdfplumber's 4 on
-`3M_2018_10K`. Needs a detection metric, not a retrieval one.
+Not a retrieval leaderboard (`notes.md` Stage 19). The removed vision detector found
+122 tables on `3M_2018_10K` against pdfplumber's 4, so geometry has room to
+improve here. Needs a detection metric, not a retrieval one.
 
 ### 3.4 DocLayNet val split
 The detection-layer mAP rests on two hand-annotated documents. Also the only cheap
-route to calibrating the `# unvalidated` fusion constants.
+route to calibrating the `# unvalidated` confidence constants.
 
 ---
 
 ## 4. Open decisions — do not settle these without numbers
 
-- **Demote or defend the vision detector.** Null on three corpora, and *loses* to
-  geometry-only on section boundaries at 2.4× the cost. Either give it §3.3 or cut it
-  from the contributions and present DocStruct as a geometric chunker with an optional
-  model path. The second is the stronger paper.
-- **Expand the 5-label set?** The model detects 11 DocLayNet classes; we collapse 5
-  into `text`. Only `formula` and `footnote` have a plausible chunking consequence.
+- **Expand the 5-label set?** Only `formula` and `footnote` have a
+  plausible chunking consequence.
   `Chunk.chunk_type` is public API, so this is a breaking change.
 - **v8 gold regeneration?** Measured: gpt-4.1 kept 2 of 6 pairs against gpt-oss:120b's
   3 of 6. No quality argument, only speed — and it would invalidate comparability with

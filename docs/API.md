@@ -12,8 +12,9 @@ name is unchanged. Distribution name and import name need not match — the same
 ## Install
 
 ```bash
-pip install docstruct-rag                    # core: geometry-only, no model, no network
-pip install "docstruct-rag[model]"           # + YOLOv8/DocLayNet vision detector
+pip install docstruct-rag                    # core: no model, no network
+pip install "docstruct-rag[retrieval]"       # + docstruct index / query
+pip install "docstruct-rag[viz]"             # + docstruct visualize
 pip install "docstruct-rag[langchain]"       # + Document.to_langchain()
 pip install "docstruct-rag[llamaindex]"      # + Document.to_llamaindex()
 pip install "docstruct-rag[all]"             # everything, including benchmark tooling
@@ -53,7 +54,6 @@ The main entry point.
 ```python
 doc = docstruct.parse(
     "paper.pdf",
-    weights="yolov8m-doclaynet.pt",   # enable the vision detector (optional)
     cache_dir=".cache",               # cache detector output by content hash
     password="secret",                # encrypted PDF
     config={"MIN_CHUNK_TOKENS": 300}, # per-call config override, thread-safe
@@ -79,8 +79,7 @@ Raises `InvalidPDFError` immediately if the bytes lack a `%PDF` header, rather t
 failing deeper in the pipeline with a less useful message.
 
 > **Honest note:** this writes one temporary file and deletes it. The pipeline is
-> path-oriented throughout — the cache keys on the file, the detector rasterises by
-> path — so it is not zero-copy. It saves you the temp-file dance, not the disk write.
+> path-oriented throughout, because the cache keys on the file, so it is not zero-copy. It saves you the temp-file dance, not the disk write.
 
 ### `parse_many(paths, *, workers=None, on_error="raise", **options)`
 
@@ -113,13 +112,13 @@ only the batch iteration order that varies.
 | `.text` | `str` | Whole document, blocks in reading order |
 | `.markdown` | `str` | Headings as `#`, tables as pipe tables, captions kept |
 | `.chunks` | `list[Chunk]` | The retrieval units |
-| `.blocks` | `list[Block]` | Pre-chunking layout regions, with bboxes and provenance |
+| `.blocks` | `list[Block]` | Pre-chunking layout regions, with bboxes and confidence |
 | `.pages()` | `dict[int, str]` | Text keyed by page number |
 | `.sections()` | `list[str]` | Section paths in document order |
 | `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
 | `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
-| `.diagnostics` | `dict` | Fusion counts, timings, what each detector contributed |
+| `.diagnostics` | `dict` | `pages`, `n_blocks`, `n_chunks`, `likely_scanned` |
 
 `len(doc)` is the chunk count and `iter(doc)` iterates chunks, so `for c in doc:` works.
 
@@ -219,18 +218,14 @@ boundaries.
 What the guarantee does *not* cover:
 - **Across versions.** A release that changes chunking changes chunk boundaries. Pin
   the version if you keep an index around.
-- **The vision path on GPU.** CUDA kernel selection is not guaranteed bit-reproducible.
-  Geometry-only (`weights=None`) is pure Python and NumPy and has no such caveat.
+- **Across Python 3.11 and 3.12+.** pdfplumber averages table edges with the built-in
+  `sum()`, which rounds floats differently from 3.12 on. A table box can move by less
+  than 1e-12 points, and a cell sitting exactly on an edge can gain or lose its text. Build
+  and refresh an index on one side of that line.
 
 ---
 
 ## Design notes
-
-**Why `weights` is a parameter and not a setting.** The vision detector is optional in
-the strong sense: with no weights the pipeline runs geometry-only and is still the
-system the paper measures (`docstruct_geo`). On three of four corpora the vision
-detector shows no significant gain, so geometry-only is a legitimate default, not a
-degraded mode.
 
 **Why config is a dict and not a `ParseConfig` object.** A typed config was designed and
 deliberately not built — see `gpt.md` §7. Threading a frozen dataclass through
