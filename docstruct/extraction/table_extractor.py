@@ -7,7 +7,7 @@ from collections import defaultdict
 from typing import Dict, List
 
 from docstruct import config
-from docstruct.extraction.text_extractor import _pdf_context, _text_kwargs
+from docstruct.extraction.text_extractor import _text_kwargs
 from docstruct.schema import Block, BoundingBox
 
 
@@ -163,30 +163,18 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
     return [b for b in blocks if b.block_id not in drop]
 
 
-def populate_tables(pdf_path: str, blocks: List[Block], *, password: str | None = None,
-                    pdf=None) -> List[Block]:
-    """Set ``table_data`` and serialized ``text`` on table blocks, in place."""
-    by_page: Dict[int, List[Block]] = {}
+def populate_tables(page, blocks: List[Block]) -> None:
+    """Set ``table_data`` and serialized ``text`` on one page's table blocks."""
     for block in blocks:
-        if block.label == "table":
-            by_page.setdefault(block.page_num, []).append(block)
-    if not by_page:
-        return blocks
-
-    with _pdf_context(pdf_path, pdf, password) as pdf:
-        for page_num, page_blocks in by_page.items():
-            if page_num >= len(pdf.pages):
-                continue
-            page = pdf.pages[page_num]
-            for block in page_blocks:
-                region = _crop(page, block.bbox)
-                raw = (region.extract_text(**_text_kwargs()) or "").strip() if region is not None else ""
-                grid = extract_table(page, block.bbox)
-                if grid:
-                    block.table_data = grid
-                    rendered = serialize_table(grid)
-                    # Prefer the structured render, but never at the cost of losing rows.
-                    block.text = rendered if _grid_covers_region(rendered, raw) else raw
-                elif raw:
-                    block.text = raw
-    return blocks
+        if block.label != "table":
+            continue
+        region = _crop(page, block.bbox)
+        raw = (region.extract_text(**_text_kwargs()) or "").strip() if region is not None else ""
+        grid = extract_table(page, block.bbox)
+        if grid:
+            block.table_data = grid
+            rendered = serialize_table(grid)
+            # Prefer the structured render, but never at the cost of losing rows.
+            block.text = rendered if _grid_covers_region(rendered, raw) else raw
+        elif raw:
+            block.text = raw

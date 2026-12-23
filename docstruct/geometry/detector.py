@@ -16,7 +16,6 @@ from dataclasses import dataclass
 from typing import Any, Dict, List
 
 from docstruct import config
-from docstruct.errors import open_pdf
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -275,13 +274,4 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 continue
         _add("figure", bbox, config.GEOMETRY_CONFIDENCE["figure"])
 
-    return proposals
-
-
-def detect(pdf_path: str, *, password: str | None = None) -> List[Proposal]:
-    """Detect layout proposals across every page of a PDF."""
-    proposals: List[Proposal] = []
-    with open_pdf(pdf_path, password=password) as pdf:
-        for page_num, page in enumerate(pdf.pages):
-            proposals.extend(detect_page(page, page_num))
     return proposals
