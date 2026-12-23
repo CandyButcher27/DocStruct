@@ -40,8 +40,9 @@ section path.
 
 Three properties define the project:
 
-- **No LLM or model calls in the pipeline.** Same PDF in → same chunks out (measured: 95/95
-  documents byte-identical across independent processes).
+- **No LLM or model calls in the pipeline.** Same PDF in → same chunks out, for one
+  Python and dependency set (measured: 95/95 documents byte-identical across
+  independent processes; [what can change it](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely)).
 - **Fully local.** No API, no internet at parse time. Runs air-gapped.
 - **Structured output.** Bounding boxes, confidence, reading order and
   section hierarchy — so retrieval can be filtered (`where={"h1": "3. Methodology"}`).
@@ -219,12 +220,15 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 [`paper/main.tex`](https://github.com/CandyButcher27/DocStruct/blob/main/paper/main.tex); corpora and checksums are
 [`datasets/`](https://github.com/CandyButcher27/DocStruct/blob/main/datasets/); what was tried and abandoned is [`notes.md`](https://github.com/CandyButcher27/DocStruct/blob/main/notes.md).
 
-**Known defects, recorded rather than fixed quietly:** a layout block spanning both
-columns can have its text extracted across the gutter, interleaving the columns into
-an unreadable section heading; and full-width elements above a two-column body — a
-title, an author block — sort after the columns rather than before. Both found by
-drawing the pipeline's real output (`notes.md` Stage 22), both open in
-[`ROADMAP.md`](https://github.com/CandyButcher27/DocStruct/blob/main/ROADMAP.md).
+**Known defects in 0.5.0:**
+- **Two-column pages are not read column by column.** Words at the same height are
+  joined across the gutter, so left and right text is mixed line by line, and
+  sometimes letter by letter. The scores above include this defect; it is the likely
+  reason academic papers are our weakest domain. A fix is in progress.
+- Full-width elements above a two-column body, such as a title, can sort after it.
+- Tables without ruled lines are read as plain text, so row labels and values can
+  separate.
+- Long financial filings are slow: three of 120–217 pages took over 30 minutes each.
 
 ## How it works
 
@@ -369,5 +373,11 @@ DocStruct was presented at ICON 2026 (poster). If you use it, please cite:
 ```
 
 ## License
+
+DocStruct is MIT, and so is everything you need for `docstruct.parse()` apart from its
+two permissively licensed dependencies. Some optional extras are not permissive:
+`[viz]`, `[benchmark]` and `[all]` install PyMuPDF, which is AGPL-3.0 or commercial
+([Artifex](https://pymupdf.io/licensing)). Check those terms before you ship a product
+that includes them.
 
 MIT — see [LICENSE](https://github.com/CandyButcher27/DocStruct/blob/main/LICENSE).

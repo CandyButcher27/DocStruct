@@ -3,9 +3,9 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [0.5.0] - 2026-08-16
+## [0.5.0] - 2026-12-24
 
-First release published to PyPI.
+First packaged release.
 
 ### Changed
 - **Distribution renamed to `docstruct-rag`.** The name `docstruct` was already taken
@@ -14,6 +14,10 @@ First release published to PyPI.
 - `__version__` now resolves against the new distribution name, with the old name kept
   as a fallback for pre-rename editable installs. Before this it reported
   `0.0.0.dev0` on a clean install.
+- `__version__` is single-sourced from installed package metadata.
+- Library logging: a `NullHandler` is installed on the `docstruct` logger.
+- Recognize appendix (`A.`, `A.1`) and Roman-numeral (`IV.`, `IX.1`) section
+  numbering when assigning header depth.
 
 ### Removed
 - The optional YOLOv8/DocLayNet vision detector: the `weights=` argument, the
@@ -26,6 +30,7 @@ First release published to PyPI.
 
 ### Fixed
 - `mean_confidence` rounds the same way on Python 3.11 and 3.12+.
+- Graphic clusters now merge to a fixed point (order-independent figure regions).
 
 ### Added
 - `parse_bytes(data, name=...)` — parse a PDF held in memory, for HTTP uploads and
@@ -47,17 +52,6 @@ First release published to PyPI.
 - `docs/API.md` — full API reference, including what determinism does and does not
   guarantee.
 - Optional extras: `[langchain]`, `[llamaindex]`.
-
-### Known limitations
-- Output can differ between Python 3.11 and 3.12+ on some tables, because pdfplumber
-  averages table edges with the built-in `sum()`. See `docs/API.md`.
-- Dense financial filings are slow: three OHR-Bench 10-K/10-Q documents (120–217
-  pages) each needed over 30 minutes to parse.
-- Born-digital PDFs only. No OCR.
-
-## [Unreleased]
-
-### Added
 - Typed exception hierarchy (`DocStructError`, `InvalidPDFError`,
   `EncryptedPDFError`, `EmptyDocumentError`) and a shared `open_pdf` helper; every
   PDF-open site routes through it, so callers no longer catch pdfminer internals.
@@ -79,17 +73,12 @@ First release published to PyPI.
   `TABLE_SETTINGS`, `HEADER_RANK_BY_WEIGHT`, `KEEP_REFERENCES`,
   `LABEL_AWARE_CONTAINMENT`.
 
-### Changed
-- `__version__` is single-sourced from installed package metadata.
-- `pymupdf` moved into the `model` extra (the model detector needs `fitz`).
-- Library logging: a `NullHandler` is installed on the `docstruct` logger.
-- Recognize appendix (`A.`, `A.1`) and Roman-numeral (`IV.`, `IX.1`) section
-  numbering when assigning header depth.
-
-### Fixed
-- Graphic clusters now merge to a fixed point (order-independent figure regions).
-- Proposal matching is confidence-ordered, so a low-confidence model box can no
-  longer claim a geometry box a higher-confidence box needed.
-
-### Performance
-- The PDF is opened once for both population passes instead of twice.
+### Known limitations
+- Two-column pages are not read column by column: text is mixed across the gutter.
+- Full-width elements above a two-column body can sort after it.
+- Chunks can differ between `pdfplumber` versions. The minimum is now 0.11.7.
+- Output can differ between Python 3.11 and 3.12+ on some tables, because pdfplumber
+  averages table edges with the built-in `sum()`. See `docs/API.md`.
+- Dense financial filings are slow: three OHR-Bench 10-K/10-Q documents (120–217
+  pages) each needed over 30 minutes to parse.
+- Born-digital PDFs only. No OCR.

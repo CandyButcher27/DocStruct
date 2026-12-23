@@ -202,8 +202,8 @@ pipeline and come back.
 
 ## Determinism, precisely
 
-The guarantee is: **the same PDF, the same version, the same config → the same chunks**,
-including chunk ids, boundaries, ordering and section paths.
+The guarantee is: **the same PDF, DocStruct version, config, Python version and
+dependency versions → the same chunks**, including chunk ids, boundaries, ordering and section paths.
 
 Verify it yourself:
 
@@ -218,6 +218,10 @@ boundaries.
 What the guarantee does *not* cover:
 - **Across versions.** A release that changes chunking changes chunk boundaries. Pin
   the version if you keep an index around.
+- **Across dependency versions.** Text comes from pdfplumber and pdfminer.six. On one
+  14-page paper, pdfplumber 0.11.0 gave 52 chunks where 0.11.11 gave 53, so the minimum
+  is 0.11.7, the oldest version whose chunk text matched 0.11.11 on that paper.
+  Pin both packages if you keep an index around.
 - **Across Python 3.11 and 3.12+.** pdfplumber averages table edges with the built-in
   `sum()`, which rounds floats differently from 3.12 on. A table box can move by less
   than 1e-12 points, and a cell sitting exactly on an edge can gain or lose its text. Build
