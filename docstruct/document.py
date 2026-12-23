@@ -293,7 +293,8 @@ def parse_bytes(
 
     from docstruct.errors import DocStructError, InvalidPDFError
 
-    if not data.startswith(b"%PDF"):
+    # Readers accept leading bytes before the header as long as it is in the first 1 KB.
+    if b"%PDF" not in data[:1024]:
         raise InvalidPDFError(f"{name}: not a PDF (no %PDF header)")
 
     fd, tmp = tempfile.mkstemp(suffix=".pdf")

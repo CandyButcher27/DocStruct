@@ -89,3 +89,15 @@ def test_unreadable_path_is_invalid_with_and_without_cache(tmp_path, name, cache
 def test_parse_bytes_error_names_the_upload():
     with pytest.raises(InvalidPDFError, match="^upload.pdf: could not open PDF"):
         docstruct.parse_bytes(b"%PDF-1.4 garbage", name="upload.pdf")
+
+
+def test_parse_bytes_accepts_what_parse_accepts(tmp_path):
+    fitz = pytest.importorskip("fitz")
+    doc = fitz.open()
+    doc.new_page().insert_text((72, 72), "hello words")
+    data = b"\n\n" + doc.tobytes()
+    doc.close()
+    padded = tmp_path / "padded.pdf"
+    padded.write_bytes(data)
+    assert "hello words" in docstruct.parse(padded).text
+    assert docstruct.parse_bytes(data).text == docstruct.parse(padded).text

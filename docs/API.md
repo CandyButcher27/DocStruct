@@ -79,7 +79,7 @@ def handler(upload):
     return doc.to_jsonl()
 ```
 
-Raises `InvalidPDFError` immediately if the bytes lack a `%PDF` header, rather than
+Raises `InvalidPDFError` immediately if the first 1 KB has no `%PDF` header, rather than
 failing deeper in the pipeline with a less useful message.
 
 > **Honest note:** this writes one temporary file and deletes it. The pipeline is
