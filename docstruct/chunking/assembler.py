@@ -28,11 +28,13 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Dict, List, Optional
+from collections import defaultdict
+from typing import Dict, List, Optional, Set
 
 from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
+from docstruct.extraction.furniture import _normalize
 
 # The whole heading must match: "References to Prior Work" is an ordinary section.
 _REFERENCES_RE = re.compile(
@@ -47,21 +49,32 @@ def _section_names(section: SectionPath) -> List[str]:
     return [s for s in (section.h1, section.h2, section.h3) if s]
 
 
-def _in_references(section: SectionPath) -> bool:
-    return any(_REFERENCES_RE.match(s) for s in _section_names(section))
-
-
 def _in_abstract(section: SectionPath) -> bool:
     return any(_ABSTRACT_RE.match(s) for s in _section_names(section))
 
 
-def _set_section(section: SectionPath, level: int, name: str) -> None:
+def _set_section(section: SectionPath, level: int, name: Optional[str]) -> None:
     if level <= 1:
         section.h1, section.h2, section.h3 = name, None, None
     elif level == 2:
         section.h2, section.h3 = name, None
     else:
         section.h3 = name
+
+
+def _running_line_ids(blocks: List[Block]) -> Set[str]:
+    """Ids of lines repeated at the same height on FURNITURE_MIN_PAGES pages."""
+    lines: Dict[tuple, List[Block]] = defaultdict(list)
+    for block in blocks:
+        if block.label in ("header", "text"):
+            band = round(block.bbox.y0 / config.FURNITURE_Y_TOLERANCE)
+            lines[(_normalize(block.text or ""), band)].append(block)
+    return {
+        b.block_id
+        for group in lines.values()
+        if len({b.page_num for b in group}) >= config.FURNITURE_MIN_PAGES
+        for b in group
+    }
 
 
 def _token_count(blocks: List[Block]) -> int:
@@ -123,6 +136,11 @@ def build_chunks(
     buffer: List[Block] = []
     buffer_section: Optional[SectionPath] = None
     ref_buffer: List[Block] = []
+    ref_path = SectionPath("References")
+    # Level of the open references heading. `section` stays on the section before it,
+    # so nothing kept from here on is filed under "References".
+    refs_level: Optional[int] = None
+    running_lines = _running_line_ids(ordered)
     counter = 0
 
     def emit(
@@ -170,10 +188,6 @@ def build_chunks(
         if not buffer:
             return
         path = buffer_section if buffer_section is not None else _snapshot(section)
-        if _in_references(path):
-            buffer = []
-            buffer_section = None
-            return
         if not force and _token_count(buffer) < config.MIN_CHUNK_TOKENS:
             return
         chunk_type = "abstract" if _in_abstract(path) else "text"
@@ -199,26 +213,35 @@ def build_chunks(
 
     for block in ordered:
         if block.label == "header":
+            # A running header on a bibliography page does not end the bibliography.
+            if refs_level is not None and block.block_id in running_lines:
+                continue
             boundary_flush()
-            _set_section(
-                section,
-                levels.get(block.block_id, config.HEADER_LEVELS),
-                (block.text or "").strip(),
-            )
-            if config.INLINE_HEADER_TEXT and not _in_references(section):
+            name = (block.text or "").strip()
+            level = levels.get(block.block_id, config.HEADER_LEVELS)
+            if refs_level is not None:
+                _set_section(section, refs_level, None)
+                refs_level = None
+            if _REFERENCES_RE.match(name):
+                refs_level = level
+                ref_path = _snapshot(section)
+                _set_section(ref_path, level, name)
+                continue
+            _set_section(section, level, name)
+            if config.INLINE_HEADER_TEXT:
                 buffer_append(block)
 
         elif block.label == "table":
             if config.BREAK_TEXT_ON_TABLE:
                 boundary_flush()
-            if not _in_references(section):
+            if refs_level is None:
                 for segment in _table_segments(block):
                     emit("table", segment, [block])
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:
                 boundary_flush()
-            if not _in_references(section):
+            if refs_level is None:
                 ids = [block.block_id]
                 if block.caption_target_id:
                     ids.append(block.caption_target_id)
@@ -228,7 +251,7 @@ def build_chunks(
             continue
 
         else:  # text
-            if _in_references(section):
+            if refs_level is not None:
                 if config.KEEP_REFERENCES and (block.text or "").strip():
                     ref_buffer.append(block)
                 continue
@@ -241,7 +264,6 @@ def build_chunks(
     # References are dropped by default; when kept, emit them as their own chunks,
     # sized like text chunks and attributed to the references section.
     if ref_buffer:
-        ref_path = _snapshot(section) if _in_references(section) else SectionPath("References")
         segment: List[Block] = []
         for block in ref_buffer:
             segment.append(block)

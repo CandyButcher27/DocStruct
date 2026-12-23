@@ -378,3 +378,39 @@ def test_only_a_whole_references_heading_drops_its_section(heading, kept):
         _blk("t", "text", "body words", 1),
     ])
     assert bool(chunks) is kept
+
+
+@pytest.mark.parametrize("appendix_size", [20, 16, 12])
+def test_section_after_references_is_kept_at_any_level(appendix_size):
+    chunks = build_chunks([
+        _blk("h0", "header", "Introduction", 0, font_size=20),
+        _blk("t0", "text", "intro words", 1),
+        _blk("h1", "header", "References", 2, font_size=16),
+        _blk("r", "text", "[1] A. Someone. A paper. In: Proceedings, 2020.", 3),
+        _blk("h2", "header", "Appendix", 4, font_size=appendix_size),
+        _blk("t", "text", "proof words", 5),
+    ])
+    text = " ".join(c.content for c in chunks)
+    assert "Appendix" in text and "proof words" in text
+    assert "Someone" not in text
+
+
+def test_section_after_references_is_not_nested_under_them():
+    chunks = build_chunks([
+        _blk("h1", "header", "References", 0, font_size=20),
+        _blk("h2", "header", "Appendix", 1, font_size=16),
+        _blk("t", "text", "proof words", 2),
+    ])
+    assert (chunks[0].section_path.h1, chunks[0].section_path.h2) == (None, "Appendix")
+
+
+def test_running_header_does_not_end_the_references():
+    blocks = [_blk("h1", "header", "References", 0, font_size=20)]
+    for page in range(3):
+        head = _blk(f"run{page}", "header", f"{page} Journal of Tests", 1, font_size=12)
+        cite = _blk(f"r{page}", "text", "[1] A. Someone. In: Proceedings, 2020.", 2)
+        for block in (head, cite):
+            block.page_num = page
+            block.reading_order += 2 * page
+        blocks += [head, cite]
+    assert build_chunks(blocks) == []
