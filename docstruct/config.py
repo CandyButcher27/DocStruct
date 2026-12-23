@@ -100,6 +100,50 @@ NORMALIZE_TEXT = False
 # same class of failure the x-tolerance fix addressed for spacing. [MEASURE]
 DEHYPHENATE = False
 
+# --- Column gutters (geometry/columns.py) ---
+# "em" is the page's median word height. Every value was picked on the tuning half of a
+# split by document (2026-12-24): 138 OmniDocBench and 92 olmOCR-bench pages for
+# reading order, 76 FinTabNet and ICDAR-2013 pages for table rows kept whole. "intact"
+# is the share of 940 gold paragraphs that come out uninterrupted; 0.985 as shipped.
+GUTTER_MIN_WIDTH = 0.65  # em; 0.4 to 0.9 score the same, 1.0 loses real gutters
+# Lines needed on each side. 3 scores the same; 6 fails 4 more olmOCR tests of 357.
+GUTTER_MIN_LINES = 4
+# Median letters per line on each side. 16 drops intact to 0.974 (narrow columns);
+# 9 or fewer starts cutting table label columns (858 -> 851 of 1,241 rows kept).
+GUTTER_MIN_LETTERS = 12
+# Digits / (digits + letters) on each side. 0.2 loses reference lists (intact 0.980).
+GUTTER_MAX_DIGIT_SHARE = 0.3
+# Share of right-hand lines starting within START_TOLERANCE of the leftmost start.
+# 0 cuts 12 more table rows, 0.7 fails 10 more olmOCR tests.
+GUTTER_MIN_ALIGNED = 0.5
+GUTTER_START_TOLERANCE = 0.1
+# A gap wider than this (em) ends the line segment beside a gutter. 1 and 2 score the same.
+GUTTER_SEGMENT_GAP = 1.0
+# Alternations between the two sides in drawing order, per line: columns are drawn one
+# after the other, table rows across. 98% of true gutters are under 0.3.
+GUTTER_MAX_SWITCHES = 0.3
+# Above that, only long blocks of long lines count: a few producers do draw real columns
+# line by line. Set on two text tables in the law and manual sets that 12 letters cut.
+GUTTER_MIN_LINES_DRAWN_ACROSS = 12
+GUTTER_MIN_LETTERS_DRAWN_ACROSS = 25
+# Text tables: both sides restart at the same height after a paragraph gap (em), at least
+# MIN_SHARED times and for at least SHARE of the gaps. Needs some alternation in drawing
+# order too. Without the test 2 of 20 FinTabNet pages have a table cut in two.
+GUTTER_PARAGRAPH_GAP = 0.5
+GUTTER_GRID_MIN_SHARED = 2
+GUTTER_GRID_SHARE = 0.6
+GUTTER_GRID_MIN_SWITCHES = 0.15
+# Cells per row before a detected table blocks gutters. Boxed two-column text is also
+# reported as a table; with no such block 5 more ICDAR pages have a table cut.
+GUTTER_TABLE_MIN_COLUMNS = 3
+# Horizontal strokes this long (em) and this thin (points) end a gutter they cross.
+# Ignoring them drops intact to 0.976.
+GUTTER_MIN_RULE = 10.0
+GUTTER_MAX_RULE_HEIGHT = 3.0
+# A first or last row set off by this much blank space (em) is a running header or footer,
+# not part of a column: 22 -> 3 of 281 end up inside the text flow. 0.6 to 1.5 are equal.
+GUTTER_EDGE_GAP = 1.0
+
 # --- Geometry detector ---
 LINE_Y_TOLERANCE = 3.0          # words within this vertical gap share a line
 PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block

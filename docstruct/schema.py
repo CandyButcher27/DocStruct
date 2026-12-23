@@ -47,6 +47,7 @@ class Proposal:
     bbox: BoundingBox
     page_num: int
     proposal_id: str
+    reading_order: int = -1  # position in the page's text flow; -1 for tables and figures
 
 
 @dataclass
