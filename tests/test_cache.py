@@ -5,7 +5,13 @@ import pytest
 
 from docstruct.cache.block_cache import BlockCache, blocks_from_json, blocks_to_json
 from docstruct.schema import Block, ConfidenceBreakdown, Proposal
-from docstruct.cache.pdf_cache import ProposalCache, file_hash, proposals_from_json, proposals_to_json
+from docstruct.cache.pdf_cache import (
+    ProposalCache,
+    file_hash,
+    layout_config_fingerprint,
+    proposals_from_json,
+    proposals_to_json,
+)
 from tests.conftest import make_bbox
 
 
@@ -93,3 +99,10 @@ def test_block_json_roundtrip_keeps_every_field():
     blocks = [_block(reading_order=3, caption_target_id="block_0001", table_data=[["a"]],
                      font_size=12.5, is_bold=True)]
     assert blocks_from_json(blocks_to_json(blocks)) == blocks
+
+
+@pytest.mark.parametrize("module", ["docstruct", "pdfplumber", "pdfminer"])
+def test_cache_key_changes_with_the_code_version(monkeypatch, module):
+    before = layout_config_fingerprint()
+    monkeypatch.setattr(f"{module}.__version__", "9.9.9")
+    assert layout_config_fingerprint() != before

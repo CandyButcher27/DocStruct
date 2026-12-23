@@ -9,10 +9,15 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import uuid
 from dataclasses import asdict
 from typing import Callable, List, Optional
 
+import pdfminer
+import pdfplumber
+
+import docstruct
 from docstruct import config
 from docstruct.schema import BoundingBox, Proposal
 
@@ -66,9 +71,16 @@ _LAYOUT_CONFIG_KEYS = (
 
 
 def layout_config_fingerprint() -> str:
-    """Short hash of every config value that can change block output."""
+    """Short hash of everything besides the PDF that can change block output: the
+    config values and the versions docs/API.md lists as limits of determinism."""
+    versions = (
+        docstruct.__version__,
+        pdfplumber.__version__,
+        pdfminer.__version__,
+        sys.version_info[:2],
+    )
     payload = json.dumps(
-        {k: getattr(config, k, None) for k in _LAYOUT_CONFIG_KEYS},
+        {"versions": versions, **{k: getattr(config, k) for k in _LAYOUT_CONFIG_KEYS}},
         sort_keys=True,
         default=str,
     )

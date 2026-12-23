@@ -5,8 +5,9 @@ and table extraction — is deterministic in the PDF plus the detector/layout co
 and is by far the slowest part of the pipeline. Caching at the block boundary lets a
 chunking change be re-benchmarked without redoing any of it.
 
-The key covers the PDF bytes and every config value that can change the blocks, so a layout-config change invalidates the entry instead of
-silently serving stale blocks.
+The key covers the PDF bytes, every config value that can change the blocks and the
+versions of the code that built them, so a layout-config change or an upgrade
+invalidates the entry instead of silently serving stale blocks.
 """
 
 from __future__ import annotations
