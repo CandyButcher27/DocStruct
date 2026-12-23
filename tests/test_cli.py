@@ -82,3 +82,21 @@ def test_index_folder_then_query_with_the_default_db(tmp_path, monkeypatch, caps
     assert main(["query", "zebras"]) == 0
     out = capsys.readouterr().out
     assert "red apples" in out and "striped zebras" in out
+
+
+def test_benchmark_does_not_replace_an_earlier_report(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("docstruct.eval.benchmark.run_benchmark", lambda *a, **k: [])
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    for name in ("baseline_report.md", "baseline_results.json"):
+        (reports / name).write_text("keep", encoding="utf-8")
+    (tmp_path / "qa.json").write_text("[]", encoding="utf-8")
+    argv = ["benchmark", "--pdfs-dir", ".", "--qa", "qa.json", "--tools", "langchain"]
+    assert main(argv) == 0
+    assert main(argv) == 0
+    assert (reports / "baseline_report.md").read_text(encoding="utf-8") == "keep"
+    assert (reports / "baseline_results.json").read_text(encoding="utf-8") == "keep"
+    assert len(list(reports.glob("benchmark_*.md"))) == 2
+    assert main([*argv, "--report-md", "out/x.md"]) == 0
+    assert (tmp_path / "out" / "x.md").exists()

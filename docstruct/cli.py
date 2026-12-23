@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import List, Optional, Sequence
 
@@ -209,8 +210,13 @@ def _cmd_benchmark(args) -> int:
         "dump_scores": args.dump_scores,
         "config": config_snapshot(),
     }
-    write_report(results, meta, args.report_md, args.report_json)
-    print(f"\nwrote report -> {args.report_md}")
+    # A new name by default, so a run never replaces an earlier report unasked.
+    stem = os.path.join("reports", f"benchmark_{datetime.now():%Y%m%d_%H%M%S_%f}")
+    report_md = args.report_md or stem + ".md"
+    report_json = args.report_json or stem + ".json"
+    os.makedirs(os.path.dirname(os.path.abspath(report_json)), exist_ok=True)
+    write_report(results, meta, report_md, report_json)
+    print(f"\nwrote report -> {report_md} and {report_json}")
     for i, r in enumerate(results, 1):
         print(f"  {i}. {r.name:14} MRR={r.mrr}  NDCG={r.ndcg}  Recall={r.recall}  Hit@1={r.hit1}")
     return 0
@@ -284,8 +290,10 @@ def build_parser() -> argparse.ArgumentParser:
     b_p = sub.add_parser("benchmark", help="Run the cross-tool retrieval benchmark")
     b_p.add_argument("--pdfs-dir", required=True, help="directory of PDFs")
     b_p.add_argument("--qa", required=True, help="Q&A JSON from gen-qa")
-    b_p.add_argument("--report-md", default="reports/baseline_report.md")
-    b_p.add_argument("--report-json", default="reports/baseline_results.json")
+    b_p.add_argument("--report-md", default=None,
+                     help="default: a new reports/benchmark_<time>.md")
+    b_p.add_argument("--report-json", default=None,
+                     help="default: a new reports/benchmark_<time>.json")
     b_p.add_argument("--tools", default=None, help="comma list (default: all available)")
     b_p.add_argument("--top-k", type=int, default=5)
     b_p.add_argument("--model", default=None, help="LLM model id used (recorded in report)")

@@ -195,6 +195,8 @@ docstruct benchmark --pdfs-dir data/ --qa gold.json   # leaderboard
   be read is reported and skipped, and the exit code is then 1.
 - `--db` defaults to `./chroma` for both `index` and `query`.
 - A bad PDF or path prints one `error: ...` line on stderr and exits with code 1.
+- `benchmark` writes a new `reports/benchmark_<time>.md` and `.json` unless `--report-md` and
+  `--report-json` name other files.
 - No command writes over its input PDF.
 
 `python -m docstruct.cli` always works; the `docstruct` shim can go stale if the
