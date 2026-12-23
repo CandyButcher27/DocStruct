@@ -19,6 +19,7 @@ import pdfplumber
 
 import docstruct
 from docstruct import config
+from docstruct.errors import open_file
 from docstruct.schema import BoundingBox, Proposal
 
 # Every config value that can change block output (detection, deduplication, reading order,
@@ -90,7 +91,7 @@ def layout_config_fingerprint() -> str:
 def file_hash(path: str) -> str:
     """SHA-256 of a file's bytes."""
     digest = hashlib.sha256()
-    with open(path, "rb") as fh:
+    with open_file(path) as fh:
         for block in iter(lambda: fh.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()

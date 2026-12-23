@@ -194,7 +194,7 @@ All inherit `DocStructError`, so one `except` catches everything:
 
 | Exception | Raised when |
 |---|---|
-| `InvalidPDFError` | Not a PDF, or structurally corrupt |
+| `InvalidPDFError` | Not a PDF, structurally corrupt, or the path is missing, unreadable or a directory |
 | `EncryptedPDFError` | Password-protected and no/wrong password |
 | `EmptyDocumentError` | Parsed fine, no extractable text — usually a scan |
 

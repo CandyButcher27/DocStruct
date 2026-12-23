@@ -74,3 +74,13 @@ def test_cache_never_bypasses_the_password(tmp_path):
         with pytest.raises(EncryptedPDFError):
             docstruct.parse(enc, password=password, cache_dir=str(cache))
     assert not cache.exists() or not any(cache.iterdir())
+
+
+@pytest.mark.parametrize("name", ["missing.pdf", "my_password_list.pdf", "a_directory"])
+@pytest.mark.parametrize("cached", [False, True])
+def test_unreadable_path_is_invalid_with_and_without_cache(tmp_path, name, cached):
+    (tmp_path / "a_directory").mkdir()
+    cache_dir = str(tmp_path / "cache") if cached else None
+    with pytest.raises(InvalidPDFError) as err:
+        docstruct.parse(tmp_path / name, cache_dir=cache_dir)
+    assert isinstance(err.value.__cause__, OSError)

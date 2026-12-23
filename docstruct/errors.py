@@ -4,15 +4,16 @@ importing pdfminer/pdfplumber internals.
 Every entry point that opens a PDF routes through :func:`open_pdf`, which
 translates the ragged pdfminer exception surface (``PDFSyntaxError``,
 ``PDFPasswordIncorrect``, bare ``Exception`` from corrupt xref tables) into
-these three classes.
+these classes.
 """
 
 from __future__ import annotations
 
 import contextlib
-from typing import Iterator, Optional
+from typing import BinaryIO, Iterator, Optional
 
 import pdfplumber
+from pdfminer.pdfdocument import PDFEncryptionError
 
 
 class DocStructError(Exception):
@@ -20,7 +21,7 @@ class DocStructError(Exception):
 
 
 class InvalidPDFError(DocStructError):
-    """The file is not a readable PDF (corrupt, truncated, or not a PDF)."""
+    """The file is missing, unreadable, corrupt, or not a PDF."""
 
 
 class EncryptedPDFError(DocStructError):
@@ -31,25 +32,36 @@ class EmptyDocumentError(DocStructError):
     """The PDF parsed but yielded no extractable content (e.g. scanned/image-only)."""
 
 
+def open_file(path: str) -> BinaryIO:
+    """Open a file for reading; a missing file or a directory is an InvalidPDFError."""
+    try:
+        return open(path, "rb")
+    except OSError as exc:
+        raise InvalidPDFError(f"{path}: could not read file ({exc.strerror})") from exc
+
+
+def _is_encryption_error(exc: Optional[BaseException]) -> bool:
+    # pdfplumber wraps the real cause in a generic PdfminerException.
+    while exc is not None:
+        if isinstance(exc, PDFEncryptionError):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
 @contextlib.contextmanager
 def open_pdf(pdf_path: str, *, password: Optional[str] = None) -> Iterator["pdfplumber.PDF"]:
     """Open a PDF, translating pdfminer/pdfplumber failures into DocStruct errors."""
-    try:
-        pdf = pdfplumber.open(pdf_path, password=password or "")
-    except Exception as exc:  # pdfminer raises a wide, undocumented surface
-        # pdfplumber wraps the real cause (e.g. PDFPasswordIncorrect, often with an
-        # empty message) as a generic PdfminerException, so inspect the whole chain's
-        # types and messages, not just the outermost exception.
-        signal = ""
-        cur: Optional[BaseException] = exc
-        while cur is not None:
-            signal += f" {cur} {type(cur).__name__}"
-            cur = cur.__cause__ or cur.__context__
-        signal = signal.lower()
-        if "password" in signal or "encrypt" in signal:
-            raise EncryptedPDFError(f"{pdf_path}: PDF is encrypted or password is wrong") from exc
-        raise InvalidPDFError(f"{pdf_path}: could not open PDF ({exc})") from exc
-    try:
-        yield pdf
-    finally:
-        pdf.close()
+    with open_file(pdf_path) as stream:
+        try:
+            pdf = pdfplumber.open(stream, password=password or "")
+        except Exception as exc:  # pdfminer raises a wide, undocumented surface
+            if _is_encryption_error(exc):
+                raise EncryptedPDFError(
+                    f"{pdf_path}: PDF is encrypted or password is wrong"
+                ) from exc
+            raise InvalidPDFError(f"{pdf_path}: could not open PDF ({exc})") from exc
+        try:
+            yield pdf
+        finally:
+            pdf.close()
