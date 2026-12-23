@@ -15,6 +15,8 @@ import statistics
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
+import numpy as np
+
 from docstruct import config
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
@@ -154,31 +156,28 @@ def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:
     after both have absorbed other primitives never merge, so figure fragmentation
     would depend on primitive order in the PDF stream. The fixed point removes that.
     """
-    clusters: List[List[float]] = [[x0, top, x1, bottom] for x0, top, x1, bottom in boxes]
-
-    def _near(a: List[float], b: List[float]) -> bool:
-        return not (
-            a[2] < b[0] - gap or a[0] > b[2] + gap
-            or a[3] < b[1] - gap or a[1] > b[3] + gap
-        )
+    if not boxes:
+        return []
+    x0, top, x1, bottom = np.array(boxes, dtype=float).T
+    alive = np.ones(len(boxes), dtype=bool)
 
     merged = True
     while merged:
         merged = False
-        i = 0
-        while i < len(clusters):
-            j = i + 1
-            while j < len(clusters):
-                if _near(clusters[i], clusters[j]):
-                    a, b = clusters[i], clusters[j]
-                    a[0], a[1] = min(a[0], b[0]), min(a[1], b[1])
-                    a[2], a[3] = max(a[2], b[2]), max(a[3], b[3])
-                    clusters.pop(j)
-                    merged = True
-                else:
-                    j += 1
-            i += 1
-    return [tuple(c) for c in clusters]
+        for i in range(len(boxes)):
+            while alive[i]:
+                near = alive & ~(
+                    (x1[i] < x0 - gap) | (x0[i] > x1 + gap)
+                    | (bottom[i] < top - gap) | (top[i] > bottom + gap)
+                )
+                near[: i + 1] = False
+                if not near.any():
+                    break
+                x0[i], top[i] = min(x0[i], x0[near].min()), min(top[i], top[near].min())
+                x1[i], bottom[i] = max(x1[i], x1[near].max()), max(bottom[i], bottom[near].max())
+                alive[near] = False
+                merged = True
+    return [tuple(c) for c in np.stack([x0, top, x1, bottom], axis=1)[alive].tolist()]
 
 
 def detect_page(page, page_num: int) -> List[Proposal]:
