@@ -1,4 +1,5 @@
 import io
+import os
 import threading
 import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -6,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from docstruct.llm.client import _PROVIDERS, LLMClient, _adapt_payload
+from docstruct.utils import env
 
 
 def _http_error(code, body):
@@ -93,3 +95,18 @@ def test_api_key_does_not_follow_a_redirect():
         server.shutdown()
         server.server_close()
     assert seen == ["Bearer k", None]
+
+
+@pytest.fixture
+def dotenv(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(os, "environ", {})
+    monkeypatch.setattr(env, "from_file", {}, raising=False)
+    monkeypatch.setattr("docstruct.llm.client.from_file", env.from_file, raising=False)
+    return tmp_path / ".env"
+
+
+def test_dotenv_with_a_bom_keeps_its_first_key(dotenv):
+    dotenv.write_text("FIRST=1\nSECOND=2\n", encoding="utf-8-sig")
+    env.load_dotenv()
+    assert (os.environ["FIRST"], os.environ["SECOND"]) == ("1", "2")

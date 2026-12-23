@@ -17,7 +17,7 @@ def load_dotenv(path: Optional[str] = None) -> None:
     for candidate in candidates:
         if not candidate or not os.path.exists(candidate):
             continue
-        with open(candidate, "r", encoding="utf-8") as fh:
+        with open(candidate, "r", encoding="utf-8-sig") as fh:
             for raw in fh:
                 line = raw.strip()
                 if not line or line.startswith("#") or "=" not in line:
