@@ -138,6 +138,13 @@ TABLE_TEXT_STRATEGY_FALLBACK = False
 # Extra settings forwarded to pdfplumber find_tables()/extract_tables() (snap/join
 # tolerance, etc.). Empty = pdfplumber defaults. A home for tuning the corpus reaches.
 TABLE_SETTINGS: dict = {}
+# Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
+# 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
+# gets no table detection: its text is kept as text blocks and a warning is logged.
+# The most measured on the 152 densest and random pages of OHR-Bench + FinanceBench
+# (ranked over all 14,067 pages) is 1,817 intersections and 451 merged lines, both on
+# 10-K tables, so 5,000 loses no table there.
+TABLE_MAX_INTERSECTIONS = 5000
 # Table chunk serialization: "plaintext" (space-joined rows, verbatim-substring
 # friendly, benchmark default) or "keyvalue" (header: cell pairs per row, answerable
 # for "what was X in Q3" lookups). [MEASURE — keyvalue likely needs table-targeted

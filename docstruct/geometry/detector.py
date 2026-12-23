@@ -17,6 +17,7 @@ from typing import Any, Dict, List
 
 from docstruct import config
 from docstruct.errors import load_page, open_pdf
+from docstruct.extraction.table_extractor import find_tables
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -207,7 +208,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
 
     # Tables first; their region masks out text and graphics.
     table_boxes: List[BoundingBox] = []
-    for table in page.find_tables(config.TABLE_SETTINGS or None):
+    for table in find_tables(page, config.TABLE_SETTINGS or None):
         if len(table.rows) < config.TABLE_MIN_ROWS:
             continue
         x0, top, x1, bottom = table.bbox

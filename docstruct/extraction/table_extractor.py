@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections import defaultdict
 from typing import Dict, List
+
+from pdfplumber.table import (
+    Table,
+    TableFinder,
+    TableSettings,
+    cells_to_tables,
+    edges_to_intersections,
+    intersections_to_cells,
+)
 
 from docstruct import config
 from docstruct.extraction.text_extractor import _pdf_context, _text_kwargs
@@ -21,6 +31,49 @@ def _crop(page, bbox: BoundingBox):
     return page.crop((x0, top, x1, bottom))
 
 
+_log = logging.getLogger(__name__)
+
+
+class _BoundedTableFinder(TableFinder):
+    """pdfplumber's finder, stopping before the quadratic steps on a pathological page."""
+
+    def __init__(self, page, settings: dict | None) -> None:
+        self.page = page
+        self.settings = TableSettings.resolve(settings)
+        self.intersections, self.cells, self.tables = {}, [], []
+        self.edges = self.get_edges()
+        if self._too_many(self.edges, "ruled lines"):
+            return
+        self.intersections = edges_to_intersections(
+            self.edges,
+            self.settings.intersection_x_tolerance,
+            self.settings.intersection_y_tolerance,
+        )
+        if self._too_many(self.intersections, "ruled-line intersections"):
+            return
+        self.cells = intersections_to_cells(self.intersections)
+        self.tables = [Table(page, group) for group in cells_to_tables(self.cells)]
+
+    def _too_many(self, items, what: str) -> bool:
+        if len(items) <= config.TABLE_MAX_INTERSECTIONS:
+            return False
+        _log.warning(
+            "page %d: %d %s exceeds cap %d; skipping table detection",
+            self.page.page_number - 1, len(items), what, config.TABLE_MAX_INTERSECTIONS,
+        )
+        return True
+
+
+def find_tables(page, settings: dict | None = None) -> List[Table]:
+    """``page.find_tables()``, bounded by ``TABLE_MAX_INTERSECTIONS``."""
+    return _BoundedTableFinder(page, settings).tables
+
+
+def _extract_tables(page, settings: dict | None) -> List[List[List[str | None]]]:
+    text_settings = TableSettings.resolve(settings).text_settings or {}
+    return [table.extract(**text_settings) for table in find_tables(page, settings)]
+
+
 _TEXT_STRATEGY = {"vertical_strategy": "text", "horizontal_strategy": "text"}
 
 
@@ -29,10 +82,10 @@ def extract_table(page, bbox: BoundingBox) -> List[List[str]] | None:
     region = _crop(page, bbox)
     if region is None:
         return None
-    tables = region.extract_tables(config.TABLE_SETTINGS or None)
+    tables = _extract_tables(region, config.TABLE_SETTINGS or None)
     if not tables and config.TABLE_TEXT_STRATEGY_FALLBACK:
         # Borderless table: no ruled grid. Retry with the text-alignment strategy.
-        tables = region.extract_tables({**config.TABLE_SETTINGS, **_TEXT_STRATEGY})
+        tables = _extract_tables(region, {**config.TABLE_SETTINGS, **_TEXT_STRATEGY})
     if not tables:
         return None
     best = max(tables, key=lambda t: len(t) * (len(t[0]) if t else 0))
