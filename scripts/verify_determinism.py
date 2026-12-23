@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as cf
 import glob
-import hashlib
 import json
 import os
 import subprocess
