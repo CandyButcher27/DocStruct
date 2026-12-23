@@ -243,7 +243,7 @@ def evaluate(docs, rows, gold):
                 "mrr": mean(x["hyb_rr"] for x in r), "recall": mean(x["hyb_recall"] for x in r),
                 "all_evidence": mean(x["all_evidence"] for x in q),
                 "all_evidence_multipage": mean(x["all_evidence"] for x in q if x["n_pages"] > 1),
-                "context_words": mean(x["context_words"] for x in r if "context_words" in x),
+                "context_words": round(mean(x["context_words"] for x in r if "context_words" in x) or 0, 1),
                 "coverage": mean(d["coverage"] for d in info if "coverage" in d),
                 "duplication": mean(d["duplication"] for d in info if "duplication" in d),
                 "n_chunks": sum(d.get("n_chunks", 0) for d in info),
