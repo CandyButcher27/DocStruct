@@ -2698,3 +2698,17 @@ all answers to a question together, without names and in random order, twice.
 Without the document the model answered 0 of 40. **Reading:** no measured difference in answers
 on these corpora, so none is claimed. On OHR-Bench both are near 87%. DocStruct prompts are
 about 5% longer, because more passages carry a citation line.
+
+## Stage 47 -- Every tool against 0.7.0 (2026-12-24)
+
+**OHR-Bench.** Six tools and `parse()` chunks, 95 documents, 3,558 questions, no failures, run
+51576511747 (`reports/leaderboard/0.7.0.json`). The other tools reproduce their earlier scores
+within 0.003. DocStruct goes from 0.705 to 0.715 (span), 0.657 to 0.664 (region) and 0.724 to
+0.747 (page) MRR, and now leads pymupdf4llm under span too (+0.016 [+0.003, +0.030]). At 2,000
+retrieved words it ties unstructured under span and region, and docling, unstructured, langchain
+and llamaindex are ahead under page.
+
+**Order tests.** 747 olmOCR-bench tests on the merged code, run 51585230452: 0.872 on tuning pages
+and 0.892 on unseen ones. On unseen pages the lead is clear over unstructured (+0.078) and
+docling (+0.089), not over pymupdf4llm (+0.032 [-0.007, +0.069]) or the PDF's own order (+0.043
+[-0.006, +0.095]).

@@ -56,7 +56,7 @@ boundaries instead.
 |---|---|
 | LangChain recursive splitter | respects structure; carries section-path metadata |
 | Unstructured.io (hosted) / LlamaParse | fully local, free, deterministic, section-filtered retrieval |
-| pymupdf4llm | ahead under span and region relevance; fewer paragraphs read in the wrong order (below) |
+| pymupdf4llm | ahead under span and region relevance; fewer sentences in the wrong order (below) |
 | LumberChunker (LLM-guided) | level under span, ahead of us under region and page, but needs ~9,500 model calls on OHR-Bench and its chunks change between runs |
 
 ## Install
@@ -171,18 +171,21 @@ were not used to tune DocStruct.
 
 | Tool | tuning pages (375 tests) | unseen pages (372 tests) |
 |---|---|---|
-| **docstruct 0.7.0** | **0.875** | **0.892** |
+| **docstruct 0.7.0** | **0.872** | **0.892** |
 | pymupdf4llm | 0.832 | 0.860 |
-| the PDF's own text order | 0.856 | 0.850 |
+| the PDF's own text order | 0.856 | 0.849 |
 | unstructured | 0.763 | 0.815 |
 | docling | 0.731 | 0.804 |
 
-A test also fails when a tool changes or drops the sentence, so this is not order alone.
+On unseen pages the lead over unstructured and docling is clear; the lead over pymupdf4llm
+(+0.032) and the PDF's own order (+0.043) is within the margin of error (39 documents). A test
+also fails when a tool changes or drops the sentence: only 7 of our 747 failed on order itself,
+against 22 for pymupdf4llm.
 
 ### Older controls
 
-These were run on 0.5.0. The `page` rule ranks chunkers almost exactly by chunk size: Spearman ρ = −0.95
-(p<0.001, n=8) between mean chunk length and MRR, against +0.12 under `span` and
+These were run on 0.5.0. The `page` rule ranks chunkers almost exactly by chunk size:
+Spearman ρ = −0.95 (p<0.001, n=8) between mean chunk length and MRR, against +0.12 under `span` and
 −0.24 under `region`. Larger chunks could still help under `span`, so we matched
 budgets two ways. Raising the baselines' top-k until their context matches ours
 (unstructured k=20, langchain k=17, llamaindex k=8) leaves us ahead by 0.043–0.060
