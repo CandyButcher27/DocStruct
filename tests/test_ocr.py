@@ -1,0 +1,86 @@
+import pytest
+
+pytest.importorskip("cv2")
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+
+import docstruct  # noqa: E402
+from docstruct.ocr import ExtractionBackendError, Word, find_skew  # noqa: E402
+from tests.raw_pdf import text, write_pdf  # noqa: E402
+
+SCALE = 200 / 72
+
+
+def _scan(tmp_path, lines, angle=0.0, rules=()):
+    """An image-only page and a backend that knows where its words are."""
+    image = Image.new("L", (int(612 * SCALE), int(792 * SCALE)), 255)
+    draw = ImageDraw.Draw(image)
+    words = []
+    for number, (x, y, size, line) in enumerate(lines):
+        font = ImageFont.load_default(size * SCALE)
+        x *= SCALE
+        for word in line.split():
+            x0, y0, x1, y1 = draw.textbbox((x, y * SCALE), word, font=font)
+            draw.text((x, y * SCALE), word, font=font, fill=0)
+            words.append(Word(word, x0 - 3, y0 - 3, x1 + 3, y1 + 3, 0.9, number))
+            x = x1 + size * SCALE * 0.3
+    for rule in rules:
+        draw.line([v * SCALE for v in rule], fill=0, width=3)
+    path = tmp_path / "scan.pdf"
+    image.rotate(angle, Image.BICUBIC, fillcolor=255).save(path, "PDF", resolution=200)
+    return str(path), lambda image, languages: words
+
+
+PROSE = [(72, 140 + 14 * i, 11, "the quick brown fox jumps over the lazy dog again") for i in range(12)]
+
+
+def test_scanned_page_gets_text_and_headings(tmp_path):
+    path, backend = _scan(tmp_path, [(72, 90, 20, "Annual summary"), *PROSE])
+    doc = docstruct.parse(path, extraction_backend=backend)
+    assert [b.text for b in doc.blocks if b.label == "header"] == ["Annual summary"]
+    assert doc.chunks[0].section_path.h1 == "Annual summary"
+    assert doc.text.count("quick brown fox") == 12
+    assert doc.diagnostics["ocr"]["0"]["reason"] == "scanned"
+    assert not doc.diagnostics["likely_scanned"]
+
+
+def test_without_a_backend_a_scan_stays_empty(tmp_path):
+    path, _ = _scan(tmp_path, PROSE)
+    doc = docstruct.parse(path)
+    assert doc.text == "" and doc.diagnostics["likely_scanned"]
+
+
+def test_skew_is_found(tmp_path):
+    import numpy as np
+
+    image = Image.new("L", (1700, 2200), 255)
+    draw = ImageDraw.Draw(image)
+    for i in range(30):
+        draw.text((200, 200 + 40 * i), "the quick brown fox jumps over the dog", font=ImageFont.load_default(30), fill=0)
+    for angle in (-3.0, 0.0, 1.5):
+        turned = np.asarray(image.rotate(angle, Image.BICUBIC, fillcolor=255))
+        assert find_skew(turned, SCALE) == pytest.approx(-angle, abs=0.2)
+
+
+def test_ruled_table_on_a_scan_becomes_a_grid(tmp_path):
+    xs, ys = (80, 230, 330, 430), (300, 330, 360, 390)
+    rows = [("Item", "Price", "Stock"), ("Bolt", "12", "340"), ("Nut", "7", "95")]
+    cells = [(xs[c] + 8, ys[r] + 8, 11, cell) for r, row in enumerate(rows) for c, cell in enumerate(row)]
+    rules = [(xs[0], y, xs[-1], y) for y in ys] + [(x, ys[0], x, ys[-1]) for x in xs]
+    path, backend = _scan(tmp_path, [*PROSE[:9], *cells], rules=rules)
+    doc = docstruct.parse(path, extraction_backend=backend)
+    assert [t.table_data for t in doc.blocks if t.label == "table"] == [[list(r) for r in rows]]
+
+
+def test_digital_pages_never_reach_the_backend(tmp_path):
+    def backend(image, languages):
+        raise AssertionError("called")
+
+    path = write_pdf(tmp_path / "a.pdf", [(b"/MediaBox[0 0 612 792]", text(72, 700, "Plain digital text on a page"))])
+    assert "digital" in docstruct.parse(path, extraction_backend=backend).text
+
+
+def test_unknown_backend_and_language():
+    with pytest.raises(ExtractionBackendError, match="paddleocr"):
+        docstruct.ocr.get_backend("nope")
+    with pytest.raises(ExtractionBackendError, match="'bn'"):
+        docstruct.ocr.paddleocr(None, ("bn",))

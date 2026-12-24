@@ -84,6 +84,22 @@ NORMALIZE_TEXT = False
 # same class of failure the x-tolerance fix addressed for spacing. [MEASURE]
 DEHYPHENATE = False
 
+# --- OCR (ocr.py) ---
+# Name of a backend in ocr.BACKENDS, or a function; None reads digital text only.
+EXTRACTION_BACKEND = None
+OCR_LANGUAGES = ("en",)
+OCR_DPI = 200  # unvalidated
+OCR_MAX_SIDE = 5000  # pixels; a larger page is drawn at a lower resolution
+OCR_MIN_CONFIDENCE = 0.5  # unvalidated
+OCR_MIN_CHARS = 20  # unvalidated; fewer native characters than this is a scanned page
+OCR_GARBLED_SHARE = 0.3  # unvalidated; unmapped glyphs above this share: read the page image
+OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
+OCR_MAX_SKEW = 7.0  # degrees; unvalidated
+OCR_MIN_RULE = 30.0  # points; unvalidated
+OCR_MAX_RULE_WIDTH = 4.0  # points; unvalidated
+OCR_MIN_PICTURE_INK = 0.03  # unvalidated
+OCR_BOLD_STROKE = 1.3  # unvalidated; stroke this much wider than the page's usual is bold
+
 # --- Column gutters (geometry/columns.py) ---
 # "em" is the page's median word height. Every value was picked on the tuning half of a
 # split by document (2026-12-24): 138 OmniDocBench and 92 olmOCR-bench pages for

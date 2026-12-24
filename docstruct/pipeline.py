@@ -6,6 +6,7 @@ into a single document-global sequence.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -15,6 +16,7 @@ from docstruct import config as _config
 from docstruct.errors import load_page, open_pdf
 from docstruct.schema import Block, Chunk, Proposal
 from docstruct.geometry import detector as geometry_detector
+from docstruct.ocr import read_page
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
 from docstruct.reading_order import assign_reading_order
 from docstruct.extraction.text_extractor import attach_scripts, is_mostly_rotated, populate_text
@@ -39,6 +41,21 @@ def _group_by_page(proposals) -> Dict[int, list]:
     for prop in proposals:
         grouped[prop.page_num].append(prop)
     return grouped
+
+
+@contextlib.contextmanager
+def _page_images(pdf_path: str, password: Optional[str]):
+    """The document opened for drawing its pages, or None when no backend will read them."""
+    if _config.EXTRACTION_BACKEND is None:
+        yield None
+        return
+    import pypdfium2
+
+    document = pypdfium2.PdfDocument(pdf_path, password=password)
+    try:
+        yield document
+    finally:
+        document.close()
 
 
 def run_pipeline(
@@ -89,10 +106,11 @@ def run_pipeline(
     proposals: List[Proposal] = []
     all_blocks: List[Block] = []
     rotated_pages: List[int] = []
+    read_pages: Dict[int, dict] = {}
 
     # One pass: pdfplumber parses a page lazily and then holds every object on it, so
     # detection and extraction share that parse and the page is released afterwards.
-    with open_pdf(pdf_path, password=password) as pdf:
+    with open_pdf(pdf_path, password=password) as pdf, _page_images(pdf_path, password) as images:
         n_pages = len(pdf.pages)
         for page_num, page in enumerate(pdf.pages):
             if on_page is not None:
@@ -100,6 +118,9 @@ def run_pipeline(
             use_slim_objects(page)
             load_page(page)
             attach_scripts(page.chars)
+            if images is not None:
+                if (done := read_page(page, page_num, images)) is not None:
+                    read_pages[page_num] = done
             if is_mostly_rotated(page):
                 rotated_pages.append(page_num)
             if cached is None:
@@ -136,7 +157,7 @@ def run_pipeline(
     if likely_scanned:
         logger.warning(
             "%s: %d/%d pages have no extractable text — likely scanned/image-only; "
-            "run a deterministic OCR pass (e.g. ocrmypdf) before DocStruct.",
+            "pass extraction_backend=\"paddleocr\" or \"tesseract\" to read them.",
             pdf_path, n_pages - len(pages_with_text), n_pages,
         )
 
@@ -146,6 +167,9 @@ def run_pipeline(
         "n_chunks": len(chunks),
         "likely_scanned": likely_scanned,
     }
+    if read_pages:
+        # JSON turns integer keys into strings, and a cached result must equal a fresh one.
+        diagnostics["ocr"] = {str(n): done for n, done in read_pages.items()}
     if rotated_pages:
         diagnostics["rotated_pages"] = rotated_pages
         logger.warning(

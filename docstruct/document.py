@@ -25,7 +25,7 @@ import re
 import shutil
 from dataclasses import asdict
 from pathlib import Path
-from typing import Callable, Dict, Iterator, List, Optional, Tuple, Union
+from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.extraction.table_extractor import table_to_markdown
@@ -275,12 +275,19 @@ class Document:
 def parse(
     pdf_path: Union[str, Path],
     *,
+    extraction_backend: Union[str, Callable, None] = None,
+    languages: Optional[Sequence[str]] = None,
     cache_dir: Optional[str] = None,
     password: Optional[str] = None,
     config: Optional[Dict[str, object]] = None,
     on_page: Optional[Callable[[int, int], None]] = None,
 ) -> Document:
-    """Parse a born-digital PDF into a :class:`Document`.
+    """Parse a PDF into a :class:`Document`.
+
+    ``extraction_backend`` reads pages, and pictures in pages, that hold no digital text:
+    ``"paddleocr"``, ``"tesseract"`` or a function (see :mod:`docstruct.ocr`). Pages with
+    digital text never go through it. ``languages`` are the codes of the languages to
+    expect there, such as ``("hi", "en")``.
 
     ``cache_dir`` caches detector output and populated blocks by PDF content hash,
     so re-parsing an unchanged file is close to free. ``password`` unlocks an
@@ -290,6 +297,12 @@ def parse(
     ``parse("x.pdf", config={"MIN_CHUNK_TOKENS": 300})``.
     """
     from docstruct.pipeline import run_pipeline
+
+    config = dict(config or {})
+    if extraction_backend is not None:
+        config["EXTRACTION_BACKEND"] = extraction_backend
+    if languages is not None:
+        config["OCR_LANGUAGES"] = (languages,) if isinstance(languages, str) else tuple(languages)
 
     pdf_path = str(pdf_path)
     result = run_pipeline(
