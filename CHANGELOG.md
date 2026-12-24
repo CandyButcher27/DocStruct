@@ -3,7 +3,7 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.1] - 2026-12-25
 
 ### Added
 - Benchmark adapter `pymupdf4llm_chunks` for pymupdf4llm's section-aware `to_chunks()`.
