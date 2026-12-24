@@ -48,7 +48,7 @@ def _cmd_run(args) -> int:
         if len(preview) > 90:
             preview = preview[:90] + "..."
         print(f"  [{chunk.chunk_type}] {_section_label(chunk.section_path)} "
-              f"(p{chunk.page_num}): {preview}")
+              f"(p{chunk.page_num + 1}): {preview}")
 
     if out:
         if fmt == "md":

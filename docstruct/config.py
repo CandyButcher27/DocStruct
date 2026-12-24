@@ -275,6 +275,11 @@ EMBEDDING_PREFIXES = {
 COLLECTION_NAME = "docstruct"
 RETRIEVAL_TOP_K = 5
 
+# docstruct.rag(): BM25 with the usual constants, the ones the benchmark ran with.
+BM25_K1 = 1.5
+BM25_B = 0.75
+RAG_MAX_WORDS = 2000  # the larger of the two budgets the benchmark reports
+
 # --- LLM (eval-only: Q&A generation + optional judge; never in the pipeline) ---
 LLM_MODEL = "gpt-oss:120b"      # Ollama cloud, open-weights; override via DOCSTRUCT_LLM_MODEL
 LLM_TIMEOUT = 120.0

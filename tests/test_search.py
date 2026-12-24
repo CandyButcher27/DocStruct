@@ -1,0 +1,63 @@
+import subprocess
+import sys
+
+import pytest
+
+import docstruct
+from docstruct.document import Document
+from docstruct.errors import EmptyDocumentError
+from docstruct.schema import Chunk, SectionPath
+from tests.raw_pdf import text, write_pdf
+
+
+def _doc(*contents, path="a.pdf"):
+    return Document(path, [], [
+        Chunk(f"c{i}", "text", c, SectionPath("Results"), i, i, [], {}, i) for i, c in enumerate(contents)
+    ], {})
+
+
+FILLER = "alpha beta gamma delta " * 30
+
+
+def test_best_passage_comes_first_and_the_budget_holds():
+    r = docstruct.Rag([_doc(FILLER, "Revenue was 4,200 dollars. " + FILLER, FILLER, FILLER)])
+    found = r.search("What were the revenues?", max_words=60)
+    assert found[0].text.startswith("Revenue was 4,200")
+    assert sum(len(p.text.split()) for p in found) == 60
+    assert found[0].citation == "a.pdf, page 2, Results"
+
+
+def test_a_cut_passage_keeps_its_line_breaks():
+    r = docstruct.Rag([_doc("year | sales\n2023 | 10\n2024 | 20\n" + FILLER, FILLER)])
+    assert r.search("sales", max_words=6)[0].text == "year | sales\n2023 | 10"
+
+
+def test_short_text_is_returned_whole_in_reading_order():
+    r = docstruct.Rag([_doc("one", "two apples", "three")])
+    assert [p.text for p in r.search("apples")] == ["one", "two apples", "three"]
+
+
+def test_a_question_with_no_matching_word_gets_the_start():
+    r = docstruct.Rag([_doc("Opening. " + FILLER, FILLER)])
+    assert r.search("Summarise!", max_words=5)[0].text.startswith("Opening.")
+
+
+def test_from_file_to_answer(tmp_path):
+    path = write_pdf(tmp_path / "a.pdf", [(b"/MediaBox[0 0 612 792]", text(72, 700, "The sky is green {today}."))])
+    seen = []
+    answer = docstruct.rag(path).ask("Which colour is the {sky}?", llm=lambda p: seen.append(p) or "green")
+    assert answer == "green"
+    assert "[1] (a.pdf, page 1)" in seen[0] and "{today}" in seen[0] and "the {sky}?" in seen[0]
+    assert len(docstruct.rag([path, path]).documents) == 2
+
+
+def test_no_text_is_an_error_that_names_ocr(tmp_path):
+    path = write_pdf(tmp_path / "scan.pdf", [(b"/MediaBox[0 0 612 792]", b"")])
+    with pytest.raises(EmptyDocumentError, match="OCR"):
+        docstruct.rag(path)
+
+
+def test_rag_needs_no_optional_package():
+    code = ("import sys\nfor m in ('chromadb', 'sentence_transformers', 'rank_bm25'): sys.modules[m] = None\n"
+            "import docstruct.search, docstruct; assert callable(docstruct.rag)")
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=60)

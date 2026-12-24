@@ -500,5 +500,5 @@ def test_chunk_over_a_page_break_names_both_pages():
     assert (chunk.page_num, chunk.page_end) == (3, 4)
     meta = Document("x.pdf", blocks, [chunk], {})._metadata(chunk)
     assert (meta["page"], meta["page_end"]) == (3, 4)
-    assert "pages 3-4" in RetrievalResult("c", "", "text", 3, "", 0.5, 4).citation()
-    assert "(page 3," in RetrievalResult("c", "", "text", 3, "", 0.5, 3).citation()
+    assert "pages 4-5" in RetrievalResult("c", "", "text", 3, "", 0.5, 4).citation()
+    assert "(page 4," in RetrievalResult("c", "", "text", 3, "", 0.5, 3).citation()
