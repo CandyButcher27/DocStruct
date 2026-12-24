@@ -71,7 +71,7 @@ import anthropic
 client = anthropic.Anthropic()
 
 def my_llm(prompt):
-    reply = client.messages.create(model="claude-opus-5-6", max_tokens=1000,
+    reply = client.messages.create(model="claude-opus-5-6", max_tokens=4000,
                                    messages=[{"role": "user", "content": prompt}])
     return "".join(b.text for b in reply.content if b.type == "text")
 ```

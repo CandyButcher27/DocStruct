@@ -2470,6 +2470,6 @@ heading directly above in another size or weight stays a heading.
 **Measured** (Actions run 51555658785, against 0.6.0). Recall in 2,000 words has no clear change
 on any corpus. Clear losses: OHR-Bench finance, page, 1,000 words 0.7306 to 0.7115; OHR-Bench
 all, page, 0.7952 to 0.7893; UDA-QA, page, 0.6101 to 0.6036. Gains: MRR on UDA-QA span +0.0044
-and OHR-Bench manuals region +0.0064. On seven papers, 18 false headings are gone from three of
-them and four papers do not change. **Kept** because a wrong section name is wrong in every
+and OHR-Bench manuals region +0.0064. On seven papers, 19 false headings are gone from three of
+them (two real ones come back clean) and four papers do not change. **Kept** because a wrong section name is wrong in every
 citation after it, not for retrieval.
