@@ -1,0 +1,100 @@
+name: to-chunks
+
+# PyMuPDF4LLM's own section-aware chunker on OHR-Bench and the PMC section boundaries,
+# with DocStruct and PyMuPDF4LLM's page chunks rerun beside it as controls.
+
+on:
+  push:
+    branches: ["bench/to-chunks"]
+
+env:
+  NLTK_DATA: /home/runner/nltk_data
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install pyarrow pdfplumber
+          python scripts/fetch_ohrbench.py --limit 0
+          git checkout -- data/qa/ohrbench.json reports/ohrbench_manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ohrbench-pdfs
+          path: data/ohrbench/*.pdf
+          retention-days: 3
+
+  ohr:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [span, region, page]
+        run:
+          - {tool: docstruct, label: docstruct}
+          - {tool: pymupdf4llm, label: pymupdf4llm}
+          - {tool: pymupdf4llm_chunks, label: chunks21}
+          - {tool: pymupdf4llm_chunks, label: chunks23, upgrade: "pymupdf==2.3 pymupdf4llm==2.3 pymupdf_layout==2.3"}
+    name: ${{ matrix.run.label }} ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bench-setup
+      - if: matrix.run.upgrade
+        run: uv pip install --system ${{ matrix.run.upgrade }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ohrbench-pdfs
+          path: data/ohrbench
+      - run: |
+          uv pip list --system | grep -i pymupdf
+          python scripts/ablate.py --tool ${{ matrix.run.tool }} --name "tc_${{ matrix.run.label }}_${{ matrix.mode }}" \
+            --relevance ${{ matrix.mode }} --pdfs-dir data/ohrbench --qa data/qa/ohrbench.json \
+            --cache-dir "" --out-dir out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tc-${{ matrix.run.label }}-${{ matrix.mode }}
+          path: out/
+
+  pmc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    name: pmc shard ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bench-setup
+      - name: Fetch and decrypt the PMC data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PMC_PASSPHRASE: ${{ secrets.PMC_PASSPHRASE }}
+        run: |
+          gh release download pmc-data-v1 -p pmc.tar.gpg -D /tmp
+          printf '%s' "$PMC_PASSPHRASE" > /tmp/pass
+          gpg --batch --pinentry-mode loopback --passphrase-file /tmp/pass -d /tmp/pmc.tar.gpg | tar -x
+          rm /tmp/pass /tmp/pmc.tar.gpg
+      - run: |
+          python - <<'PY'
+          import json
+          g = json.load(open("data/qa/pmc_sections.json", encoding="utf-8"))
+          json.dump({k: v for i, (k, v) in enumerate(sorted(g.items())) if i % 4 == ${{ matrix.shard }}},
+                    open("shard_gold.json", "w", encoding="utf-8"))
+          PY
+          mkdir -p out
+          python scripts/score_sections.py --tools docstruct,pymupdf4llm,pymupdf4llm_chunks \
+            --gold shard_gold.json --pdfs-dir data/pmc --ckpt-dir ckpt \
+            --out out/pmc_s${{ matrix.shard }}.json --report-md out/pmc_s${{ matrix.shard }}.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tc-pmc-s${{ matrix.shard }}
+          path: out/
