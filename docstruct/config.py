@@ -9,7 +9,7 @@ live in a context variable, not in the module globals: an overridden parse in on
 or asyncio task is invisible to every other one, and overrides nest, inner values
 winning. Pipeline code still just reads ``config.NAME``; the class swap at the bottom
 of this file makes that lookup check the context first. Assigning ``config.NAME = x``
-changes the process-wide default.
+changes the process-wide default, which ``parse_many`` workers do not see.
 """
 
 from __future__ import annotations
