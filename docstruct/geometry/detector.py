@@ -226,14 +226,13 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         if not _has_filled_rows(table, page.chars):
             continue
         x0, top, x1, bottom = table.bbox
-        bbox = _to_bbox(x0, top, x1, bottom, page)
-        table_boxes.append(bbox)
-        # Boxed columns and page decoration also come back as "tables", but with few
-        # cells per row or running off the page.
-        columns = max(sum(cell is not None for cell in row.cells) for row in table.rows)
         px0, ptop, px1, pbottom = page.bbox
-        on_page = x0 >= px0 and top >= ptop and x1 <= px1 and bottom <= pbottom
-        if columns >= config.GUTTER_TABLE_MIN_COLUMNS and on_page:
+        if x0 < px0 or top < ptop or x1 > px1 or bottom > pbottom:
+            continue  # page decoration
+        table_boxes.append(_to_bbox(x0, top, x1, bottom, page))
+        # Boxed columns also come back as "tables", but with few cells per row.
+        columns = max(sum(cell is not None for cell in row.cells) for row in table.rows)
+        if columns >= config.GUTTER_TABLE_MIN_COLUMNS:
             grids.append(table.bbox)
 
     # Drop rotated/vertical text (e.g. arXiv sidebars); it is not reading flow.

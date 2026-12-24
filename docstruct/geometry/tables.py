@@ -114,7 +114,7 @@ def _is_data(cells: List[_Cell]) -> bool:
 
 def _is_counter(column: List[_Cell]) -> bool:
     """Rising plain integers (page or equation numbers), or evenly spaced axis ticks."""
-    if any(not re.fullmatch(r"\(?-?[\d.]+\)?", c.text) for c in column):
+    if any(not re.fullmatch(r"\(?-?\d*\.?\d+\.?\)?", c.text) for c in column):
         return False
     values = [float(re.sub(r"[()]", "", c.text).strip(".") or 0) for c in column]
     steps = [b - a for a, b in zip(values, values[1:])]
@@ -187,6 +187,17 @@ def _is_table(rows: List[List[_Cell]], em: float) -> bool:
     )
 
 
+def _is_section(cells: List[_Cell], data: List[_Cell]) -> bool:
+    """A heading set in the middle of the table, unlike a line of prose or a new header."""
+    width = data[-1].x1 - data[0].x0
+    return (
+        len(cells) == 1
+        and cells[0].x1 - cells[0].x0 < width / 2
+        and data[0].x0 < cells[0].x0
+        and cells[0].x1 < data[-1].x1
+    )
+
+
 def _runs(rows: List[Row], cells: List[List[_Cell]], em: float) -> List[List[int]]:
     """Groups of data rows with nothing between them that would end a table."""
     runs: List[List[int]] = []
@@ -202,7 +213,11 @@ def _runs(rows: List[Row], cells: List[List[_Cell]], em: float) -> List[List[int
             if (
                 len(between) <= config.TABLE_MAX_LABEL_ROWS
                 and max(b - a for a, b in zip(tops, tops[1:])) <= config.TABLE_ROW_GAP * em
-                and all(c.x1 <= left or _is_value(c) for j in between for c in cells[j])
+                and all(
+                    c.x1 <= left or _is_value(c) or _is_section(cells[j], row)
+                    for j in between
+                    for c in cells[j]
+                )
                 and any(_is_value(c) and c.x1 > left for c in row[1:])
             ):
                 runs[-1].append(i)

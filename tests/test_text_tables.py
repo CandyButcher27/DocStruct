@@ -83,6 +83,22 @@ def test_spanning_header_keeps_its_own_row():
     assert grid[1:3] == [["", "2018", "2017", "2016"], ["Alpha", "10", "25", "31"]]
 
 
+def test_centred_section_heading_does_not_cut_the_table():
+    rows = [("Alpha", "10.5", "25.1", "31.0"), ("Beta", "12.1", "21.4", "36.9"), ("Gamma", "9.9", "7.0", "3.2")]
+    words = _page([*rows, ("",), *rows]) + _write(250, 3 * 13.0, "Open models")
+    assert _tables(words) == [(0, 6)]
+
+
+def test_any_token_soup_is_read_without_error():
+    rng = random.Random(0)
+    tokens = ["1.2.3", "0.0010.5", ".", "-", "(", ")", "$", "%", "(1)", "2018", "7", "...", "a", "\u2014", "1,2,3", "-.5."]
+    for _ in range(300):
+        lines = [("x", *(rng.choice(tokens) for _ in range(3))) for _ in range(rng.randint(2, 6))]
+        words = _page(lines)
+        _tables(words)
+        text_grid(words)
+
+
 def test_two_row_table_needs_two_number_columns():
     assert _tables(_page([("High", "10.5", "11.5"), ("Low", "9.5", "8.5")])) == [(0, 1)]
     assert _tables(_page([("High", "10.5"), ("Low", "9.5")])) == []
