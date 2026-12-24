@@ -18,11 +18,11 @@ from docstruct.schema import Block, Chunk, Proposal
 from docstruct.geometry import detector as geometry_detector
 from docstruct.ocr import read_page
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
-from docstruct.reading_order import assign_reading_order
+from docstruct.reading_order import assign_reading_order, attach_captions
 from docstruct.extraction.text_extractor import attach_scripts, is_mostly_rotated, populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
 from docstruct.utils.page_objects import use_slim_objects
-from docstruct.extraction.furniture import strip_page_furniture
+from docstruct.extraction.furniture import mark_page_furniture
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
 
@@ -131,7 +131,6 @@ def run_pipeline(
 
             blocks = blocks_from_proposals(page_props)
             offset = len(all_blocks)
-            # Ids first: assign_reading_order links captions to their target's id.
             for i, block in enumerate(blocks):
                 block.block_id = f"block_{offset + i:04d}"
             assign_reading_order(blocks, page.width)
@@ -139,13 +138,14 @@ def run_pipeline(
                 block.reading_order += offset
             populate_text(page, blocks)
             populate_tables(page, blocks)
+            attach_captions(blocks)
             all_blocks.extend(blocks)
             page.close()
 
     if geo_cache is not None and cached is None:
         geo_cache.set(pdf_path, proposals)
+    all_blocks = mark_page_furniture(all_blocks)
     all_blocks = merge_multipage_tables(all_blocks)
-    all_blocks = strip_page_furniture(all_blocks)
     all_blocks = suppress_text_in_tables(all_blocks)
 
     levels = assign_header_levels(all_blocks)

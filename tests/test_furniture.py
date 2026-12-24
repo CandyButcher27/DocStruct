@@ -1,7 +1,7 @@
 import pytest
 
 from docstruct import config
-from docstruct.extraction.furniture import _normalize, strip_page_furniture
+from docstruct.extraction.furniture import _normalize, mark_page_furniture
 from docstruct.schema import Block, ConfidenceBreakdown
 from tests.conftest import make_bbox
 
@@ -32,7 +32,7 @@ def test_repeated_footer_across_pages_is_dropped(strip_on):
     for page in range(3):
         blocks.append(_blk(f"body{page}", f"real content about topic {chr(88 + page)}", 100, page))
         blocks.append(_blk(f"foot{page}", f"J. Smith et al.  {page + 1}", 780, page))
-    kept = {b.block_id for b in strip_page_furniture(blocks)}
+    kept = {b.block_id for b in mark_page_furniture(blocks) if b.label != "furniture"}
     assert all(f"body{p}" in kept for p in range(3))
     assert not any(f"foot{p}" in kept for p in range(3))
 
@@ -42,11 +42,20 @@ def test_content_appearing_on_few_pages_is_kept(strip_on):
         _blk("a", "unique footer", 780, 0),
         _blk("b", "another footer", 780, 1),
         _blk("body", "content", 100, 0),
+        _blk("c", "a third page", 100, 2),
     ]
-    kept = {b.block_id for b in strip_page_furniture(blocks)}
-    assert kept == {"a", "b", "body"}
+    kept = {b.block_id for b in mark_page_furniture(blocks) if b.label != "furniture"}
+    assert kept == {"a", "b", "body", "c"}
 
 
-def test_default_off_is_noop():
+def test_page_number_and_small_print_of_a_lone_page(strip_on):
+    blocks = [_blk("number", "Page 3 of 9", 20, 0), _blk("foot", "Confidential draft", 780, 0),
+              _blk("near", "last line of the text", 730, 0), _blk("body", "content", 715, 0)]
+    kept = {b.block_id for b in mark_page_furniture(blocks) if b.label != "furniture"}
+    assert kept == {"near", "body"}
+
+
+def test_off_changes_nothing(monkeypatch):
+    monkeypatch.setattr(config, "STRIP_PAGE_FURNITURE", False)
     blocks = [_blk(f"f{p}", "same footer 1", 780, p) for p in range(5)]
-    assert len(strip_page_furniture(blocks)) == 5
+    assert all(b.label == "text" for b in mark_page_furniture(blocks))

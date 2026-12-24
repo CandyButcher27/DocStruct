@@ -54,7 +54,7 @@ def export_annotation_session(
         "doc": os.path.basename(pdf_path),
         "dpi": dpi,
         "pages": pages,
-        "boxes": [_block_to_box(b) for b in result.blocks],
+        "boxes": [_block_to_box(b) for b in result.blocks if b.label != "furniture"],
     }
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections import defaultdict
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 from pdfplumber.table import (
     Table,
@@ -23,6 +22,8 @@ from docstruct.schema import Block
 
 
 _log = logging.getLogger(__name__)
+
+_CONTINUED_RE = re.compile(r"\b(?:continued|cont(?:'d|d)?\.?)(?:\W|$)", re.IGNORECASE)
 
 
 class _BoundedTableFinder(TableFinder):
@@ -213,42 +214,62 @@ def _cols(grid: List[List[str]]) -> int:
     return max((len(r) for r in grid), default=0)
 
 
-def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
-    """Join a table split across a page break into one block (gated).
+def _continues(top: Block, bottom: Block) -> bool:
+    """Whether ``bottom`` has the columns of ``top``, in the same place on the page."""
+    if _cols(top.table_data) != _cols(bottom.table_data):
+        return False
+    width = top.bbox.page_width or 1.0
+    return max(
+        abs(top.bbox.x0 - bottom.bbox.x0), abs(top.bbox.x1 - bottom.bbox.x1)
+    ) <= config.MULTIPAGE_TABLE_X_TOLERANCE * width
 
-    Merges the last table on page N with the first on page N+1 when their column
-    counts match and their x-extents align. A repeated header row on the continuation
-    is dropped. Runs after table population, before chunking.
+
+def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
+    """Join a table that goes on over page breaks, however many, into one block.
+
+    The parts must follow each other with nothing but page furniture, or a caption that
+    says "continued", in between. A header row repeated on the next page is dropped.
     """
-    # ponytail: 2-page merges only; a table spanning 3+ pages joins pairwise into the
-    # first two and leaves the rest — upgrade to a running merge if such tables appear.
     if not config.MERGE_MULTIPAGE_TABLES:
         return blocks
 
-    by_page: Dict[int, List[Block]] = defaultdict(list)
-    for b in blocks:
-        if b.label == "table" and b.table_data:
-            by_page[b.page_num].append(b)
-
     drop: set = set()
-    tol = config.MULTIPAGE_TABLE_X_TOLERANCE
-    for page in sorted(by_page):
-        if page + 1 not in by_page:
+    table: Block | None = None  # the last thing read, if that was a table
+    between: List[Block] = []
+    for block in sorted(blocks, key=lambda b: b.reading_order):
+        if block.label == "furniture":
             continue
-        top = max(by_page[page], key=lambda b: b.reading_order)
-        bot = min(by_page[page + 1], key=lambda b: b.reading_order)
-        if top.block_id in drop or bot.block_id in drop:
+        if (
+            table is not None
+            and block.label in ("caption", "text", "header")
+            and _CONTINUED_RE.search(block.text or "")
+        ):
+            between.append(block)
             continue
-        if _cols(top.table_data) != _cols(bot.table_data):
+        if block.label != "table" or not block.table_data:
+            table, between = None, []
             continue
-        pw = top.bbox.page_width or 1.0
-        if abs(top.bbox.x0 - bot.bbox.x0) / pw > tol or abs(top.bbox.x1 - bot.bbox.x1) / pw > tol:
+        if table is None or block.page_num != table.last_page + 1 or not _continues(table, block):
+            table, between = block, []
             continue
-        rows = bot.table_data[1:] if bot.table_data[:1] == top.table_data[:1] else bot.table_data
-        top.table_data = top.table_data + rows
-        top.text = serialize_table(top.table_data)
-        drop.add(bot.block_id)
+        rows, lines = block.table_data, (block.text or "").splitlines()
+        if rows[0] == table.table_data[0]:
+            rows = rows[1:]
+            if lines[:1] == (table.text or "").splitlines()[:1]:
+                lines = lines[1:]
+        if table.parts is None:
+            table.parts = [_part(table, len((table.text or "").splitlines()))]
+        table.parts.append(_part(block, len(lines)))
+        table.table_data = table.table_data + rows
+        table.text = "\n".join([table.text or "", *lines])
+        drop.update(b.block_id for b in (block, *between))
+        between = []
     return [b for b in blocks if b.block_id not in drop]
+
+
+def _part(block: Block, lines: int) -> dict:
+    box = block.bbox
+    return {"page": block.page_num, "bbox": [box.x0, box.y0, box.x1, box.y1], "lines": lines}
 
 
 def populate_tables(page, blocks: List[Block]) -> None:

@@ -55,7 +55,7 @@ LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
 
 # --- Reading order ---
-CAPTION_MAX_DISTANCE = 100.0
+CAPTION_MAX_DISTANCE = 40.0  # unvalidated; points of space between a caption and what it names
 
 # --- Text extraction ---
 # pdfplumber inserts a space when the gap between two characters exceeds a
@@ -93,6 +93,7 @@ OCR_MAX_SIDE = 5000  # pixels; a larger page is drawn at a lower resolution
 OCR_MIN_CONFIDENCE = 0.5  # unvalidated
 OCR_MIN_CHARS = 20  # unvalidated; fewer native characters than this is a scanned page
 OCR_GARBLED_SHARE = 0.3  # unvalidated; unmapped glyphs above this share: read the page image
+OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
 OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
 OCR_MAX_SKEW = 7.0  # degrees; unvalidated
 OCR_MIN_RULE = 30.0  # points; unvalidated
@@ -164,14 +165,13 @@ FIGURE_CLUSTER_GAP = 10.0       # merge graphic primitives within this gap
 # vector primitives) would hang. Above this count, skip figure clustering on the page
 # with a warning rather than stall. Well above any real document's per-page count.
 FIGURE_CLUSTER_MAX_PRIMITIVES = 5000
-FIGURE_MAX_TEXT_OVERLAP = 0.10  # graphic cluster must be mostly text-free
-# Measure a figure's text-freeness by the fraction of the *figure's area* covered by
-# overlapping text lines, instead of (overlapping line count / all lines on the
-# page) — whose threshold drifts with page density (a sparse page fails a real
-# figure on one stray line; a dense page passes a figure that swallows many). Off
-# until the annotated detection set re-tunes FIGURE_MAX_TEXT_OVERLAP for the new,
-# density-independent semantics. [MEASURE via detection metrics before enabling]
-FIGURE_OVERLAP_BY_AREA = False
+# Words on a graphic are its labels when hardly any of them stand in runs longer than
+# LABEL_WORDS; otherwise the graphic is a coloured box behind prose.
+FIGURE_MAX_AREA_RATIO = 0.6  # unvalidated; a larger one with words on it is a background
+FIGURE_LABEL_GAP = 1.0  # unvalidated; word heights between two labels on one row
+FIGURE_LABEL_WORDS = 5  # unvalidated
+FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
+FIGURE_MIN_CHUNK_WORDS = 5  # unvalidated; labels of a figure without a caption, to make a chunk
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
@@ -236,15 +236,24 @@ TABLE_CONTEXT_TOKENS = 40
 # Split an oversized table into multiple row-segment chunks (repeating the header
 # row) instead of emitting one chunk many times MAX_CHUNK_TOKENS. [MEASURE — ~neutral
 # on arXiv, protective on financial docs]
-TABLE_SPLIT_ROWS = False
+TABLE_SPLIT_ROWS = True
+TABLE_SPLIT_SLACK = 1.5  # unvalidated; a table this many times MAX_CHUNK_TOKENS is still kept whole
 # Merge a table continued across a page break into one chunk: the last table on page
 # N and the first on page N+1, when their column counts match and their x-extents
 # align within MULTIPAGE_TABLE_X_TOLERANCE x page_width, are joined (a repeated header
 # row dropped). [MEASURE — protective on reports/forms, ~neutral on arXiv]
-MERGE_MULTIPAGE_TABLES = False
+MERGE_MULTIPAGE_TABLES = True
 MULTIPAGE_TABLE_X_TOLERANCE = 0.1
 # Universal caption markers in prose documents (not a layout assumption).
-CAPTION_PREFIX_PATTERN = r"^\s*(figure|fig\.?|table|tab\.?|scheme|algorithm)\s*\.?\s*\d+"
+# The Indian words are figure, picture and table in Hindi, Tamil and Telugu.
+CAPTION_PREFIX_PATTERN = (
+    r"^\s*(figure|fig\.?|table|tab\.?|scheme|algorithm|chart|exhibit"
+    r"|\u091a\u093f\u0924\u094d\u0930|\u0906\u0915\u0943\u0924\u093f"
+    r"|\u0924\u093e\u0932\u093f\u0915\u093e|\u0938\u093e\u0930\u0923\u0940"
+    r"|\u0baa\u0b9f\u0bae\u0bcd|\u0b85\u0b9f\u0bcd\u0b9f\u0bb5\u0ba3\u0bc8"
+    r"|\u0c2a\u0c1f\u0c02|\u0c1a\u0c3f\u0c24\u0c4d\u0c30\u0c02|\u0c2a\u0c1f\u0c4d\u0c1f\u0c3f\u0c15)"
+    r"\s*\.?\s*\d+"
+)
 
 GEOMETRY_CONFIDENCE = {
     "text": 0.70,
@@ -259,7 +268,10 @@ GEOMETRY_CONFIDENCE = {
 # y on at least FURNITURE_MIN_PAGES pages is furniture, not content. Deterministic,
 # document-global, no model. [MEASURE — noise removal, plausible
 # retrieval gain and a definite doc.text/markdown quality gain]
-STRIP_PAGE_FURNITURE = False
+STRIP_PAGE_FURNITURE = True
+FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and the bottom
+FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
+FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
 FURNITURE_MIN_PAGES = 3
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 
