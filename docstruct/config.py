@@ -258,7 +258,7 @@ KEEP_REFERENCES = False
 # opening loses the sentence before it) is real, but with MIN_CHUNK_TOKENS in place
 # most boundaries are already crossed rather than cut, so the overlap mostly adds
 # duplicated text that competes with its own source chunk. Off. See notes.md Stage 7.
-OVERLAP_ON_BOUNDARY = False
+OVERLAP_ON_BOUNDARY = True
 
 # --- Indexing / retrieval ---
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
