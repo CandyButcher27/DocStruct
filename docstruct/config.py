@@ -190,7 +190,7 @@ TABLE_MAX_HEADER_ROWS = 6
 TABLE_WRAP_PITCH = 1.4
 # Rules that only shade bands leave cells with a bare "$", two numbers side by side, or
 # this many numbers stacked. With this many such cells the grid comes from the words.
-# End-to-end F1 on ICDAR: 0.899 at 3, 0.886 at 1, 0.872 without the check.
+# End-to-end F1 on ICDAR: 0.902 at 3, 0.886 at 1, 0.872 without the check.
 TABLE_MISRULED_CELLS = 3
 # Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
 # 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page

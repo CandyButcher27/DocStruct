@@ -81,7 +81,7 @@ def test_grid_of_shaded_bands_is_rejected():
     def sound(grid):
         return _is_sound(grid, serialize_table(grid))
 
-    assert sound([["Sales", "$ 10.5", "(2.0)"], ["Costs in 2018 and 2019", "4", "5"]] * 3)
+    assert sound([["Sales", "$ 10.5 (1)", "(2.0)"], ["Costs in 2018 and 2019", "4", "5"]] * 3)
     assert not sound([["Net income $ 22,618 $ 18,348 $ 19,788"]] * 3)
     assert not sound([["Net income", "$", "22,618"]] * 3)
     assert not sound([["Sales\nCosts\nTax", "1.5\n2.5\n3.5"]] * 3)

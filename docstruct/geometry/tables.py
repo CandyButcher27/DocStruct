@@ -52,7 +52,7 @@ class _Cell:
 
 
 def is_number(text: str) -> bool:
-    return _NUMBER_RE.fullmatch(text) is not None
+    return bool(_NUMBER_RE.fullmatch(text)) and not _FOOTNOTE_RE.fullmatch(text)
 
 
 def is_currency(text: str) -> bool:

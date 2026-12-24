@@ -185,6 +185,20 @@ def _has_filled_rows(table, chars: List[Dict[str, Any]]) -> bool:
     return False
 
 
+def _misses_column(rows: List[List[Dict[str, Any]]], ruled: BoundingBox) -> bool:
+    """Whether many rows of the ruled table go on outside it, as unruled labels do."""
+    covered = beside = 0
+    for row in rows:
+        inside = [
+            ruled.x0 <= (w["x0"] + w["x1"]) / 2 <= ruled.x1
+            for w in row
+            if ruled.y0 <= (w["top"] + w["bottom"]) / 2 <= ruled.y1
+        ]
+        covered += any(inside)
+        beside += any(inside) and not all(inside)
+    return beside > 0 and beside >= config.TABLE_COLUMN_FILL * covered
+
+
 def detect_page(page, page_num: int) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
@@ -242,7 +256,10 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         rows = group_rows(region)
         for first, last in find_text_tables(rows, em):
             box = _words_bbox([w for row in rows[first : last + 1] for w in row], page)
-            if any(_inside(box, tb) for tb in table_boxes):
+            if any(
+                _inside(box, tb) and not _misses_column(rows[first : last + 1], tb)
+                for tb in table_boxes
+            ):
                 continue
             parts += [rows[done:first], box]
             done = last + 1

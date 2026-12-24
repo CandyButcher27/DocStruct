@@ -58,3 +58,18 @@ def test_shaded_paragraph_is_not_a_table(tmp_path):
         text(76, 660, "so it says nothing about columns and stays in the text."),
     )
     assert "table" not in [b.label for b in doc.blocks]
+
+
+def test_labels_outside_the_rules_stay_with_their_row(tmp_path):
+    rows = [600 - 14 * i for i in range(6)]
+    doc = _parse(
+        tmp_path,
+        _rules([200, 300, 400], [614 - 14 * i for i in range(7)]),
+        *(
+            text(76, y, f"Item {i} cost") + text(210, y, f"{37 * i % 11}.5") + text(310, y, f"{17 * i % 7}.2")
+            for i, y in enumerate(rows)
+        ),
+    )
+    (grid, _, _), = doc.tables
+    assert grid[1] == ["Item 1 cost", "4.5", "3.2"]
+    assert "Item 1 cost 4.5 3.2" in doc.chunks[0].content
