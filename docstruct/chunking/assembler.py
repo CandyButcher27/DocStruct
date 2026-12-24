@@ -9,8 +9,9 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - caption    -> figure_caption chunk, linked to its target figure/table
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
-- references -> citation text under a references heading is skipped; anything there
-                that does not read like citations is kept
+- references -> citation text under a references heading becomes "references" chunks
+                (dropped with ``KEEP_REFERENCES = False``); anything there that does
+                not read like citations stays in its section
 
 A structural boundary only *ends* the running text chunk once it holds at least
 ``MIN_CHUNK_TOKENS`` words; below the floor the boundary is crossed and the buffer

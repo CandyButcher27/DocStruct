@@ -68,7 +68,7 @@ class VectorStore:
             self.embedder = SentenceTransformer(embedding_model)
 
     def index(self, chunks: List[Chunk], doc_id: Optional[str] = None,
-              *, include_references: bool = False) -> int:
+              *, include_references: bool = True) -> int:
         """Embed and store one document's chunks; returns the number indexed.
 
         Indexing a ``doc_id`` replaces that document: everything stored under the same
@@ -76,8 +76,7 @@ class VectorStore:
         document, because chunk ids restart at ``chunk_0000`` in each one; a second
         such call raises ``ValueError``.
 
-        Reference chunks (only present when ``config.KEEP_REFERENCES`` is set) are
-        excluded by default — they are for citation analysis, not retrieval.
+        ``include_references=False`` leaves bibliographies out of the index.
         """
         if not include_references:
             chunks = [c for c in chunks if c.chunk_type != "references"]
