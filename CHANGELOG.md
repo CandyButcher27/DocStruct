@@ -3,6 +3,14 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Benchmark adapter `pymupdf4llm_chunks` for pymupdf4llm's section-aware `to_chunks()`.
+
+### Fixed
+- The README compared DocStruct only with pymupdf4llm's page chunks. It now has both.
+
 ## [0.7.0] - 2026-12-24
 
 ### Added

@@ -1,9 +1,4 @@
-"""PyMuPDF4LLM baseline: Markdown extraction with per-page chunks.
-
-pymupdf4llm renders the PDF to Markdown; ``page_chunks=True`` yields one chunk
-per page. A common lightweight strategy that captures Markdown structure but no
-section-aware boundaries.
-"""
+"""PyMuPDF4LLM baselines: one Markdown chunk per page, and its own section-aware chunker."""
 
 from __future__ import annotations
 
@@ -37,3 +32,18 @@ class PyMuPDF4LLMAdapter(ChunkAdapter):
             if text.strip():
                 chunks.append(EvalChunk(id=f"pm_{i}", text=text, metadata={"page": i}))
         return chunks
+
+
+class PyMuPDF4LLMChunksAdapter(PyMuPDF4LLMAdapter):
+    name = "pymupdf4llm_chunks"
+
+    def chunk(self, pdf_path: str) -> List[EvalChunk]:
+        import pymupdf4llm
+
+        # Library defaults (at most 400 tokens a chunk); OCR off as above.
+        doc = pymupdf4llm.to_chunks(pdf_path, use_ocr=False)
+        return [
+            EvalChunk(id=c.id, text=c.text, metadata={
+                "pages": list(range(c.metadata.page_start - 1, c.metadata.page_end))})
+            for c in doc.chunks if c.text.strip()
+        ]

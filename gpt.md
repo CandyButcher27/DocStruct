@@ -235,7 +235,8 @@ each metric plus a **paired** bootstrap test of every tool against DocStruct. Pa
 because all tools answer the same questions — comparing overlapping marginal CIs is
 the classic way to call a real difference insignificant.
 
-**Baselines:** langchain (RecursiveCharacterTextSplitter), pymupdf4llm, unstructured,
+**Baselines:** langchain (RecursiveCharacterTextSplitter), pymupdf4llm (one chunk per page;
+`pymupdf4llm_chunks` is its section-aware `to_chunks()`), unstructured,
 llamaindex, llamaindex_semantic. In published results `docstruct_geo` is the current
 pipeline and `docstruct` is the older one with the removed vision detector. `docling` is
 implemented but excluded by default — 10× slower, OOMs on some pages, always last.
@@ -352,7 +353,8 @@ files it was written from, and nothing else.*
 
 ### 6.1 The headline: the relevance rule decides the winner
 
-OHR-Bench, 95 docs, 3,558 human questions, seven chunkers, **identical chunks in all
+OHR-Bench, 95 docs, 3,558 questions written by GPT-4o, seven chunkers (run of 2026-08-11; the
+README has the current table, with pymupdf4llm's own section chunker), **identical chunks in all
 three columns** — only the relevance rule changes:
 
 | Tool | `page` | `span` | `region` | ctx words |

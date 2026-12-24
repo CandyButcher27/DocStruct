@@ -54,7 +54,7 @@ its counts.
 ## Running things
 
 ```bash
-.venv/Scripts/python.exe -m pytest -q          # 436 tests, ~2 min
+.venv/Scripts/python.exe -m pytest -q          # 437 tests, ~2 min
 python -m docstruct.cli run data/raw-pdfs/doc1.pdf
 python scripts/ablate.py --name try --set MIN_CHUNK_TOKENS=300
 python scripts/fetch_ohrbench.py --limit 3     # also fetch_financebench.py, fetch_pmc.py

@@ -28,7 +28,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-436-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-437-brightgreen">
 </p>
 
 ---
@@ -56,7 +56,7 @@ boundaries instead.
 |---|---|
 | LangChain recursive splitter | respects structure; carries section-path metadata |
 | Unstructured.io (hosted) / LlamaParse | fully local, free, deterministic, section-filtered retrieval |
-| pymupdf4llm | ahead under span and region relevance; fewer sentences in the wrong order (below) |
+| pymupdf4llm | ahead of its section chunker (`to_chunks()`) under span and region relevance, behind it under page; closer to publishers' section boundaries (below); MIT licence, theirs is AGPL or commercial |
 | LumberChunker (LLM-guided) | level under span, ahead of us under region and page, but needs ~9,500 model calls on OHR-Bench and its chunks change between runs |
 
 ## Install
@@ -134,33 +134,44 @@ that decides "is this chunk relevant?" changes. MRR over the first five chunks, 
 
 | Tool | `page` | `span` | `region` | ctx words |
 |---|---|---|---|---|
-| **docstruct** | 0.747 (5th) | **0.715 (1st)** | 0.664 (2nd) | 2176 |
-| pymupdf4llm | 0.671 (7th) | 0.699 (3rd) | 0.604 (4th) | 2432 |
+| **docstruct** | 0.747 (6th) | **0.715 (1st)** | 0.664 (2nd) | 2176 |
+| pymupdf4llm, one chunk per page | 0.671 (8th) | 0.699 (3rd) | 0.604 (4th) | 2432 |
+| pymupdf4llm `to_chunks()` | 0.755 (5th) | 0.650 (7th) | 0.603 (7th) | 802 |
 | docling | **0.798 (1st)** | 0.663 (4th) | 0.626 (3rd) | 628 |
 | unstructured | 0.796 (2nd) | 0.657 (5th) | 0.603 (5th) | **556** |
-| langchain | 0.756 (4th) | 0.641 (8th) | 0.603 (6th) | 638 |
-| llamaindex | 0.729 (6th) | 0.648 (7th) | 0.589 (7th) | 1430 |
-| llamaindex_semantic | 0.652 (8th) | 0.654 (6th) | 0.575 (8th) | 4698 |
+| langchain | 0.756 (4th) | 0.641 (9th) | 0.603 (6th) | 638 |
+| llamaindex | 0.729 (7th) | 0.648 (8th) | 0.589 (8th) | 1430 |
+| llamaindex_semantic | 0.652 (9th) | 0.654 (6th) | 0.575 (9th) | 4698 |
 | lumberchunker (LLM), not rerun | 0.785 (3rd) | 0.710 (2nd) | **0.699 (1st)** | 1057 |
 
-Under `span` and `region` DocStruct is ahead of all six model-free tools (each 95% interval by
-document excludes zero; the closest is pymupdf4llm under `span`, +0.016). Under `page` docling
-and unstructured are clearly ahead of us.
+Under `span` and `region` DocStruct is ahead of every chunker that calls no LLM (each 95%
+interval by document excludes zero; the closest is pymupdf4llm's page chunks under `span`,
++0.016). Under `page` docling and unstructured are clearly ahead of us, and pymupdf4llm's
+`to_chunks()` is level (+0.008 [−0.012, +0.028]).
 
-**That lead partly comes from longer chunks.** Give every tool the same 2,000 words of retrieved
+Up to 25 December 2026 this table had only pymupdf4llm's page chunks, which was unfair to it: it
+also has a section-aware chunker, `to_chunks()`, with section paths and page numbers. That row
+uses version 2.3 with its default settings; version 2.1, used for the page chunks, scores
+within 0.003 of it.
+
+**The `span` and `region` leads partly come from longer chunks.** Give every tool the same 2,000 words of retrieved
 text and the picture is closer:
 
 | Evidence found in 2,000 words | `page` | `span` | `region` |
 |---|---|---|---|
 | **docstruct** | 0.891 | 0.802 | **0.783** |
-| pymupdf4llm | 0.815 | 0.760 | 0.684 |
+| pymupdf4llm, one chunk per page | 0.815 | 0.760 | 0.684 |
+| pymupdf4llm `to_chunks()` | 0.950 | 0.773 | 0.734 |
 | docling | 0.967 | 0.782 | 0.758 |
 | unstructured | **0.980** | **0.806** | 0.780 |
 | langchain | 0.969 | 0.773 | 0.758 |
 | llamaindex | 0.938 | 0.763 | 0.722 |
 | llamaindex_semantic | 0.683 | 0.668 | 0.578 |
 
-Here we tie unstructured under `span` and `region`, and four tools beat us under `page`.
+Here we tie unstructured under `span` and `region`, and five chunkers beat us under `page`.
+Against `to_chunks()` we lead by 0.029 [0.011, 0.047] under `span` and 0.049 [0.013, 0.085]
+under `region`, and trail by 0.059 [0.044, 0.076] under `page`. At 1,000 words the `span` and
+`region` leads over it are gone.
 `docstruct.rag()` therefore uses smaller chunks than `parse()`. Intervals for every cell:
 [`reports/leaderboard/0.7.0.json`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/leaderboard/0.7.0.json).
 
@@ -239,18 +250,19 @@ scored later on the 122 papers with locatable gold (rows marked 122); docstruct 
 | Tool | WindowDiff | Pk | Chunks | Docs |
 |---|---|---|---|---|
 | **docstruct** | **0.4226** | **0.3418** | 26.8 | 134 |
-| pymupdf4llm | 0.4800 | 0.4490 | 17.7 | 134 |
+| pymupdf4llm, one chunk per page | 0.4800 | 0.4490 | 17.7 | 134 |
 | docstruct + vision (removed) | 0.4818 | 0.3531 | 37.5 | 134 |
 | llamaindex_semantic | 0.5337 | 0.5128 | 29.1 | 134 |
 | lumberchunker | 0.6486 | 0.4793 | 60.6 | 122 |
 | llamaindex | 0.6952 | 0.5979 | 42.7 | 134 |
+| pymupdf4llm `to_chunks()` | 0.7671 | 0.5478 | 76.0 | 122 |
 | docling | 0.8706 | 0.5926 | 106.5 | 122 |
 | langchain | 0.8787 | 0.6200 | 85.6 | 134 |
 | unstructured | 0.8933 | 0.6025 | 106.9 | **99** |
 
 The docstruct rows predate 0.5.0. On the same 122 papers, WindowDiff / Pk is 0.4364 / 0.3551
-for 0.5.0 and 0.4326 / 0.3370 for 0.6.0; docstruct stays first. The other tools have not been
-rerun.
+for 0.5.0, 0.4326 / 0.3370 for 0.6.0 and 0.4315 / 0.3348 for 0.7.0; docstruct stays first. Of the
+other tools only pymupdf4llm was rerun beside 0.7.0 (page chunks: 0.4771 / 0.4447).
 
 No embedder, no relevance rule, nothing of ours in the gold. Two caveats: WindowDiff
 punishes over-segmentation, so read it beside Pk; and unstructured's row covers 99 of
@@ -333,7 +345,7 @@ Deeper detail: [`gpt.md` §3](https://github.com/CandyButcher27/DocStruct/blob/m
 Three layers in `docstruct.eval`, answering different questions:
 
 - **Retrieval** — MRR / NDCG@k / Recall@k / Hit@1, plus context cost and paired
-  bootstrap significance, against six other chunkers. Relevance is selectable
+  bootstrap significance, against other chunkers. Relevance is selectable
   (`--relevance span|region|page`) because **one rule does not fit three corpora**.
 - **Section boundaries** — Pk and WindowDiff against publisher-authored JATS, with no
   embedder and no relevance rule involved (`scripts/score_sections.py`).
@@ -385,7 +397,7 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 - Rotated and margin text is filtered out of the reading flow.
 - **The headline tables use one retrieval configuration** (`all-MiniLM-L6-v2` +
   BM25 + RRF, k=5). A sweep over three embedders (MiniLM, bge-base, e5-base) and three
-  retrievers (dense, BM25, hybrid) keeps DocStruct first or tied among model-free tools
+  retrievers (dense, BM25, hybrid) keeps DocStruct first or tied among the tools tested that call no LLM
   under `span` and `region`. LumberChunker still leads `region` under dense and hybrid
   retrieval, and Docling leads `page` under dense retrieval
   ([`reports/sweep/summary.md`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/sweep/summary.md)). Docling and LumberChunker
@@ -400,7 +412,7 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 
 ```
 docstruct/          the library (geometry, chunking, eval, cli)
-tests/              pytest suite, 436 tests
+tests/              pytest suite, 437 tests
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
 reports/            benchmark summaries; raw per-question files up to 0.7.0 are in tag v0.7.0
@@ -415,7 +427,7 @@ ROADMAP.md          current work queue
 ```bash
 pip install uv
 uv venv && uv pip install -e ".[all,dev]"
-uv run pytest -q                                     # 436 tests, ~2 min
+uv run pytest -q                                     # 437 tests, ~2 min
 ```
 
 Tests that need optional extras, real PDFs or an LLM self-skip when those are absent,
