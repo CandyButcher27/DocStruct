@@ -316,7 +316,8 @@ Three generator constraints learned the hard way: segment by **characters not wo
 silently produced zero questions on every dense document); **cap `max_tokens`**
 (providers charge the *reserved* budget against the rate limit); and **pace requests**.
 
-Even so, the headline corpora use **human-authored** gold instead. LLM-generated gold
+Even so, the headline corpora use **public** gold instead, made without any benchmarked tool.
+OHR-Bench questions were written by GPT-4o and checked by its authors. LLM-generated gold
 measures a tool-vs-tool delta acceptably and is weak as an absolute claim.
 
 ---
@@ -325,7 +326,7 @@ measures a tool-vs-tool delta acceptably and is weak as an absolute claim.
 
 | Corpus | Size | Gold | Role |
 |---|---|---|---|
-| **OHR-Bench** | 95 born-digital docs (law 60, manual 15, finance 10, academic 10) | 3,558 human-authored questions | **Primary external leaderboard**, reported under all three relevance modes |
+| **OHR-Bench** | 95 born-digital docs (law 60, manual 15, finance 10, academic 10) | 3,558 GPT-4o questions, checked by the OHR-Bench authors | **Primary external leaderboard**, reported under all three relevance modes |
 | **PubMed Central** | 134 papers | publisher-authored JATS XML section boundaries | Section-boundary agreement; no retriever involved |
 | **FinanceBench** | 84 PDFs / 189 rows | human-annotated evidence blocks | **Not a leaderboard.** Kept for parse fidelity and borderless-table detection |
 | **Internal arXiv** | 92 docs | LLM-generated | **Withdrawn** — see below. Was used for ablations only |

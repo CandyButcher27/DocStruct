@@ -1,7 +1,7 @@
 """Fetch OHR-Bench and reduce it to a DocStruct retrieval corpus.
 
 OHR-Bench (arXiv:2412.02592, ICCV 2025, CC-BY-4.0, research-only) ships 1,261 PDFs
-across 7 domains with human-written QA. We keep the part that is actually a
+across 7 domains with QA written by GPT-4o and checked by its authors. We keep the part that is actually a
 chunking benchmark: documents that have QA, live in a multi-page domain, and are
 born-digital. See notes.md Stage 17 for why each filter is there.
 

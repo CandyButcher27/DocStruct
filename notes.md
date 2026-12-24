@@ -2675,3 +2675,8 @@ chunks. **Not kept:** searching section titles, which changed nothing clearly.
 
 **Limits.** PyMuPDF windows still lead on OHR-Bench text (span and region). Page scores credit
 every page a chunk touches, which can favour many small chunks; region scores gain less.
+
+**Correction.** Earlier stages, the README and the paper call the OHR-Bench questions
+human-written. OHR-Bench (arXiv:2412.02592, section 3.2) says GPT-4o wrote them from
+the page content, and that models and then the authors checked them. No score changes. The
+README is corrected; the paper is not.

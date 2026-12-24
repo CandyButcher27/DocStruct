@@ -128,8 +128,8 @@ chunker varies — so the tables below measure chunking and nothing else.
 
 ### The headline, and the catch: the relevance rule decides the winner
 
-OHR-Bench: 95 born-digital documents, **3,558 human-authored questions**, eight
-chunkers, one software install. All three columns are scored on **identical chunks**
+OHR-Bench: 95 born-digital documents, **3,558 questions** (written by
+GPT-4o and checked by the benchmark's authors, not by us), eight chunkers, one software install. All three columns are scored on **identical chunks**
 — only the rule that decides "is this chunk relevant?" changes.
 
 | Tool | `page` | `span` | `region` | ctx words |
@@ -298,12 +298,12 @@ Three layers in `docstruct.eval`, answering different questions:
 Gold is never generated from the output of a tool being benchmarked. Our own
 `(question, verbatim span)` generator reads each PDF's **raw text**
 (`eval/qa_generator.py`, the only place this project talks to an LLM), and the
-headline corpora use human-authored gold instead.
+headline corpora use public gold that other people made.
 
 ### Reproducing the benchmark
 
 ```bash
-python scripts/fetch_ohrbench.py                        # 95 docs, 3,558 human Q
+python scripts/fetch_ohrbench.py                        # 95 docs, 3,558 questions
 
 python -m docstruct.cli benchmark \
   --pdfs-dir data/ohrbench --qa data/qa/ohrbench.json \
