@@ -46,6 +46,7 @@ _LAYOUT_CONFIG_KEYS = (
     "GUTTER_MIN_RULE",
     "GUTTER_MAX_RULE_HEIGHT",
     "GUTTER_EDGE_GAP",
+    "GUTTER_MAX_SPLITS",
     "LINE_Y_TOLERANCE",
     "PARAGRAPH_GAP_FACTOR",
     "HEADER_SIZE_RATIO",
@@ -142,13 +143,7 @@ def proposals_to_json(proposals: List[Proposal]) -> str:
 def proposals_from_json(payload: str) -> List[Proposal]:
     data = json.loads(payload)
     return [
-        Proposal(
-            label=d["label"],
-            confidence=d["confidence"],
-            bbox=BoundingBox(**d["bbox"]),
-            page_num=d["page_num"],
-            proposal_id=d["proposal_id"],
-        )
+        Proposal(**{**d, "bbox": BoundingBox(**d["bbox"])})
         for d in data
     ]
 

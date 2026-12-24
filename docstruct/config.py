@@ -120,6 +120,9 @@ GUTTER_MAX_RULE_HEIGHT = 3.0
 # A first or last row set off by this much blank space (em) is a running header or footer,
 # not part of a column: 22 -> 3 of 281 end up inside the text flow. 0.6 to 1.5 are equal.
 GUTTER_EDGE_GAP = 1.0
+# Splits per page before the rest is left as it is: a crafted page with 1,000 stacked
+# two-column sections took over 90 s.
+GUTTER_MAX_SPLITS = 100
 
 # --- Geometry detector ---
 LINE_Y_TOLERANCE = 3.0          # words within this vertical gap share a line

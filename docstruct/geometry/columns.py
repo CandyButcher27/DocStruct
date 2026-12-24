@@ -224,22 +224,30 @@ def _trim(rows: List[Row], rect: _Rect, em: float, whole_page: bool) -> _Rect:
     return _Rect(rect.x0, rect.x1, first, last)
 
 
-def _split(rows: List[Row], em: float, whole_page: bool = False) -> List[List[Word]]:
-    if not any(w["text"] for row in rows for w in row):
-        return []
-    rect = _find_gutter(rows, em)
-    if rect is None:
-        return [[w for row in rows for w in row if w["text"]]]
-    rect = _trim(rows, rect, em, whole_page)
-    body = rows[rect.first : rect.last + 1]
-    left = [[w for w in row if w["x1"] <= rect.x0] for row in body]
-    right = [[w for w in row if w["x0"] >= rect.x1] for row in body]
-    return (
-        _split(rows[: rect.first], em)
-        + _split([row for row in left if row], em)
-        + _split([row for row in right if row], em)
-        + _split(rows[rect.last + 1 :], em)
-    )
+def _split(rows: List[Row], em: float) -> List[List[Word]]:
+    regions: List[List[Word]] = []
+    pending = [rows]  # parts of the page still to split, the next one to read last
+    splits = 0
+    while pending:
+        rows = pending.pop()
+        if not any(w["text"] for row in rows for w in row):
+            continue
+        rect = _find_gutter(rows, em) if splits < config.GUTTER_MAX_SPLITS else None
+        if rect is None:
+            regions.append([w for row in rows for w in row if w["text"]])
+            continue
+        rect = _trim(rows, rect, em, whole_page=splits == 0)
+        splits += 1
+        body = rows[rect.first : rect.last + 1]
+        left = [[w for w in row if w["x1"] <= rect.x0] for row in body]
+        right = [[w for w in row if w["x0"] >= rect.x1] for row in body]
+        pending += [
+            rows[rect.last + 1 :],
+            [row for row in right if row],
+            [row for row in left if row],
+            rows[: rect.first],
+        ]
+    return regions
 
 
 def split_regions(
@@ -255,6 +263,8 @@ def split_regions(
     if not words:
         return []
     em = statistics.median(w["bottom"] - w["top"] for w in words)
+    if em <= 0:  # mostly zero-size hidden text: every gap would look like a gutter
+        return [words]
     rows = group_rows(words)
     for row in rows:
         y = _middle(row)
@@ -267,4 +277,4 @@ def split_regions(
         for x0, x1, y in sorted(set(rules), key=lambda r: (r[2], r[0], r[1]))
         if x1 - x0 >= config.GUTTER_MIN_RULE * em
     ]
-    return _split(sorted(rows, key=_middle), em, whole_page=True)
+    return _split(sorted(rows, key=_middle), em)
