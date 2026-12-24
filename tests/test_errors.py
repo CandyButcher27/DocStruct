@@ -157,3 +157,12 @@ def test_parse_many_cancels_queued_work_when_it_stops(tmp_path, monkeypatch, sto
         with pytest.raises(InvalidPDFError):
             list(docstruct.parse_many(paths, workers=1, on_page=_leave_a_marker))
     assert len(list(markers.iterdir())) < 8
+
+
+def test_glyph_with_an_impossible_position_is_ignored(tmp_path):
+    stray = b"BT /F 10 Tf " + b"9" * 400 + b".0 700 Td (x) Tj ET\n"
+    path = write_pdf(
+        tmp_path / "stray.pdf",
+        [(b"/MediaBox[0 0 612 792]", text(72, 700, "Visible body text.") + stray)],
+    )
+    assert [c.content for c in docstruct.parse(str(path)).chunks] == ["Visible body text."]
