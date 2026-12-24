@@ -22,13 +22,6 @@ jobs:
       - uses: ./.github/actions/bench-setup
         with:
           extra: pymupdf
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            data/ohrbench/*.pdf
-            data/financebench/*.pdf
-          key: ab-pdfs-v1
-          fail-on-cache-miss: true
       - run: python scripts/answer_prompts.py --pdfs data/financebench --shard ${{ matrix.shard }} --of 12 --out prompts-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         with:

@@ -7,8 +7,8 @@ import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-URL = ("https://raw.githubusercontent.com/patronus-ai/financebench/main/data/"
-       "financebench_open_source.jsonl")
+RAW = "https://raw.githubusercontent.com/patronus-ai/financebench/main"
+URL = f"{RAW}/data/financebench_open_source.jsonl"
 
 
 def plain(path, name):
@@ -58,6 +58,10 @@ if __name__ == "__main__":
     for r in rows:
         docs.setdefault(str(Path(args.pdfs) / f"{r['doc_name']}.pdf"), []).append(r)
     todo = sorted(docs.items())[args.shard::args.of][:args.limit]
+    Path(args.pdfs).mkdir(parents=True, exist_ok=True)
+    for path, _ in todo:
+        if not Path(path).exists():
+            urllib.request.urlretrieve(f"{RAW}/pdfs/{Path(path).name}", path)
     with ProcessPoolExecutor(2) as pool:
         result = [q for part in pool.map(build, todo) for q in part]
     Path(args.out).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
