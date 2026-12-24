@@ -47,6 +47,7 @@ class Proposal:
     bbox: BoundingBox
     page_num: int
     proposal_id: str
+    reading_order: int = -1  # position in the page's text flow; -1 for tables and figures
 
 
 @dataclass
@@ -95,3 +96,4 @@ class Chunk:
     reading_order: int
     source_block_ids: list[str]
     metadata: dict
+    page_end: int | None = None  # last page the text comes from; page_num is the first

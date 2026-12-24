@@ -108,6 +108,9 @@ documents still queued and waits only for those already running.
 Options are pickled to the worker processes, so `on_page` must be a module-level function
 here, not a lambda, and it runs in the worker.
 
+In a script, call `parse_many` under `if __name__ == "__main__":`, on Linux too: each worker
+imports the script when it starts.
+
 Results arrive out of order. Each *document's* chunks are still deterministic; it is
 only the batch iteration order that varies.
 

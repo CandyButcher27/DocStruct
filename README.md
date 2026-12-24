@@ -186,6 +186,10 @@ scored later on the 122 papers with locatable gold (rows marked 122); docstruct 
 | langchain | 0.8787 | 0.6200 | 85.6 | 134 |
 | unstructured | 0.8933 | 0.6025 | 106.9 | **99** |
 
+The docstruct rows predate 0.5.0. On the same 122 papers, WindowDiff / Pk is 0.4364 / 0.3551
+for 0.5.0 and 0.4326 / 0.3370 for 0.6.0; docstruct stays first. The other tools have not been
+rerun.
+
 No embedder, no relevance rule, nothing of ours in the gold. Two caveats: WindowDiff
 punishes over-segmentation, so read it beside Pk; and unstructured's row covers 99 of
 134 documents because it hard-failed on 35 (26%). Also, 57% of the gold sections are
@@ -220,12 +224,17 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 [`paper/main.tex`](https://github.com/CandyButcher27/DocStruct/blob/main/paper/main.tex); corpora and checksums are
 [`datasets/`](https://github.com/CandyButcher27/DocStruct/blob/main/datasets/); what was tried and abandoned is [`notes.md`](https://github.com/CandyButcher27/DocStruct/blob/main/notes.md).
 
-**Known defects in 0.5.0:**
-- **Two-column pages are not read column by column.** Words at the same height are
-  joined across the gutter, so left and right text is mixed line by line, and
-  sometimes letter by letter. The scores above include this defect; it is the likely
-  reason academic papers are our weakest domain. A fix is in progress.
-- Full-width elements above a two-column body, such as a title, can sort after it.
+**Known limits:**
+- Columns are read one after the other when a clear gutter has prose on both sides. Still
+  misread: columns of fewer than four lines, text beside a chart, and some unruled
+  two-column text tables, which are read as columns.
+- The scores above were measured on 0.5.0, before columns were read separately. In the same
+  2,000 words of retrieved text, 0.6.0 finds more on OHR-Bench (region recall 0.772 to
+  0.786) and UDA-QA (0.673 to 0.723), and does not clearly change MMLongBench-Doc or
+  FinanceBench. In 1,000 words it finds less exact answer text on FinanceBench (0.311 to
+  0.267). The other tools have not been rerun.
+- Answers spread over several pages are often missed: the evidence is in the chunks but
+  ranks below the first five.
 - Text directly beside or below a table can be dropped when their areas overlap.
 - Tables without ruled lines are read as plain text, so row labels and values can
   separate.
@@ -236,9 +245,10 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 
 ```
 PDF
+ ├─ geometry/columns.py    gutters → columns, in reading order
  ├─ geometry/detector.py   pdfplumber rules → labelled proposals
  ├─ blocks.py              overlapping proposals: keep the most confident
- ├─ reading_order.py       columns + top→bottom; caption → figure/table
+ ├─ reading_order.py       tables + figures among the text; caption → target
  ├─ extraction/            block text + table grids (font-scaled word spacing)
  ├─ chunking/              header levels by font rank → section-aware chunks,
  │                         with a minimum-size floor on structural boundaries

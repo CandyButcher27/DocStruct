@@ -55,32 +55,7 @@ LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
 
 # --- Reading order ---
-COLUMN_GAP_RATIO = 0.15         # legacy centre-gap column split (XY_CUT = False)
-# Split on *every* centre gap wider than COLUMN_GAP_RATIO x page_width, yielding k
-# columns instead of exactly 1 or 2 (the single largest gap). Removes the structural
-# ceiling for 3-column layouts. Expected byte-identical on 1/2-column pages — the
-# arXiv corpus — so a change there is a bug. [MEASURE: assert no-op on current corpus]
-MULTI_COLUMN = False
-# Before column-splitting, cut the page into horizontal bands at full-width blocks (a
-# block wider than FULL_WIDTH_RATIO x page_width acts as a separator), then run the
-# existing column split within each band. Targets the one case the centre-gap
-# splitter provably gets wrong — a full-width title/table across a 2-column body —
-# without changing column detection globally the way XY-cut did (its measured loss).
-# [MEASURE — highest-value reading-order experiment given decisions.md]
-BAND_SPLIT = False
-FULL_WIDTH_RATIO = 0.7
 CAPTION_MAX_DISTANCE = 100.0
-# Recursive XY-cut: split a region at real whitespace bands and recurse, instead of
-# forcing every page into one or two centre-defined columns. It is the more
-# principled algorithm and it handles layouts the legacy split provably gets wrong
-# (a full-width title or table across a two-column body — see tests), but on this
-# corpus it measured *worse*: MRR 0.7356 vs 0.7457, Hit@1 0.6275 vs 0.6409, with
-# recall identical. Raising XY_CUT_MIN_ROW_GAP 4x changed nothing, so the delta is
-# entirely in column detection, not band detection. Off by default until there is a
-# corpus where it wins; the implementation and its tests stay. See notes.md Stage 6.
-XY_CUT = False
-XY_CUT_MIN_COLUMN_GAP_RATIO = 0.03  # gutter must span this fraction of page width
-XY_CUT_MIN_ROW_GAP = 3.0            # points of clear horizontal whitespace to cut on
 
 # --- Text extraction ---
 # pdfplumber inserts a space when the gap between two characters exceeds a
@@ -101,6 +76,53 @@ NORMALIZE_TEXT = False
 # Rejoin words split by a hard line-break hyphen ("trans-\nfer" -> "transfer"), the
 # same class of failure the x-tolerance fix addressed for spacing. [MEASURE]
 DEHYPHENATE = False
+
+# --- Column gutters (geometry/columns.py) ---
+# "em" is the page's median word height. Every value was picked on the tuning half of a
+# split by document (2026-12-24): 138 OmniDocBench and 92 olmOCR-bench pages for
+# reading order, 76 FinTabNet and ICDAR-2013 pages for table rows kept whole. "intact"
+# is the share of 940 gold paragraphs that come out uninterrupted; 0.985 as shipped.
+GUTTER_MIN_WIDTH = 0.65  # em; 0.4 to 0.9 score the same, 1.0 loses real gutters
+# Lines needed on each side. 3 scores the same; 6 scores 0.983 intact.
+GUTTER_MIN_LINES = 4
+# Median letters per line on each side. 16 drops intact to 0.974 (narrow columns);
+# 9 or fewer cuts table label columns (858 -> 851 of 1,241 rows kept).
+GUTTER_MIN_LETTERS = 12
+# Digits / (digits + letters) on each side. 0.2 loses reference lists (intact 0.980).
+GUTTER_MAX_DIGIT_SHARE = 0.3
+# A gap wider than this (em) ends the line segment beside a gutter. 1 and 2 score the same.
+GUTTER_SEGMENT_GAP = 1.0
+# Rows closer than this (em, middle to middle) are one line plus its subscripts. Without
+# it an equation-heavy two-column page stays whole (1 of 14 in the test paper); 0.5 to 0.9
+# are within 2 olmOCR tests.
+GUTTER_SUBROW_DISTANCE = 0.7
+# Alternations between the two sides in drawing order, per line: columns are drawn one
+# after the other, table rows across. 98% of true gutters are under 0.3.
+GUTTER_MAX_SWITCHES = 0.3
+# Above that, only long blocks of long lines count: a few producers do draw real columns
+# line by line. Set on two text tables in the law and manual sets that 12 letters cut.
+GUTTER_MIN_LINES_DRAWN_ACROSS = 12
+GUTTER_MIN_LETTERS_DRAWN_ACROSS = 25
+# Text tables: both sides restart at the same height after a paragraph gap (em), at least
+# MIN_SHARED times and for at least SHARE of the gaps. Needs some alternation in drawing
+# order too. Without the test 2 of 20 FinTabNet pages have a table cut in two.
+GUTTER_PARAGRAPH_GAP = 0.5
+GUTTER_GRID_MIN_SHARED = 2
+GUTTER_GRID_SHARE = 0.6
+GUTTER_GRID_MIN_SWITCHES = 0.15
+# Cells per row before a detected table blocks gutters. Boxed two-column text is also
+# reported as a table; with no such block 5 more ICDAR pages have a table cut.
+GUTTER_TABLE_MIN_COLUMNS = 3
+# Horizontal strokes this long (em) and this thin (points) end a gutter they cross.
+# Ignoring them drops intact to 0.976.
+GUTTER_MIN_RULE = 10.0
+GUTTER_MAX_RULE_HEIGHT = 3.0
+# A first or last row set off by this much blank space (em) is a running header or footer,
+# not part of a column: 22 -> 3 of 281 end up inside the text flow. 0.6 to 1.5 are equal.
+GUTTER_EDGE_GAP = 1.0
+# Splits per page before the rest is left as it is: a crafted page with 1,000 stacked
+# two-column sections took over 90 s.
+GUTTER_MAX_SPLITS = 100
 
 # --- Geometry detector ---
 LINE_Y_TOLERANCE = 3.0          # words within this vertical gap share a line
@@ -188,6 +210,10 @@ FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition b
 # this setting for +0.027 MRR. 200/500 sits on the Pareto front: it beats every
 # larger setting except 600/800 on MRR while staying cheaper to feed to an LLM.
 # See notes.md "Stage 4" for the full grid.
+# 100/250 (overlap 40) suits a retriever that fills a word budget instead of taking five
+# chunks. Held-out questions with evidence on 2+ pages, 2,000 words: page recall 0.813 ->
+# 0.889 on UDA-QA (n=127), region recall unchanged. At five chunks it loses 0.10 to 0.13
+# all-evidence recall there, so it is not the default (notes.md Stage 40).
 MAX_CHUNK_TOKENS = 500
 CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
@@ -216,18 +242,18 @@ BREAK_TEXT_ON_CAPTION = False
 # section-path metadata. Without this, text that is laid out as a heading (titles,
 # author lines, run-in headers) exists in no chunk and can never be retrieved.
 INLINE_HEADER_TEXT = True
-# Text after a references heading is dropped only if it reads like citations: at least
+# Text after a references heading is a citation only if it reads like one: at least
 # this many citation marks (year, initial, "[3]", page range, doi, venue word) per word.
-# Text that reads otherwise is kept, because reading order can put a body after the
+# Text that reads otherwise stays in its section, because reading order can put a body after the
 # heading. Measured 2026-12-24 on the text blocks of 5+ words under a references heading
 # in 31 OHR-Bench/FinanceBench and 28 PMC page slices: citation blocks score 0.076 and
 # up, body text 0.049 and down.
 REFERENCE_MIN_CITATION_DENSITY = 0.06
-# Emit reference/bibliography sections as chunk_type "references" instead of dropping
-# them (the default). Excluded from retrieval indexing by default; useful for
-# citation-analysis users. Makes the dead "references" enum value real. [MEASURE that
-# the False default stays best for retrieval]
-KEEP_REFERENCES = False
+# Emit bibliographies as chunk_type "references"; False drops them. Measured 2026-12-24
+# (Actions run 51494846301 against 51494836150), region recall in 2,000 words, kept against
+# dropped: OHR-Bench 0.786 / 0.772, its academic papers 0.610 / 0.529 (many of those
+# questions ask about citations), UDA-QA 0.723 / 0.728, FinanceBench equal.
+KEEP_REFERENCES = True
 # Carry CHUNK_OVERLAP_TOKENS across structural boundaries too, not only across
 # token-limit flushes. Measured (reports/ablations/08_overlap_on_boundary.json,
 # 48 docs / 298 questions): MRR 0.7432 vs 0.7457, NDCG 0.7658 vs 0.7708, Recall
@@ -236,6 +262,7 @@ KEEP_REFERENCES = False
 # opening loses the sentence before it) is real, but with MIN_CHUNK_TOKENS in place
 # most boundaries are already crossed rather than cut, so the overlap mostly adds
 # duplicated text that competes with its own source chunk. Off. See notes.md Stage 7.
+# Measured again on public gold (Stage 40): no effect on held-out documents.
 OVERLAP_ON_BOUNDARY = False
 
 # --- Indexing / retrieval ---

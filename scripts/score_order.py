@@ -6,7 +6,7 @@ hyphenation, spacing and punctuation never decide a test. A page that raises sco
 
     python scripts/fetch_olmocr_order.py
     python scripts/score_order.py --out reports/order.json
-    python scripts/score_order.py --set MULTI_COLUMN=True
+    python scripts/score_order.py --set GUTTER_MIN_LINES=6
     python scripts/score_order.py --system rowwise     # control: ignores columns
     python scripts/score_order.py --system stream      # control: order of the PDF's own text stream
 

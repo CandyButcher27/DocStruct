@@ -28,14 +28,25 @@ from docstruct.schema import BoundingBox, Proposal
 _LAYOUT_CONFIG_KEYS = (
     "NMS_IOU_THRESHOLD",
     "BLOCK_CONFIDENCE_SCALE",
-    "COLUMN_GAP_RATIO",
     "CAPTION_MAX_DISTANCE",
-    "XY_CUT",
-    "XY_CUT_MIN_COLUMN_GAP_RATIO",
-    "XY_CUT_MIN_ROW_GAP",
-    "MULTI_COLUMN",
-    "BAND_SPLIT",
-    "FULL_WIDTH_RATIO",
+    "GUTTER_MIN_WIDTH",
+    "GUTTER_MIN_LINES",
+    "GUTTER_MIN_LETTERS",
+    "GUTTER_MAX_DIGIT_SHARE",
+    "GUTTER_SEGMENT_GAP",
+    "GUTTER_SUBROW_DISTANCE",
+    "GUTTER_MAX_SWITCHES",
+    "GUTTER_MIN_LINES_DRAWN_ACROSS",
+    "GUTTER_MIN_LETTERS_DRAWN_ACROSS",
+    "GUTTER_PARAGRAPH_GAP",
+    "GUTTER_GRID_MIN_SHARED",
+    "GUTTER_GRID_SHARE",
+    "GUTTER_GRID_MIN_SWITCHES",
+    "GUTTER_TABLE_MIN_COLUMNS",
+    "GUTTER_MIN_RULE",
+    "GUTTER_MAX_RULE_HEIGHT",
+    "GUTTER_EDGE_GAP",
+    "GUTTER_MAX_SPLITS",
     "LINE_Y_TOLERANCE",
     "PARAGRAPH_GAP_FACTOR",
     "HEADER_SIZE_RATIO",
@@ -132,13 +143,7 @@ def proposals_to_json(proposals: List[Proposal]) -> str:
 def proposals_from_json(payload: str) -> List[Proposal]:
     data = json.loads(payload)
     return [
-        Proposal(
-            label=d["label"],
-            confidence=d["confidence"],
-            bbox=BoundingBox(**d["bbox"]),
-            page_num=d["page_num"],
-            proposal_id=d["proposal_id"],
-        )
+        Proposal(**{**d, "bbox": BoundingBox(**d["bbox"])})
         for d in data
     ]
 

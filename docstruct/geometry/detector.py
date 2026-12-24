@@ -1,9 +1,9 @@
 """Rules-based geometry detector (pdfplumber).
 
 Produces ``List[Proposal]`` from a PDF using document-agnostic rules: font-size
-ranking for headers (no hardcoded section names), whitespace-gap column
-splitting (no fixed column count), ruled-table extraction, and graphic-cluster
-figure detection. Coordinates are top-left (pdfplumber ``top``/``bottom``).
+ranking for headers (no hardcoded section names), column splitting at real gutters
+(:mod:`docstruct.geometry.columns`, no fixed column count), ruled-table extraction,
+and graphic-cluster figure detection. Coordinates are top-left (pdfplumber ``top``/``bottom``).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import numpy as np
 
 from docstruct import config
 from docstruct.extraction.table_extractor import find_tables
+from docstruct.geometry.columns import group_rows, split_regions
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -42,17 +43,8 @@ def _to_bbox(x0, top, x1, bottom, page) -> BoundingBox:
 
 
 def _group_words_into_lines(words: List[Dict[str, Any]]) -> List[_Line]:
-    ordered = sorted(words, key=lambda w: (round(w["top"], 1), w["x0"]))
-    lines: List[List[Dict[str, Any]]] = []
-    for w in ordered:
-        if lines and abs(w["top"] - lines[-1][0]["top"]) <= config.LINE_Y_TOLERANCE:
-            lines[-1].append(w)
-        else:
-            lines.append([w])
-
     result: List[_Line] = []
-    for group in lines:
-        group.sort(key=lambda w: w["x0"])
+    for group in group_rows(words):
         sizes = [w.get("size", 0.0) for w in group if w.get("size")]
         bolds = [
             any(m in (w.get("fontname", "") or "").lower() for m in config.BOLD_FONT_MARKERS)
@@ -71,39 +63,6 @@ def _group_words_into_lines(words: List[Dict[str, Any]]) -> List[_Line]:
             )
         )
     return result
-
-
-def _split_columns(lines: List[_Line], page_width: float) -> List[List[_Line]]:
-    if len(lines) < 2:
-        return [lines]
-
-    def center(l: _Line) -> float:
-        return (l.x0 + l.x1) / 2
-
-    ordered = sorted(lines, key=center)
-    gaps = [
-        (idx, center(ordered[idx]) - center(ordered[idx - 1]))
-        for idx in range(1, len(ordered))
-    ]
-    min_gap = page_width * config.COLUMN_GAP_RATIO
-
-    if config.MULTI_COLUMN:
-        cut_indices = [idx for idx, gap in gaps if gap >= min_gap]
-    else:
-        split_index, max_gap = max(gaps, key=lambda g: g[1])
-        cut_indices = [split_index] if max_gap >= min_gap else []
-
-    if not cut_indices:
-        return [lines]
-
-    columns = []
-    start = 0
-    for idx in cut_indices:
-        columns.append(ordered[start:idx])
-        start = idx
-    columns.append(ordered[start:])
-    columns.sort(key=lambda col: math.fsum((l.x0 + l.x1) / 2 for l in col) / len(col))
-    return columns
 
 
 def _is_caption(text: str) -> bool:
@@ -190,7 +149,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     counter = 0
     page_area = page.width * page.height
 
-    def _add(label: str, bbox: BoundingBox, conf: float) -> None:
+    def _add(label: str, bbox: BoundingBox, conf: float, order: int = -1) -> None:
         nonlocal counter
         proposals.append(
             Proposal(
@@ -199,18 +158,27 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 bbox=bbox,
                 page_num=page_num,
                 proposal_id=f"geo_{page_num}_{counter}",
+                reading_order=order,
             )
         )
         counter += 1
 
     # Tables first; their region masks out text and graphics.
     table_boxes: List[BoundingBox] = []
+    grids: List[tuple] = []
     for table in find_tables(page, config.TABLE_SETTINGS or None):
         if len(table.rows) < config.TABLE_MIN_ROWS:
             continue
         x0, top, x1, bottom = table.bbox
         bbox = _to_bbox(x0, top, x1, bottom, page)
         table_boxes.append(bbox)
+        # Boxed columns and page decoration also come back as "tables", but with few
+        # cells per row or running off the page.
+        columns = max(sum(cell is not None for cell in row.cells) for row in table.rows)
+        px0, ptop, px1, pbottom = page.bbox
+        on_page = x0 >= px0 and top >= ptop and x1 <= px1 and bottom <= pbottom
+        if columns >= config.GUTTER_TABLE_MIN_COLUMNS and on_page:
+            grids.append(table.bbox)
         _add("table", bbox, config.GEOMETRY_CONFIDENCE["table"])
 
     def _in_table(bbox: BoundingBox) -> bool:
@@ -218,9 +186,21 @@ def detect_page(page, page_num: int) -> List[Proposal]:
 
     # Drop rotated/vertical text (e.g. arXiv sidebars); it is not reading flow.
     upright_page = page.filter(lambda obj: obj.get("upright", True))
-    words = upright_page.extract_words(extra_attrs=["fontname", "size"])
-    lines = _group_words_into_lines(words)
-    lines = [l for l in lines if not _in_table(_to_bbox(l.x0, l.top, l.x1, l.bottom, page))]
+    words = upright_page.extract_words(extra_attrs=["fontname", "size"], return_chars=True)
+    drawn = {id(c): n for n, c in enumerate(upright_page.chars)}
+    for w in words:
+        w["drawn"] = drawn[id(w.pop("chars")[0])]
+    rules = [
+        (g["x0"], g["x1"], g["top"])
+        for g in page.images + page.lines + page.rects
+        if g["bottom"] - g["top"] <= config.GUTTER_MAX_RULE_HEIGHT
+    ]
+    regions = [
+        [l for l in _group_words_into_lines(region)
+         if not _in_table(_to_bbox(l.x0, l.top, l.x1, l.bottom, page))]
+        for region in split_regions(words, rules, grids)
+    ]
+    lines = [l for region in regions for l in region]
 
     if lines:
         sizes = [l.size for l in lines if l.size]
@@ -228,8 +208,9 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         heights = [l.bottom - l.top for l in lines if l.bottom > l.top]
         median_line_height = statistics.median(heights) if heights else 12.0
 
-        for column in _split_columns(lines, page.width):
-            for block in _group_lines_into_blocks(column, body_median, median_line_height):
+        order = 0
+        for region in regions:
+            for block in _group_lines_into_blocks(region, body_median, median_line_height):
                 blines = block["lines"]
                 bbox = _to_bbox(
                     min(l.x0 for l in blines),
@@ -243,11 +224,12 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                     conf = config.GEOMETRY_CONFIDENCE["header"]
                     if any(l.bold for l in blines):
                         conf += config.HEADER_BOLD_BONUS
-                    _add("header", bbox, conf)
+                    _add("header", bbox, conf, order)
                 elif _is_caption(text):
-                    _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"])
+                    _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"], order)
                 else:
-                    _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"])
+                    _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"], order)
+                order += 1
 
     # Figures: raster images plus clustered vector graphics.
     graphic_boxes = [

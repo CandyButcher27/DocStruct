@@ -2273,3 +2273,187 @@ The remaining fixes change no chunk on OHR-Bench or FinanceBench, 179 documents 
 Still open: text beside a table can be dropped when their boxes overlap; parse time grows with
 the square of the number of blocks on a page (2,000 one-word paragraphs take about 13 s);
 pages rotated by 180 degrees come out with reversed characters.
+
+## Stage 39 -- Columns split at real gutters (2026-12-24)
+
+**Problem.** Lines were joined across the page before columns were looked for, so blocks
+crossed the gutter. Columns then came from gaps between block centres, which also moved
+short headings ahead of the text on one-column pages.
+
+**Change.** `geometry/columns.py` finds tall empty rectangles between words and accepts one
+only with prose on both sides. It then repeats above, left, right and below, so three or more
+columns and changing counts need no separate code. PDF drawing order is used only as evidence:
+columns are drawn one after the other, table rows across. Thin rules and ruled tables stop a
+gutter. `MULTI_COLUMN`, `BAND_SPLIT`, `XY_CUT` and `utils/xy_cut.py` are deleted.
+
+**Measured** on public gold, split by document. Thresholds were chosen on the tuning half.
+The held-out half was scored once, then again after two late edits (subscript rows, and
+dropping a start-alignment check), both chosen on tuning pages and the test paper.
+
+| | tuning before | tuning after | held-out before | held-out after |
+|---|---|---|---|---|
+| OmniDocBench paragraphs uninterrupted (940 / 692) | 0.180 | 0.985 | 0.279 | 0.938 |
+| OmniDocBench neighbours in order (1,005 / 782 pairs) | 0.490 | 0.910 | 0.540 | 0.882 |
+| pages with a block across the gutter | 101/102 | 8/102 | 72/76 | 11/76 |
+| olmOCR-bench order tests (357 / 368) | 0.112 | 0.796 | 0.171 | 0.837 |
+| FinTabNet rows kept whole | 78/86 | 78/86 | 185/197 | 185/197 |
+| ICDAR-2013 rows kept whole | 858/1241 | 858/1241 | 543/763 | 543/763 |
+
+First held-out run: 0.925 uninterrupted, 0.879 in order, 14/76 crossing, olmOCR 0.840.
+One-column pages with a block read before one above it: 366 of 597 before, 0 after.
+Weakest held-out layout: pages mixing one and more columns, 0.791 uninterrupted.
+
+**Tried and dropped.** Extending a found gutter into weaker neighbours cut tables whose one
+side is prose. Image edges as stop lines broke pages made of image tiles.
+
+**Retrieval** (Actions run 51488075199, 525 documents, against the 0.5.0 branch). Mixed at a
+fixed five chunks:
+
+| | mode | before | after | p |
+|---|---|---|---|---|
+| OHR-Bench Recall@5 (3,558) | span / region / page | 0.7903 / 0.7861 / 0.8850 | 0.7912 / 0.7830 / 0.8884 | 0.84 / 0.47 / 0.43 |
+| OHR academic Recall@5 (631) | span / region / page | 0.5499 / 0.5721 / 0.8051 | 0.5277 / 0.5293 / 0.7971 | 0.04 / 0.0009 / 0.53 |
+| UDA-QA all-evidence@5 (745) | span / region / page | 0.8309 / 0.6765 / 0.7544 | 0.7973 / 0.6443 / 0.8040 | 0.03 / 0.09 / 0.003 |
+| FinanceBench MRR (150) | span / region / page | 0.2929 / 0.2071 / 0.2828 | 0.2626 / 0.2007 / 0.2578 | 0.19 / 0.72 / 0.26 |
+| MMLongBench-Doc all-evidence@5 (490) | page | 0.5796 | 0.5653 | 0.38 |
+
+Two causes explain the academic losses. Chunks no longer run past their size limit, so five
+of them hold less text (UDA-QA 2,593 to 2,082 words). And bibliographies are now recognised
+and dropped, as designed: all 12 OHR academic questions whose page disappeared from the
+chunks ask about citations. `KEEP_REFERENCES` keeps them.
+
+At an equal number of words (local, 631 OHR academic questions; 306 evidence rows from 60
+UDA-QA papers), region recall at 1,000 / 1,500 / 2,000 / 2,500 words changes by +0.001 / -0.017 /
+-0.027 / -0.020 on OHR (only -0.027 is significant) and by -0.004 to +0.014 on UDA-QA (none is).
+Page recall changes by +0.051 / +0.016 / -0.001 / +0.009 on OHR and +0.085 / +0.072 / +0.041 /
++0.022 on UDA-QA; the gains at 1,000 words, and at 1,500 on UDA-QA, are significant.
+
+**Equal words on all four corpora** (Actions runs 51494836150, bibliographies dropped, and
+51494846301, kept; base v0.5.0). Recall in 2,000 words; * marks an interval, resampled by
+document, that excludes zero.
+
+| | mode | 0.5.0 | columns, dropped | columns, kept |
+|---|---|---|---|---|
+| OHR-Bench (3,558) | region | 0.7721 | 0.7719 | 0.7858* |
+| OHR-Bench | page | 0.8670 | 0.8753 | 0.8898* |
+| OHR academic (631) | region | 0.5563 | 0.5293* | 0.6095* |
+| UDA-QA (745) | region | 0.6730 | 0.7283* | 0.7232* |
+| UDA-QA | page | 0.7353 | 0.8287* | 0.8265* |
+| MMLongBench-Doc (490) | page | 0.6594 | 0.6659 | 0.6677 |
+| FinanceBench (150) | region | 0.3400 | 0.3216 | 0.3216 |
+
+The UDA-QA gain comes from the column order. The OHR-Bench gain comes from keeping
+bibliographies: some of its academic questions ask about citations.
+
+**Loss.** FinanceBench span recall in 1,000 words falls from 0.3112 to 0.2672 (interval by
+document -0.088 to -0.004), and on its 35 multi-page questions from 0.197 to 0.082. Column
+splitting itself is not the cause: 4 of 168 evidence pages are split and none of their
+questions changed. Text order on unsplit pages changed; 23 evidence rows lose and 12 gain.
+
+**Section boundaries** (PMC, 122 papers, error rates, 95% interval of 0.6.0 minus 0.5.0):
+
+| | published before | 0.5.0 | 0.6.0 | change |
+|---|---|---|---|---|
+| Pk | 0.3447 | 0.3551 | 0.3370 | -0.0181 [-0.0292, -0.0075] |
+| WindowDiff | 0.4240 | 0.4364 | 0.4326 | -0.0038 [-0.0152, +0.0073] |
+
+0.5.0 scores slightly worse than the published row. The likely cause is its rule that keeps
+text after a references heading, but this was not isolated. 0.6.0 wins it back on Pk and not
+on WindowDiff.
+
+**Hang found by CI.** `parse_many` forked its workers on Linux; with other threads running, a
+worker could deadlock and the pool never closed. Workers are now spawned.
+
+**Kept**, with `KEEP_REFERENCES = True` as the new default. Chunk sizes were not raised to win
+back the losses at five chunks.
+
+**Limits added in review:** at most `GUTTER_MAX_SPLITS` splits per page, and no splitting when
+most words have zero height.
+
+## Stage 40 -- Answers that span pages (2026-12-24)
+
+**Problem.** Questions whose evidence sits on 2+ pages have low all-evidence recall.
+
+**Diagnosis**, tuning half (documents whose name has an even SHA-256; 138 UDA-QA papers, 39
+MMLongBench documents, all with at least one such question). Evidence rows missing from the
+top 5, multi-page questions only. "Across a break": both passages within 2,500 characters,
+on two consecutive pages. MMLongBench names pages only, so that split is not possible there.
+
+| | questions | all-evidence@5 | missing rows | in no chunk | rank 6-10 | rank 11-20 | lower | beside a hit |
+|---|---|---|---|---|---|---|---|---|
+| UDA region, across a break | 79 | 0.595 | 56 | 0 | 40 | 15 | 1 | 41 |
+| UDA region, consecutive pages | 41 | 0.537 | 31 | 3 | 19 | 9 | 0 | 12 |
+| UDA region, pages apart | 58 | 0.414 | 44 | 0 | 31 | 10 | 3 | 21 |
+| UDA page, all three | 178 | 0.758 | 69 | 0 | 58 | 10 | 1 | 40 |
+| MMLongBench page, consecutive pages | 73 | 0.438 | 117 | 2 | 40 | 40 | 35 | 27 |
+| MMLongBench page, pages apart | 37 | 0.324 | 32 | 0 | 13 | 9 | 10 | 8 |
+
+The text is in the chunks and ranks too low. "Beside a hit" overlaps the rank columns, and
+means little on UDA: 5 of about 18 chunks are retrieved, so most chunks are beside a hit.
+Page breaks rarely cut anything: 774 of 1,205 in the UDA papers lie inside one chunk, and only
+74 of 346 paragraphs cut by a break have their halves in different chunks.
+
+**Chunker options.** Change against 200/500, multi-page questions, tuning half. R = recall
+at 2,000 words, A = all-evidence@5; * = 95% interval by document excludes zero.
+
+| | UDA region (178) R / A | UDA page R / A | MMLongBench page (110) R / A |
+|---|---|---|---|
+| drop running lines at the page edge | -0.008 / -0.011 | -0.007 / -0.022* | -0.012 / -0.018 |
+| that, and join paragraphs cut by the break | -0.004 / -0.011 | +0.009 / +0.000 | -0.014 / +0.000 |
+| overlap at every boundary | -0.001 / -0.006 | +0.008 / +0.000 | +0.045* / +0.091* |
+| no overlap | -0.001 / +0.000 | -0.002 / -0.006 | not run |
+| 150/350, overlap 50 | -0.001 / -0.096* | +0.041* / -0.051 | not run |
+| 100/250, overlap 40 | +0.019 / -0.146* | +0.050* / -0.129* | +0.058 / -0.045 |
+
+The furniture rule tried here removed only repeated lines and numbers at the outer edge of a
+page, not every repeated line. Joining did help one-page UDA questions (region R +0.035*),
+not MMLongBench ones (+0.012), and was not run on held-out documents.
+
+**Retriever options**, same chunks, same scores. These concern only our own retriever.
+
+| | UDA region R / A | UDA page R / A | MMLongBench page R / A |
+|---|---|---|---|
+| a neighbour of a top hit takes slot 5 | -0.002 / -0.039 | -0.013* / -0.101* | +0.003 / -0.036 |
+| chunks of the top hit's section first | -0.009 / -0.039* | -0.017* / -0.073* | -0.032* / -0.055 |
+| MMR diversity, 0.8 | +0.001 / +0.000 | -0.000 / -0.017 | -0.003 / +0.000 |
+| MMR diversity, 0.6 | -0.009 / -0.067* | +0.006 / -0.051 | +0.009 / -0.027 |
+| BM25 on words without punctuation | -0.005 / +0.000 | +0.011 / +0.022 | +0.027* / +0.000 |
+| embed 160-word windows, best one counts | -0.023 / +0.034 | -0.025 / -0.017 | -0.011 / -0.027 |
+
+Neighbours of the top one or two hits, and never taking adjacent chunks, lost 0.08 to 0.10
+region all-evidence@5 on 174 UDA questions. More chunks do help, but by giving more text: 8 instead of 5 lifts region
+all-evidence from 0.529 to 0.736 for 3,094 instead of 2,064 words.
+
+**Held-out half**, once per option. Actions runs 51497585130 (100/250, four corpora) and
+51499567280 (overlap at every boundary, without FinanceBench).
+
+| multi-page questions | n | 200/500 | 100/250 | overlap at boundaries |
+|---|---|---|---|---|
+| UDA region, recall at 2,000 words | 127 | 0.686 | +0.022 [-0.030, +0.075] | -0.004 [-0.032, +0.022] |
+| UDA page, recall at 2,000 words | 127 | 0.813 | +0.076 [+0.039, +0.115] | +0.001 [-0.021, +0.024] |
+| UDA region, all-evidence@5 | 127 | 0.488 | -0.134 [-0.218, -0.053] | +0.008 [-0.032, +0.048] |
+| UDA page, all-evidence@5 | 127 | 0.677 | -0.102 [-0.185, -0.016] | -0.016 [-0.072, +0.034] |
+| MMLongBench page, recall at 2,000 words | 99 | 0.632 | +0.050 [-0.003, +0.104] | +0.009 [-0.034, +0.050] |
+| MMLongBench page, all-evidence@5 | 99 | 0.374 | -0.020 [-0.090, +0.046] | +0.040 [-0.040, +0.115] |
+| FinanceBench region, recall at 2,000 words | 20 | 0.208 | +0.075 [+0.000, +0.175] | not run |
+
+Context at five chunks: 2,049 to 1,417 words on UDA and 1,779 to 1,221 on MMLongBench for
+100/250; within 15 words for overlap. On held-out OHR-Bench (1,922 questions), 100/250 gains
+0.026 region and 0.030 page recall at 2,000 words (both significant) and loses 0.013 span
+all-evidence@5 (significant).
+
+**Page mode is lenient.** It credits every page a chunk touches, for every tool, even for one
+short line. That rule was right about chunks that span pages. But when a chunk must hold 20
+words of a page (or half of a shorter page), MMLongBench multi-page all-evidence@5 falls from
+0.400 to 0.373, and the tuning gain of boundary overlap from +0.091 to +0.027. Not changed,
+because it would move every published page number.
+
+**Kept.** Only `Chunk.page_end`: a chunk that crossed a break named just its first page to
+the user. The harness already knew all pages, so no score moves. **Not kept:** everything
+else. 100/250 is the one real gain at equal words, but only by page, and it loses at five
+chunks; the setting is described in `config.py`.
+
+**Limits.** One embedder (MiniLM, which reads about 180 words of a chunk). FinanceBench has 35 such questions and was not diagnosed.
+Retriever options were scored on the
+tuning half only. Tuning blocks were parsed just before the 0.5.0 review fixes were merged;
+rebuilding the chunks changes one of the 138 UDA papers. Held-out runs use the merged code.

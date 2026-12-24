@@ -12,8 +12,8 @@ from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 def blocks_from_proposals(proposals: List[Proposal]) -> List[Block]:
     """Deduplicate one page's proposals (highest confidence wins) into blocks.
 
-    Blocks come back in confidence order with ``block_id`` and ``reading_order``
-    unset; ties keep detection order, so the result is deterministic.
+    Blocks come back in confidence order with ``block_id`` unset; ties keep detection
+    order, so the result is deterministic.
     """
     blocks: List[Block] = []
     for prop in sorted(proposals, key=lambda p: p.confidence, reverse=True):
@@ -29,6 +29,7 @@ def blocks_from_proposals(proposals: List[Proposal]) -> List[Block]:
                 ),
                 page_num=prop.page_num,
                 block_id="",
+                reading_order=prop.reading_order,
             )
         )
     return blocks

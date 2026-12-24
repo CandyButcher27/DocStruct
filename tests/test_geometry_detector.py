@@ -7,7 +7,6 @@ from docstruct.geometry.detector import (
     _group_words_into_lines,
     _is_caption,
     _line_kind,
-    _split_columns,
 )
 
 
@@ -52,22 +51,6 @@ def test_group_words_detects_bold_majority():
 def test_line_kind_header_by_size():
     assert _line_kind(_line(0, 100, size=18.0), body_median=10.0) == "header"
     assert _line_kind(_line(0, 100, size=10.5), body_median=10.0) == "body"
-
-
-def test_split_columns_single_when_no_gap():
-    lines = [_line(0, 100), _line(10, 110), _line(20, 120)]
-    cols = _split_columns(lines, page_width=600)
-    assert len(cols) == 1
-
-
-def test_split_columns_two_when_wide_gap():
-    left = [_line(20, 120), _line(30, 130)]
-    right = [_line(400, 500), _line(410, 510)]
-    cols = _split_columns(left + right, page_width=600)
-    assert len(cols) == 2
-    # leftmost column first
-    assert all(l.x0 < 200 for l in cols[0])
-    assert all(l.x0 >= 200 for l in cols[1])
 
 
 def test_cluster_graphics_merges_overlap_and_keeps_separate():
