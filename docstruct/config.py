@@ -260,6 +260,7 @@ FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition b
 # 0.889 on UDA-QA (n=127), region recall unchanged. At five chunks it loses 0.10 to 0.13
 # all-evidence recall there, so it is not the default (notes.md Stage 40).
 MAX_CHUNK_TOKENS = 500
+SPLIT_BLOCK_WORDS = 0  # cut longer text blocks at line ends; 0 keeps every block whole
 CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
 # Rank header levels by (font size, bold) instead of font size alone, so a bold and a

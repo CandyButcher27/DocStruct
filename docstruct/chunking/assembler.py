@@ -32,6 +32,7 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
+from dataclasses import replace
 from typing import Dict, List, Optional, Set
 
 from docstruct import config
@@ -99,6 +100,23 @@ def _running_line_ids(blocks: List[Block]) -> Set[str]:
 
 def _token_count(blocks: List[Block]) -> int:
     return sum(len((b.text or "").split()) for b in blocks)
+
+
+def _pieces(block: Block) -> List[Block]:
+    """A text block cut at line ends into parts of about ``SPLIT_BLOCK_WORDS`` words."""
+    limit = config.SPLIT_BLOCK_WORDS
+    if not limit or len((block.text or "").split()) <= limit:
+        return [block]
+    parts: List[List[str]] = [[]]
+    words = 0
+    for line in block.text.split("\n"):
+        n = len(line.split())
+        if parts[-1] and words + n > limit:
+            parts.append([])
+            words = 0
+        parts[-1].append(line)
+        words += n
+    return [replace(block, text="\n".join(lines)) for lines in parts]
 
 
 def _table_segments(block: Block) -> List[str]:
@@ -219,7 +237,7 @@ def build_chunks(
                 section_path=path,
                 page_num=blocks_in[0].page_num,
                 reading_order=blocks_in[0].reading_order,
-                source_block_ids=ids or [b.block_id for b in blocks_in],
+                source_block_ids=ids or list(dict.fromkeys(b.block_id for b in blocks_in)),
                 metadata=_metadata(path, blocks_in),
                 page_end=max(b.page_num for b in blocks_in),
             )
@@ -329,9 +347,10 @@ def build_chunks(
             ):
                 skip_reference(block)
                 continue
-            buffer_append(block)
-            if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:
-                flush_text(keep_overlap=True)
+            for piece in _pieces(block):
+                buffer_append(piece)
+                if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:
+                    flush_text(keep_overlap=True)
 
     flush_text()
 
