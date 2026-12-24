@@ -37,8 +37,8 @@ it was kept). Project memory is in `mimi/` (loaded below).
 9. **Internal arXiv corpus numbers are withdrawn** until regenerated gold lands; every
    ablation against `data/raw-pdfs/` returns MRR=0.0. A manifest is evidence about the
    files it was written from, and nothing else.
-10. **Two extraction defects are open** (cross-gutter text, full-width elements sorted
-    after columns). Rule 1 applies to fixing them.
+10. **The two column defects are fixed** since 0.6.0 (cross-gutter text, full-width elements
+    sorted after columns). Rule 1 applies to any further change of reading order.
 11. **Never delete the LumberChunker answer cache** (`.cache/lumberchunker/`, 96 files, 9,821 Gemini answers, about 500 Rs to regenerate). Gitignored, so `git clean` or `rm -rf .cache` destroys it. Backup: `../DocStruct_backups/lumberchunker-cache-2026-11-22/` and Actions artifact `lumber-cache` (90 days). Reuse it for every LumberChunker run; confirm it is present before any rerun.
 12. **Bounding-box datasets come from Roboflow Universe first**, not HuggingFace: HF CV
     datasets often ship images without annotations; Roboflow exports verified YOLO/COCO
@@ -54,7 +54,7 @@ its counts.
 ## Running things
 
 ```bash
-.venv/Scripts/python.exe -m pytest -q          # 220 tests (215+5 skipped), ~4 min
+.venv/Scripts/python.exe -m pytest -q          # 436 tests, ~2 min
 python -m docstruct.cli run data/raw-pdfs/doc1.pdf
 python scripts/ablate.py --name try --set MIN_CHUNK_TOKENS=300
 python scripts/fetch_ohrbench.py --limit 3     # also fetch_financebench.py, fetch_pmc.py

@@ -52,7 +52,7 @@ The reason the corpus mattered.
 ## 2. CPU-only, no new data — do these next
 
 ### 2.1 Reading order: done
-Columns are split at real gutters (`notes.md` Stage 35), which replaced `BAND_SPLIT`.
+Columns are split at real gutters (`notes.md` Stage 39), which replaced `BAND_SPLIT`.
 
 ### 2.2 MinerU baseline — free, and the field expects it
 OHR-Bench's `retrieval.zip` **already contains MinerU's parse of the exact pages**, so
@@ -70,8 +70,9 @@ numbers refer to papers that are no longer on disk.
 Explicit research questions; limitations split into internal / external / construct
 validity; corpus prose turned into a table; an artifact statement. All writing.
 
-### 2.6 Multi-evidence questions are not scored as a whole (future work)
-Added 2026-12-20. `fetch_financebench.py` explodes a question with N evidence blocks
+### 2.6 Multi-evidence questions scored as a whole: done
+All-evidence recall was added on 2026-12-24, with intervals resampled by document
+(`notes.md` Stage 35). The problem as written on 2026-12-20: `fetch_financebench.py` explodes a question with N evidence blocks
 into N independent gold rows, and Recall@k is `any(flags)` per row. A tool that
 retrieves the page-40 evidence but misses page 62 still scores full on the page-40
 row, so cross-page answers are never checked for completeness. The duplicated rows
@@ -115,7 +116,7 @@ route to calibrating the `# unvalidated` confidence constants.
 
 | Defect | State |
 |---|---|
-| Full-width blocks extracted across the column gutter | **Fixed** by splitting at gutters before lines are built (`notes.md` Stage 35). |
+| Full-width blocks extracted across the column gutter | **Fixed** by splitting at gutters before lines are built (`notes.md` Stage 39). |
 | Full-width elements sort after the columns | **Fixed**, same change. |
 | `fetch_dataset_v2.py` dedupes against the manifest, not disk | **Known since `futureplans.md`**, and it is what destroyed the corpus. Do not revive that script without fixing it to key on `arxiv_id`. |
 | 8 min to parse a figure-dense paper; 4h for a 200-page filing | Open. Sharpest practical limitation; two candidate fixes in `notes.md` Stage 18. |
