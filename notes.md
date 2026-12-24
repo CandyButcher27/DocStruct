@@ -2457,3 +2457,68 @@ chunks; the setting is described in `config.py`.
 Retriever options were scored on the
 tuning half only. Tuning blocks were parsed just before the 0.5.0 review fixes were merged;
 rebuilding the chunks changes one of the 138 UDA papers. Held-out runs use the merged code.
+
+## Stage 41 -- Tables without ruled lines (2026-12-24)
+
+**Problem.** Tables were found from ruled lines only. Filings and many papers rule little or
+nothing, so their tables were read as prose. Two older defects were next to it: a text block
+that overlapped a table was dropped, and a table's words could also appear in a text block.
+
+**What changed.** A table is a run of consecutive rows inside one reading region whose words
+fall into a label column and number columns, so finding one cannot move or lose a word. A
+run needs at least three data rows, mostly numbers. Header rows, section headings and wrapped
+labels are added from the rows around it. Each word is in the text flow or in one table. The
+chunk text is the page's own rows; the grid is in `Document.tables` and Markdown.
+
+**Structure.** FinTabNet, ICDAR 2013 and tableless pages, split by document. Thresholds were
+chosen on the tuning half. The held-out half was scored once per version.
+
+| | tuning, before | tuning, after | held out, before | held out, after |
+|---|---|---|---|---|
+| FinTabNet tables | 115 | 115 | 122 | 122 |
+| precision / recall at IoU 0.5 | 0.308 / 0.035 | 0.685 / 0.887 | 0.500 / 0.090 | 0.642 / 0.779 |
+| cell adjacency F1, end to end | 0.013 | 0.824 | 0.083 | 0.766 |
+| cell adjacency F1, gold box | 0.026 | 0.879 | 0.095 | 0.858 |
+| ICDAR 2013 tables | 101 | 101 | 57 | 57 |
+| precision / recall at IoU 0.5 | 0.578 / 0.663 | 0.933 / 0.960 | 0.738 / 0.544 | 0.790 / 0.860 |
+| cell adjacency F1, end to end | 0.525 | 0.917 | 0.492 | 0.836 |
+| cell adjacency F1, gold box | 0.409 | 0.918 | 0.334 | 0.849 |
+| false tables, OHR-Bench | 9.0/100 of 67 | 0.0 | 12.6/100 of 87 | 1.1 |
+| false tables, olmOCR | 35.7/100 of 28 | 0.0 | 34.2/100 of 38 | 5.3 |
+| false tables, OmniDocBench | 18.0/100 of 100 | 3.0 | 34.7/100 of 72 | 9.7 |
+
+"Before" is 877a079 for tuning and 0404ca4 for held out. By their extracted cells, most
+FinTabNet detections without a gold box look like tables that FinTabNet does not annotate;
+the pages were not checked by eye.
+
+**Text and order.** 359 OHR-Bench pages: words missing from chunks 393 to 3, and those three
+are glued words that are now split. OmniDocBench multi-column sample (50 pages): intact 0.981
+to 0.981, order 0.903 to 0.905. olmOCR sample (747 tests): text 0.809 to 0.807, chunks 0.803
+to 0.801. All three were run on the code kept.
+
+**Retrieval.** Change in recall at 2,000 words against 0.6.0, interval by document.
+
+| | n | each table its own chunk, run 51540731410 | small tables in the text, run 51559438643 |
+|---|---|---|---|
+| OHR-Bench span | 3,513 / 3,558 | -0.005 [-0.013, +0.002] | -0.002 [-0.009, +0.005] |
+| OHR-Bench region | 3,513 / 3,558 | -0.005 [-0.015, +0.005] | +0.000 [-0.008, +0.008] |
+| OHR-Bench page | 3,513 / 3,558 | -0.001 [-0.011, +0.009] | -0.014* [-0.029, -0.001] |
+| OHR academic region | 631 | -0.032* [-0.066, -0.002] | +0.003 [-0.017, +0.021] |
+| OHR finance page | 736 | +0.011 [-0.025, +0.047] | -0.040* [-0.085, -0.009] |
+| FinanceBench region | 150 | +0.070* [+0.006, +0.137] | +0.013 [-0.052, +0.079] |
+
+Opening a table chunk with its caption, on 20 of those OHR-Bench documents (run 51553474301),
+brings the academic loss to region -0.018 [-0.044, +0.006] and span -0.020 [-0.045, +0.002].
+Finance span still loses 0.016* [-0.026, -0.005]. Keeping only captioned small tables in the
+text (run 51562150592) scores like that, so it was dropped.
+
+**Kept.** Detection, and every table as its own chunk opened by its caption or the 40 words
+before it. It keeps the FinanceBench design at the cost of a small loss on OHR-Bench finance
+span. **Not kept:** small tables in the text, repeated header rows in split tables (no gain),
+and merging over page breaks (about 1 true continuation in 27 candidate pairs, 501 pages).
+
+**Limits.** The exact code kept has no four-corpus run: 51540731410 predates three commits
+(malformed numbers, captions, section headings) and lost six documents to a crash fixed
+since. The choice of chunk design was made on OHR-Bench documents of both halves. Known
+misses: exhibit lists, tables of text without numbers, tables beside prose. Known false
+tables: chart axes on slides, and equations.

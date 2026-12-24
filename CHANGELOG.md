@@ -13,9 +13,10 @@ All notable changes are documented here. This project adheres to
   grid.
 
 ### Changed
-- A `table` chunk opens with up to `TABLE_CONTEXT_TOKENS` (40) words that stand before the
-  table on its page. The rows themselves stay as they are on the page. Chunks change on
-  most PDFs that hold tables, so rebuild existing indexes.
+- A `table` chunk opens with its caption or, without one, with up to `TABLE_CONTEXT_TOKENS`
+  (40) words that stand before the table on its page. A table caption no longer makes a
+  `figure_caption` chunk of its own. Rows read as they do on the page. Chunks change on most
+  PDFs that hold tables, so rebuild existing indexes.
 - `TABLE_TEXT_STRATEGY_FALLBACK` is gone; the new detection replaces it.
 
 ### Fixed
