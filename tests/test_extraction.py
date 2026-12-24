@@ -75,6 +75,18 @@ def test_partial_grid_is_rejected_so_raw_text_wins():
     assert not _grid_covers_region("header row", raw)
 
 
+def test_grid_of_shaded_bands_is_rejected():
+    from docstruct.extraction.table_extractor import _is_sound
+
+    def sound(grid):
+        return _is_sound(grid, serialize_table(grid))
+
+    assert sound([["Sales", "$ 10.5 (1)", "(2.0)"], ["Costs in 2018 and 2019", "4", "5"]] * 3)
+    assert not sound([["Net income $ 22,618 $ 18,348 $ 19,788"]] * 3)
+    assert not sound([["Net income", "$", "22,618"]] * 3)
+    assert not sound([["Sales\nCosts\nTax", "1.5\n2.5\n3.5"]] * 3)
+
+
 def test_empty_region_never_rejects_the_grid():
     assert _grid_covers_region("", "")
 
@@ -150,10 +162,43 @@ def test_partial_grid_loses_no_text_in_tables_or_markdown(monkeypatch):
             return raw
 
     monkeypatch.setattr(te, "crop_objects", lambda page, bbox, kinds: Region())
-    monkeypatch.setattr(te, "extract_table", lambda region: [["Model", "Score"]])
+    monkeypatch.setattr(te, "_ruled_grid", lambda region: [["Model", "Score"]])
+    monkeypatch.setattr(te, "_word_grid", lambda region: None)
     block = _tbl_block("t", 0, 0, None)
     te.populate_tables(None, [block])
     assert block.text == raw
     assert [" ".join(row) for row in block.table_data] == raw.splitlines()
     markdown = Document("unused.pdf", [block], [], {}).markdown
     assert all(line in markdown for line in raw.splitlines())
+
+
+def _lines(tmp_path, content, **overrides):
+    import docstruct
+    from tests.raw_pdf import write_pdf
+
+    path = write_pdf(tmp_path / "t.pdf", [(b"/MediaBox[0 0 612 792]", b"BT 72 700 Td " + content + b"ET")])
+    return docstruct.parse(str(path), config=overrides or None).text.split("\n")
+
+
+BIG, SMALL = b"/F1 10 Tf 0 Ts ", b"/F1 6 Tf "
+
+
+def test_scripts_stay_with_the_character_they_follow(tmp_path):
+    content = (BIG + b"(limited by the H) Tj " + SMALL + b"-3 Ts (2) Tj " + BIG + b"( supply of 10) Tj "
+               + SMALL + b"5 Ts (3) Tj " + BIG + b"( cells) Tj ")
+    assert _lines(tmp_path, content) == ["limited by the H2 supply of 103 cells"]
+
+
+@pytest.mark.parametrize("content", [
+    # A fraction: one script-sized run over another.
+    BIG + b"(take y=) Tj " + SMALL + b"5 Ts [(35) 1112] TJ -4 Ts (47) Tj " + BIG + b"( of it) Tj ",
+    # A smaller line set tight under a larger one, or lower down beside it.
+    BIG + b"(Main line of the text) Tj 0 -8 Td " + SMALL + b"(a small note below it) Tj ",
+    BIG + b"(Main) Tj 60 -6 Td " + SMALL + b"(a small note beside it) Tj ",
+    # Text of one size with very tight leading.
+    BIG + b"(first line) Tj 0 -7 Td (second line) Tj ",
+    # A drop cap.
+    b"/F1 30 Tf (T) Tj 18.5 12 Td " + BIG + b"(his is the first) Tj 0 -12 Td (and the second line) Tj ",
+])
+def test_text_that_is_no_script_is_not_moved(tmp_path, content):
+    assert _lines(tmp_path, content) == _lines(tmp_path, content, SCRIPT_MAX_SIZE=0.0)

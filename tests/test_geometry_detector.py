@@ -1,12 +1,13 @@
 import random
 
 from docstruct import config
+from docstruct.geometry.columns import group_rows
 from docstruct.geometry.detector import (
     _Line,
     _cluster_graphics,
-    _group_words_into_lines,
     _is_caption,
     _line_kind,
+    _lines,
 )
 
 
@@ -32,7 +33,7 @@ def test_group_words_into_lines_clusters_by_top():
         _word("world", 45, 100, 90, 110),   # same line
         _word("next", 0, 130, 40, 140),     # new line
     ]
-    lines = _group_words_into_lines(words)
+    lines = _lines(group_rows(words))
     assert len(lines) == 2
     assert lines[0].text == "Hello world"
     assert lines[1].text == "next"
@@ -44,7 +45,7 @@ def test_group_words_detects_bold_majority():
         _word("B", 12, 0, 22, 10, font="Arial-BoldMT"),
         _word("c", 24, 0, 34, 10, font="Arial"),
     ]
-    line = _group_words_into_lines(words)[0]
+    line = _lines(group_rows(words))[0]
     assert line.bold is True
 
 

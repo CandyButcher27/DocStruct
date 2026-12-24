@@ -47,6 +47,46 @@ Same PDF in, same chunks out. No LLM is called anywhere on this path.
 
 ## Entry points
 
+### `rag(pdf, *, rerank=False, **options) -> Rag`
+
+From a PDF, or a list of them, to a prompt for any LLM. `options` are those of `parse`.
+
+```python
+pdf = docstruct.rag("report.pdf")
+
+pdf.search(question, max_words=6000)   # list[Passage], best first
+pdf.prompt(question, max_words=6000)   # question + numbered passages, as one string
+pdf.ask(question, llm, max_words=6000) # llm(prompt); llm is any function str -> str
+pdf.documents                          # the parsed Documents
+```
+
+A `Passage` has `.text`, `.citation` ("report.pdf, page 4, Results"), `.score`, `.source` and
+`.chunk`. `max_words` counts the passages, about 8,000
+tokens by default; lower it for a small model. The last passage is cut to stay inside it; `.chunk.content` is the whole text.
+
+For example, with the Anthropic SDK:
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+
+def my_llm(prompt):
+    reply = client.messages.create(model="claude-opus-5-6", max_tokens=4000,
+                                   messages=[{"role": "user", "content": prompt}])
+    return "".join(b.text for b in reply.content if b.type == "text")
+```
+
+`rerank=True` reorders the best matches with a small local model. It needs
+`docstruct-rag[retrieval]`, downloads the model on first use and takes seconds per question on
+a CPU. Against word search alone, it found more of the evidence on financial filings, papers
+and mixed long documents, and less on OHR-Bench, so test it on your own files.
+
+Search matches words (BM25), so ask with the words the document uses. Documents shorter than
+`max_words` are passed whole. Chunks are smaller here than in `parse` (50 to 150 words, not 200
+to 500), so more places in the document fit in the prompt; set `config` to change that. If no word of the question occurs, you get the start of the text.
+A PDF without text raises `EmptyDocumentError`.
+
 ### `parse(pdf_path, **options) -> Document`
 
 The main entry point.
@@ -128,7 +168,7 @@ only the batch iteration order that varies.
 | `.blocks` | `list[Block]` | Pre-chunking layout regions, with bboxes and confidence |
 | `.pages()` | `dict[int, str]` | Text keyed by page number |
 | `.sections()` | `list[str]` | Section paths in document order |
-| `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids. When the ruled grid misses part of the table, each row is one text line in a single cell |
+| `.tables` | `list[(rows, page, section)]` | Tables as cell grids, ruled or not. When neither the rules nor the word positions give columns, each row is one text line in a single cell |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
 | `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
 | `.diagnostics` | `dict` | `pages` (all pages, blank ones included), `n_blocks`, `n_chunks`, `likely_scanned`, and `rotated_pages` when there are any |

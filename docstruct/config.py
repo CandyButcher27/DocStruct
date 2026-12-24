@@ -64,6 +64,13 @@ CAPTION_MAX_DISTANCE = 100.0
 # run together ("IreneAmerini1,ElenaBalashova2"). Scaling the tolerance by font size
 # instead fixes small text without over-splitting large headings.
 TEXT_X_TOLERANCE_RATIO = 0.15
+# A subscript or superscript is this small next to the character it follows, and this
+# close to it (ems). The lower bound keeps the text beside a drop cap out. On the tuning
+# half of the olmOCR order tests the rule takes 0.853 to 0.875; 0.5, 0.75-0.95 and
+# 0.1-0.5 in place of the three values below give 0.869, 0.875 and 0.872-0.875.
+SCRIPT_MIN_SIZE = 0.4
+SCRIPT_MAX_SIZE = 0.85
+SCRIPT_MAX_GAP = 0.25
 # Collapse the duplicated offset glyphs that faux-bold rendering produces
 # ("Trannsfer hhave mmeanings") with pdfplumber's page.dedupe_chars before
 # extraction. Fixes the doubled-glyph bug on doc1. [MEASURE on doc1 + full ablation]
@@ -130,6 +137,7 @@ PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
+HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
 # Font-weight markers that signal emphasis (headers), beyond plain "bold".
 BOLD_FONT_MARKERS = ("bold", "black", "heavy", "semibold", "medium", "-medi")
 HEADER_BOLD_BONUS = 0.05        # confidence bump for bold headers
@@ -151,15 +159,47 @@ FIGURE_OVERLAP_BY_AREA = False
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
-# the region, fall back to raw region text so no rows are silently dropped.
+# the region, build the grid from the words instead.
 TABLE_GRID_MIN_COVERAGE = 0.85
-# When ruled-line extraction finds no grid, retry with pdfplumber's text strategy so
-# borderless tables get a grid. The TABLE_GRID_MIN_COVERAGE guard still protects against a bad
-# grid replacing good raw text. [MEASURE + eyeball financial-domain PDFs]
-TABLE_TEXT_STRATEGY_FALLBACK = False
 # Extra settings forwarded to pdfplumber find_tables()/extract_tables() (snap/join
 # tolerance, etc.). Empty = pdfplumber defaults. A home for tuning the corpus reaches.
 TABLE_SETTINGS: dict = {}
+# --- Tables without a ruled grid (geometry/tables.py) ---
+# Lengths are in median word heights. Chosen on the tuning half of FinTabNet (96 pages,
+# 115 tables), ICDAR 2013 (146 pages, 101 tables) and 195 pages without a table. "F1" is
+# cell adjacency inside the gold box, FinTabNet / ICDAR.
+# A wider gap starts a new cell. F1 0.876 / 0.903; at 1.3 it is 0.872 / 0.889.
+TABLE_CELL_GAP = 1.0
+# Enough between two numbers, or on a column separator. At 0.25 F1 is 0.845 / 0.880.
+TABLE_NARROW_GAP = 0.35
+# Narrowest empty strip between two columns. At 0.5 F1 is 0.865 / 0.900.
+TABLE_COLUMN_GAP = 0.2
+# One cell per this many rows may cross a separator. With none, 0.874 / 0.892; with one
+# per 10 rows, 0.876 / 0.903; per 5 rows, 0.879 / 0.913.
+TABLE_ROWS_PER_CROSSING = 5
+# With 4, recall on FinTabNet falls from 0.870 to 0.757. Two rows pass only with two
+# full number columns.
+TABLE_MIN_DATA_ROWS = 3
+# Share of numbers that makes a column numeric. At 0.4 tables appear on 3 more of the
+# pages without one; 0.8 changes nothing.
+TABLE_NUMERIC_SHARE = 0.6
+# Share of rows a column must fill. At 0.3 there are 5 more false tables, 0.7 gains none.
+TABLE_COLUMN_FILL = 0.5
+# Longest text, in characters, that can stand as a value ("Yes", "Level 2"). At 20 ICDAR
+# precision falls from 0.897 to 0.882; at 6 FinTabNet precision falls from 0.662 to 0.649.
+TABLE_SHORT_CELL = 12
+# Rows without a value inside a table. At 1 tables break up: ICDAR recall 0.921, not 0.950.
+TABLE_MAX_LABEL_ROWS = 3
+# Largest step from row to row. ICDAR recall is 0.941 at 2.4, 0.950 at 3.2, 0.960 at 4.5.
+TABLE_ROW_GAP = 4.5
+# At 3 ICDAR recall is 0.941, not 0.950; 10 changes nothing.
+TABLE_MAX_HEADER_ROWS = 6
+# Largest step between the lines of one wrapped cell. At 1.2 F1 is 0.870 / 0.892.
+TABLE_WRAP_PITCH = 1.4
+# Rules that only shade bands leave cells with a bare "$", two numbers side by side, or
+# this many numbers stacked. With this many such cells the grid comes from the words.
+# End-to-end F1 on ICDAR: 0.902 at 3, 0.886 at 1, 0.872 without the check.
+TABLE_MISRULED_CELLS = 3
 # Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
 # 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
 # gets no table detection: its text is kept as text blocks and a warning is logged.
@@ -172,6 +212,11 @@ TABLE_MAX_INTERSECTIONS = 5000
 # for "what was X in Q3" lookups). [MEASURE — keyvalue likely needs table-targeted
 # gold; the substring benchmark penalizes breaking cell adjacency]
 TABLE_SERIALIZATION = "plaintext"
+# Words before a table without a caption, up to its heading, that open its chunk: a table
+# alone rarely says what it shows. Five OHR-Bench filings, 365 questions, every table in a
+# chunk of its own, recall at 2,000 words with and without: region 0.758 and 0.661, page
+# 0.868 and 0.853, span 0.619 and 0.612.
+TABLE_CONTEXT_TOKENS = 40
 # Split an oversized table into multiple row-segment chunks (repeating the header
 # row) instead of emitting one chunk many times MAX_CHUNK_TOKENS. [MEASURE — ~neutral
 # on arXiv, protective on financial docs]
@@ -215,6 +260,7 @@ FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition b
 # 0.889 on UDA-QA (n=127), region recall unchanged. At five chunks it loses 0.10 to 0.13
 # all-evidence recall there, so it is not the default (notes.md Stage 40).
 MAX_CHUNK_TOKENS = 500
+SPLIT_BLOCK_WORDS = 0  # cut longer text blocks at line ends; 0 keeps every block whole
 CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
 # Rank header levels by (font size, bold) instead of font size alone, so a bold and a
@@ -274,6 +320,20 @@ EMBEDDING_PREFIXES = {
 }
 COLLECTION_NAME = "docstruct"
 RETRIEVAL_TOP_K = 5
+
+# docstruct.rag(): BM25 with the usual constants, the ones the benchmark ran with.
+BM25_K1 = 1.5
+BM25_B = 0.75
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
+# rag() fills a word budget, so it wants smaller chunks than a retriever that takes five.
+# Six sizes on four corpora, chosen on half the documents (notes.md Stage 45). On the other
+# half, recall at 2,000 words, 200/500 -> these: page 0.725 -> 0.824 on MMLongBench-Doc,
+# 0.824 -> 0.945 on UDA-QA, 0.424 -> 0.489 on FinanceBench; OHR-Bench region 0.861 -> 0.865.
+RAG_CHUNKS = {"MIN_CHUNK_TOKENS": 50, "MAX_CHUNK_TOKENS": 150, "CHUNK_OVERLAP_TOKENS": 25,
+              "SPLIT_BLOCK_WORDS": 50}
+# 116 FinanceBench questions answered by an LLM: 64 and 65 correct (two graders) with 2,000
+# words, 73 and 74 with 6,000 (+0.078 [+0.014, +0.145] by filing, notes.md Stage 46).
+RAG_MAX_WORDS = 6000
 
 # --- LLM (eval-only: Q&A generation + optional judge; never in the pipeline) ---
 LLM_MODEL = "gpt-oss:120b"      # Ollama cloud, open-weights; override via DOCSTRUCT_LLM_MODEL

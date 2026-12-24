@@ -5,8 +5,9 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - header     -> updates the section path; its text opens the chunk it introduces
                 (``INLINE_HEADER_TEXT``), so headings stay retrievable
 - text       -> accumulated under the current section up to MAX_CHUNK_TOKENS
-- table      -> atomic chunk (plaintext rows), never split
-- caption    -> figure_caption chunk, linked to its target figure/table
+- table      -> atomic chunk (plaintext rows), never split, opened by its caption or,
+                without one, by the last ``TABLE_CONTEXT_TOKENS`` words before it
+- caption    -> part of its table's chunk, or a figure_caption chunk linked to its figure
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
 - references -> citation text under a references heading becomes "references" chunks
@@ -31,6 +32,7 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
+from dataclasses import replace
 from typing import Dict, List, Optional, Set
 
 from docstruct import config
@@ -100,6 +102,23 @@ def _token_count(blocks: List[Block]) -> int:
     return sum(len((b.text or "").split()) for b in blocks)
 
 
+def _pieces(block: Block) -> List[Block]:
+    """A text block cut at line ends into parts of about ``SPLIT_BLOCK_WORDS`` words."""
+    limit = config.SPLIT_BLOCK_WORDS
+    if not limit or len((block.text or "").split()) <= limit:
+        return [block]
+    parts: List[List[str]] = [[]]
+    words = 0
+    for line in block.text.split("\n"):
+        n = len(line.split())
+        if parts[-1] and words + n > limit:
+            parts.append([])
+            words = 0
+        parts[-1].append(line)
+        words += n
+    return [replace(block, text="\n".join(lines)) for lines in parts]
+
+
 def _table_segments(block: Block) -> List[str]:
     """Rendered text for a table block: one string, or several when TABLE_SPLIT_ROWS
     splits an oversized table by rows (repeating the header row per segment)."""
@@ -125,6 +144,22 @@ def _table_segments(block: Block) -> List[str]:
     if len(current) > 1:
         segments.append(serialize_table(current))
     return segments or ([text] if text.strip() else [])
+
+
+def _table_context(ordered: List[Block], index: int) -> List[Block]:
+    """Blocks before a table that say what it shows, back to the nearest heading."""
+    context: List[Block] = []
+    for block in reversed(ordered[:index]):
+        if (
+            block.page_num != ordered[index].page_num
+            or block.label in ("table", "figure")
+            or _token_count(context) >= config.TABLE_CONTEXT_TOKENS
+        ):
+            break
+        context.insert(0, block)
+        if block.label == "header":
+            break
+    return context
 
 
 def _snapshot(section: SectionPath) -> SectionPath:
@@ -161,6 +196,11 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
+    tables = {b.block_id for b in ordered if b.label == "table" and (b.text or "").strip()}
+    captions: Dict[Optional[str], List[Block]] = defaultdict(list)
+    for block in ordered:
+        if block.label == "caption" and block.caption_target_id in tables:
+            captions[block.caption_target_id].append(block)
 
     def is_page_line(block: Block) -> bool:
         text = (block.text or "").strip()
@@ -197,7 +237,7 @@ def build_chunks(
                 section_path=path,
                 page_num=blocks_in[0].page_num,
                 reading_order=blocks_in[0].reading_order,
-                source_block_ids=ids or [b.block_id for b in blocks_in],
+                source_block_ids=ids or list(dict.fromkeys(b.block_id for b in blocks_in)),
                 metadata=_metadata(path, blocks_in),
                 page_end=max(b.page_num for b in blocks_in),
             )
@@ -279,12 +319,20 @@ def build_chunks(
         elif block.label == "table":
             if config.BREAK_TEXT_ON_TABLE:
                 boundary_flush()
+            context = captions.get(block.block_id, [])
+            lead = "\n".join(b.text or "" for b in context)
+            if not context and refs_level is None:
+                context = _table_context(ordered, index)
+                words = [w for b in context for w in (b.text or "").split()]
+                lead = " ".join(words[-config.TABLE_CONTEXT_TOKENS :])
             for segment in _table_segments(block):
-                emit("table", segment, [block])
+                emit("table", f"{lead}\n{segment}", [block, *context])
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:
                 boundary_flush()
+            if block.caption_target_id in captions:
+                continue  # it opens the chunk of its table
             ids = [block.block_id]
             if block.caption_target_id:
                 ids.append(block.caption_target_id)
@@ -299,9 +347,10 @@ def build_chunks(
             ):
                 skip_reference(block)
                 continue
-            buffer_append(block)
-            if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:
-                flush_text(keep_overlap=True)
+            for piece in _pieces(block):
+                buffer_append(piece)
+                if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:
+                    flush_text(keep_overlap=True)
 
     flush_text()
 

@@ -69,6 +69,15 @@ def test_nested_proposal_below_iou_threshold_is_kept():
     assert len(blocks) == 2
 
 
+def test_text_is_never_dropped_for_overlapping_a_table():
+    """Losing the block would lose the footnotes that share it with table lines."""
+    blocks = blocks_from_proposals([
+        make_proposal("table", 0.80, make_bbox(0, 0, 200, 200), "g0"),
+        make_proposal("text", 0.70, make_bbox(0, 20, 200, 260), "g1"),
+    ])
+    assert [b.label for b in blocks] == ["table", "text"]
+
+
 def test_text_is_not_dropped_for_a_table_on_another_page(label_aware):
     table = _blk("t", "table", make_bbox(0, 0, 200, 200), "alpha beta gamma delta")
     later = _blk("x", "text", make_bbox(10, 10, 90, 90), "alpha beta gamma", page=1)

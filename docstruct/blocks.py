@@ -13,11 +13,14 @@ def blocks_from_proposals(proposals: List[Proposal]) -> List[Block]:
     """Deduplicate one page's proposals (highest confidence wins) into blocks.
 
     Blocks come back in confidence order with ``block_id`` unset; ties keep detection
-    order, so the result is deterministic.
+    order, so the result is deterministic. Text always stays: the detector puts each
+    word in one block, so dropping a text block for its overlap would lose words.
     """
     blocks: List[Block] = []
     for prop in sorted(proposals, key=lambda p: p.confidence, reverse=True):
-        if any(bbox_overlap(prop.bbox, b.bbox) > config.NMS_IOU_THRESHOLD for b in blocks):
+        if prop.label in ("table", "figure") and any(
+            bbox_overlap(prop.bbox, b.bbox) > config.NMS_IOU_THRESHOLD for b in blocks
+        ):
             continue
         blocks.append(
             Block(

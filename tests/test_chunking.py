@@ -13,13 +13,13 @@ def drop_references(monkeypatch):
     monkeypatch.setattr(config, "KEEP_REFERENCES", False)
 
 
-def _blk(bid, label, text, ro, font_size=None, height=12, caption_target=None):
+def _blk(bid, label, text, ro, font_size=None, height=12, caption_target=None, page=0):
     box = make_bbox(0, ro * 50, 100, ro * 50 + height)
     return Block(
         bbox=box,
         label=label,
         confidence=ConfidenceBreakdown(0.0, 0.8),
-        page_num=0,
+        page_num=page,
         block_id=bid,
         reading_order=ro,
         font_size=font_size,
@@ -170,7 +170,37 @@ def test_table_is_atomic_chunk():
     chunks = build_chunks(blocks)
     table_chunks = [c for c in chunks if c.chunk_type == "table"]
     assert len(table_chunks) == 1
-    assert table_chunks[0].source_block_ids == ["tb"]
+    assert table_chunks[0].source_block_ids == ["tb", "h"]
+    assert table_chunks[0].content.startswith("Data\n| a | b |")
+
+
+def test_table_chunk_opens_with_its_caption_wherever_it_stands():
+    blocks = [
+        _blk("p", "text", "unrelated words", 0),
+        _blk("t", "table", "a 1", 1),
+        _blk("c", "caption", "Table 1: scores", 2, caption_target="t"),
+        _blk("f", "figure", "", 3),
+        _blk("d", "caption", "Figure 1: a plot", 4, caption_target="f"),
+    ]
+    chunks = build_chunks(blocks)
+    assert [(c.chunk_type, c.content) for c in chunks] == [
+        ("text", "unrelated words"),
+        ("table", "Table 1: scores\na 1"),
+        ("figure_caption", "Figure 1: a plot"),
+    ]
+
+
+def test_table_context_stops_at_the_word_limit_and_the_page():
+    blocks = [
+        _blk("old", "text", "previous page", 0),
+        _blk("p", "text", " ".join(f"w{i}" for i in range(100)), 1, page=1),
+        _blk("t1", "table", "a 1", 2, page=1),
+        _blk("t2", "table", "b 2", 3, page=1),
+        _blk("t3", "table", "c 3", 4, page=2),
+    ]
+    tables = [c.content for c in build_chunks(blocks) if c.chunk_type == "table"]
+    n = config.TABLE_CONTEXT_TOKENS
+    assert tables == [" ".join(f"w{i}" for i in range(100 - n, 100)) + "\na 1", "b 2", "c 3"]
 
 
 def test_caption_becomes_figure_caption_linked_to_target():
@@ -500,5 +530,16 @@ def test_chunk_over_a_page_break_names_both_pages():
     assert (chunk.page_num, chunk.page_end) == (3, 4)
     meta = Document("x.pdf", blocks, [chunk], {})._metadata(chunk)
     assert (meta["page"], meta["page_end"]) == (3, 4)
-    assert "pages 3-4" in RetrievalResult("c", "", "text", 3, "", 0.5, 4).citation()
-    assert "(page 3," in RetrievalResult("c", "", "text", 3, "", 0.5, 3).citation()
+    assert "pages 4-5" in RetrievalResult("c", "", "text", 3, "", 0.5, 4).citation()
+    assert "(page 4," in RetrievalResult("c", "", "text", 3, "", 0.5, 3).citation()
+
+
+def test_a_long_block_is_cut_at_line_ends_only_when_asked():
+    lines = [f"line {n} has five words" for n in range(40)]
+    block = [_blk("a", "text", "\n".join(lines), 0)]
+    assert len(build_chunks(block)) == 1
+    with config.override(SPLIT_BLOCK_WORDS=20, MIN_CHUNK_TOKENS=20, MAX_CHUNK_TOKENS=40, CHUNK_OVERLAP_TOKENS=0):
+        chunks = build_chunks(block)
+    assert max(len(c.content.split()) for c in chunks) <= 60
+    assert "\n".join(c.content for c in chunks).split("\n") == lines
+    assert all(c.source_block_ids == ["a"] for c in chunks)

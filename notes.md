@@ -2457,3 +2457,274 @@ chunks; the setting is described in `config.py`.
 Retriever options were scored on the
 tuning half only. Tuning blocks were parsed just before the 0.5.0 review fixes were merged;
 rebuilding the chunks changes one of the 138 UDA papers. Held-out runs use the merged code.
+
+## Stage 41 -- Paragraphs taken for headings (2026-12-24)
+
+**Problem.** Heading size is judged against the median line of the page. On a page of tables,
+figure labels or affiliations the normal text is the large text, so paragraphs became
+headings, three lines each. One, "72 tokens perform best on ...", read as section number 72.
+
+**Change.** More than `HEADER_RUN_MAX_WORDS` words in one style without a gap are body text. A
+heading directly above in another size or weight stays a heading.
+
+**Measured** (Actions run 51555658785, against 0.6.0). Recall in 2,000 words has no clear change
+on any corpus. Clear losses: OHR-Bench finance, page, 1,000 words 0.7306 to 0.7115; OHR-Bench
+all, page, 0.7952 to 0.7893; UDA-QA, page, 0.6101 to 0.6036. Gains: MRR on UDA-QA span +0.0044
+and OHR-Bench manuals region +0.0064. On seven papers, 19 false headings are gone from three of
+them (two real ones come back clean) and four papers do not change. **Kept** because a wrong
+section name is wrong in every citation after it, not for retrieval.
+
+## Stage 42 -- Text that was in the PDF but lost or garbled (2026-12-24)
+
+**Changed.** Three separate causes, found on the olmOCR order pages.
+1. An ICC colour profile without `/N` made pdfminer reject the file. It now counts as RGB.
+   Only our own page interpreter does this; pdfminer itself is not patched.
+2. `attach_scripts`: a small character drawn right after a bigger one, and touching it, takes
+   that character's row. A script over or under another one (small fractions, `x_i^2`) is left
+   as it was, because on one row the two would interleave.
+3. Type 3 fonts whose own matrix flips the glyph back upright are no longer called mirrored,
+   and take their height from the font's glyph box.
+
+**Order tests** (tuned on "tune"; "held" scored once, at the end).
+
+| | tune (375) | held (372) |
+|---|---|---|
+| 0.6.0 | 0.792 | 0.871 |
+| with fixes 1 and 3 | 0.853 | not run |
+| with all three | 0.875 | 0.892 |
+| PyMuPDF4LLM | 0.832 | 0.860 |
+| the PDF's own text stream | 0.856 | 0.850 |
+
+Tune: +15 tests from the crash, +8 from Type 3, +8 from scripts, none lost. Held: +9, -1 (a
+physics page where some subscripts still fall off their row).
+
+**Other public sets**, 0.6.0 to now. OmniDocBench paragraphs intact 1,571 to 1,570 of 1,632;
+neighbours in order 1,565 both. Rows kept: FinTabNet 263 of 283 both, ICDAR 2,294 of 2,458 both.
+
+**Retrieval** (Actions run 51562755450, 0.6.0 against cd59b73, all questions, interval by document).
+
+| | recall, 1,000 words | recall, 2,000 words |
+|---|---|---|
+| OHR-Bench span (3,558) | +0.001 [-0.000, +0.003] | +0.002 [+0.000, +0.004] |
+| OHR-Bench region | +0.000 [-0.001, +0.002] | +0.001 [-0.002, +0.005] |
+| OHR-Bench page | +0.001 [-0.001, +0.004] | +0.000 [-0.002, +0.002] |
+| FinanceBench span and region (150) | 0 | 0 |
+| FinanceBench page | -0.005 [-0.021, +0.006] | 0 |
+| UDA span (745) | -0.005 [-0.015, +0.003] | -0.003 [-0.010, +0.004] |
+| UDA region | -0.006 [-0.016, +0.005] | +0.006 [-0.005, +0.017] |
+| UDA page | -0.009 [-0.019, +0.001] | +0.004 [-0.004, +0.013] |
+| MMLongBench page (490) | -0.006 [-0.015, +0.002] | -0.003 [-0.010, +0.002] |
+
+So retrieval does not move: this is a text-quality fix. Of many slices, a few exclude zero.
+UDA questions with evidence on 2+ pages gain (region +0.014, page +0.013 at 2,000 words);
+MMLongBench chart questions lose (-0.010 at 1,000 words). Not corrected for their number.
+
+UDA coverage falls from 0.842 to 0.833. The reference is raw pdfplumber text, which has "H"
+and "2" where we now have "H2". On 16 UDA papers the letters and digits in our blocks went
+from 580,963 to 581,274, so no text was dropped there.
+
+**Time.** Median per document 1.02 to 1.04 times 0.6.0 on the four corpora.
+
+**Kept**, all three.
+
+**Not solved.** Stacked scripts; Type 3 fonts without a character map (gibberish or empty);
+"(cid:12)" for "fi" in old TeX fonts; line numbers in the margin mixed into the text.
+
+## Stage 43 -- Tables without ruled lines (2026-12-24)
+
+**Problem.** Tables were found from ruled lines only. Filings and many papers rule little or
+nothing, so their tables were read as prose. Two older defects were next to it: a text block
+that overlapped a table was dropped, and a table's words could also appear in a text block.
+
+**What changed.** A table is a run of consecutive rows inside one reading region whose words
+fall into a label column and number columns, so finding one cannot move or lose a word. A
+run needs at least three data rows, mostly numbers. Header rows, section headings and wrapped
+labels are added from the rows around it. Each word is in the text flow or in one table. The
+chunk text is the page's own rows; the grid is in `Document.tables` and Markdown.
+
+**Structure.** FinTabNet, ICDAR 2013 and tableless pages, split by document. Thresholds were
+chosen on the tuning half. The held-out half was scored once per version.
+
+| | tuning, before | tuning, after | held out, before | held out, after |
+|---|---|---|---|---|
+| FinTabNet tables | 115 | 115 | 122 | 122 |
+| precision / recall at IoU 0.5 | 0.308 / 0.035 | 0.685 / 0.887 | 0.500 / 0.090 | 0.642 / 0.779 |
+| cell adjacency F1, end to end | 0.013 | 0.824 | 0.083 | 0.766 |
+| cell adjacency F1, gold box | 0.026 | 0.879 | 0.095 | 0.858 |
+| ICDAR 2013 tables | 101 | 101 | 57 | 57 |
+| precision / recall at IoU 0.5 | 0.578 / 0.663 | 0.933 / 0.960 | 0.738 / 0.544 | 0.790 / 0.860 |
+| cell adjacency F1, end to end | 0.525 | 0.917 | 0.492 | 0.836 |
+| cell adjacency F1, gold box | 0.409 | 0.918 | 0.334 | 0.849 |
+| false tables, OHR-Bench | 9.0/100 of 67 | 0.0 | 12.6/100 of 87 | 1.1 |
+| false tables, olmOCR | 35.7/100 of 28 | 0.0 | 34.2/100 of 38 | 5.3 |
+| false tables, OmniDocBench | 18.0/100 of 100 | 3.0 | 34.7/100 of 72 | 9.7 |
+
+"Before" is 877a079 for tuning and 0404ca4 for held out. By their extracted cells, most
+FinTabNet detections without a gold box look like tables that FinTabNet does not annotate;
+the pages were not checked by eye.
+
+**Text and order.** 359 OHR-Bench pages: words missing from chunks 393 to 3, and those three
+are glued words that are now split. OmniDocBench multi-column sample (50 pages): intact 0.981
+to 0.981, order 0.903 to 0.905. olmOCR sample (747 tests): text 0.809 to 0.807, chunks 0.803
+to 0.801. All three were run on the code kept.
+
+**Retrieval.** Change in recall at 2,000 words against 0.6.0, interval by document.
+
+| | n | each table its own chunk, run 51540731410 | small tables in the text, run 51559438643 |
+|---|---|---|---|
+| OHR-Bench span | 3,513 / 3,558 | -0.005 [-0.013, +0.002] | -0.002 [-0.009, +0.005] |
+| OHR-Bench region | 3,513 / 3,558 | -0.005 [-0.015, +0.005] | +0.000 [-0.008, +0.008] |
+| OHR-Bench page | 3,513 / 3,558 | -0.001 [-0.011, +0.009] | -0.014* [-0.029, -0.001] |
+| OHR academic region | 631 | -0.032* [-0.066, -0.002] | +0.003 [-0.017, +0.021] |
+| OHR finance page | 736 | +0.011 [-0.025, +0.047] | -0.040* [-0.085, -0.009] |
+| FinanceBench region | 150 | +0.070* [+0.006, +0.137] | +0.013 [-0.052, +0.079] |
+
+Opening a table chunk with its caption, on 20 of those OHR-Bench documents (run 51553474301),
+brings the academic loss to region -0.018 [-0.044, +0.006] and span -0.020 [-0.045, +0.002].
+Finance span still loses 0.016* [-0.026, -0.005]. Keeping only captioned small tables in the
+text (run 51562150592) scores like that, so it was dropped.
+
+**Kept.** Detection, and every table as its own chunk opened by its caption or the 40 words
+before it. It keeps the FinanceBench design at the cost of a small loss on OHR-Bench finance
+span. **Not kept:** small tables in the text, repeated header rows in split tables (no gain),
+and merging over page breaks (about 1 true continuation in 27 candidate pairs, 501 pages).
+
+**The exact combination.** Run 51566190118 compares 0.7.0 with and without this stage (headings
+and text fixes in both), four corpora, no failed document, parse time 1.01 to 1.03 times.
+Change in recall at 2,000 words, interval by document:
+
+| | n | without | with | change |
+|---|---|---|---|---|
+| OHR-Bench span | 3,558 | 0.808 | 0.802 | -0.006* [-0.011, -0.000] |
+| OHR-Bench region | 3,558 | 0.787 | 0.783 | -0.004 [-0.011, +0.005] |
+| OHR-Bench page | 3,558 | 0.887 | 0.891 | +0.004 [-0.005, +0.014] |
+| OHR academic region | 631 | 0.614 | 0.588 | -0.026* [-0.044, -0.007] |
+| OHR finance span | 736 | 0.629 | 0.613 | -0.016* [-0.027, -0.005] |
+| OHR manual page | 676 | 0.956 | 0.946 | -0.011* [-0.022, -0.000] |
+| FinanceBench span | 150 | 0.369 | 0.417 | +0.048 [-0.014, +0.113] |
+| FinanceBench region | 150 | 0.321 | 0.398 | +0.077* [+0.023, +0.138] |
+| FinanceBench page | 150 | 0.409 | 0.491 | +0.081* [+0.021, +0.145] |
+| UDA-QA region | 745 | 0.727 | 0.725 | -0.002 [-0.020, +0.016] |
+| MMLongBench-Doc page | 490 | 0.669 | 0.673 | +0.004 [-0.017, +0.025] |
+
+**Limits.** The choice of chunk design was made on OHR-Bench documents of both halves. Known
+misses: exhibit lists, tables of text without numbers, tables beside prose. Known false
+tables: chart axes on slides, and equations.
+
+## Stage 44 -- Which search `docstruct.rag()` uses (2026-12-24)
+
+**Question.** Does the one-call search need an embedding model or a reranker? The same 0.6.0
+chunks were ranked twelve ways on four corpora (`scripts/search_ab.py`, run 51553246037).
+Documents were split in two halves by name. This is the half not used for choosing: recall at
+2,000 words, `*` marks a by-document interval against `hybrid-minilm` that excludes zero.
+
+| search | OHR region (1,987) | FinanceBench region (79) | FinanceBench page (79) | MMLongBench page (262) | UDA region (390) |
+|---|---|---|---|---|---|
+| hybrid-minilm (benchmark default) | 0.790 | 0.300 | 0.393 | 0.672 | 0.728 |
+| BM25, split on spaces | 0.834* | 0.240 | 0.215* | 0.640 | 0.676* |
+| **BM25, split into words** | 0.868* | 0.337 | 0.353 | 0.713* | 0.717 |
+| MiniLM | 0.692* | 0.399* | 0.480 | 0.696 | 0.663* |
+| potion (static vectors) | 0.717* | 0.233 | 0.252* | 0.663 | 0.698 |
+| bge | 0.753* | 0.397* | 0.503* | 0.699 | 0.714 |
+| MiniLM + BM25 | 0.807* | 0.402* | 0.502* | 0.731* | 0.737 |
+| potion + BM25 | 0.821* | 0.277 | 0.308 | 0.704 | 0.732 |
+| bge + BM25 | 0.836* | 0.360 | 0.417 | 0.740* | 0.740 |
+| BM25, reranked | 0.811* | 0.407* | 0.478 | 0.744* | 0.775* |
+| MiniLM + BM25, reranked | 0.811* | 0.439* | 0.552* | 0.759* | 0.778* |
+| potion + BM25, reranked | 0.811* | 0.359 | 0.455 | 0.732* | 0.777* |
+
+**Kept.** BM25 on whole words is the default: no method beats it on every corpus, it needs no
+model, and a search takes milliseconds. `rerank=True` is optional, because it helps on three
+corpora and loses 0.057 on OHR-Bench region against BM25. The keyword half of `Retriever` now splits words
+the same way.
+
+**Limits.** OHR-Bench questions were written by a model from the page text and share its words,
+which favours BM25. FinanceBench is still poor with every method. The published leaderboards use
+the split on spaces. The effect on other tools was not measured.
+
+## Stage 45 -- Chunk sizes for `docstruct.rag()` (2026-12-24)
+
+**Problem.** An LLM answered held-out questions from `rag()` prompts no better than from plain
+PyMuPDF text cut into 400-word windows (58 of 100 against 60 and 61, two blind gradings; a first
+grading that judged each answer alone said 55 against 63 and marked equal answers differently).
+In the misses, two or three chunks of 800 to 900 words filled the 2,000-word prompt.
+`MAX_CHUNK_TOKENS` did not bound them, because one long block was never cut.
+
+**What was compared.** Same blocks, BM25 and word budget; chunk sizes as minimum/maximum words,
+"split" cutting long blocks at line ends (`SPLIT_BLOCK_WORDS`). `scripts/chunk_size_ab.py`, run
+51571157214. Held-out half, recall at 2,000 words, `*` = interval by document against 200/500
+excludes zero.
+
+| chunks | OHR span | OHR region | FinanceBench region | FinanceBench page | MMLongBench page | UDA region | UDA page |
+|---|---|---|---|---|---|---|---|
+| 200/500 | 0.828 | 0.861 | 0.331 | 0.424 | 0.725 | 0.717 | 0.824 |
+| 200/500, split 200 | 0.830* | 0.865 | 0.351 | 0.415 | 0.731 | 0.731 | 0.856* |
+| 100/350, split 100 | 0.826 | 0.868* | 0.364 | 0.430 | 0.777* | 0.765* | 0.900* |
+| 100/250 | 0.829 | 0.868* | 0.366 | 0.435 | 0.755* | 0.746 | 0.860* |
+| 100/250, split 100 | 0.827 | 0.870* | 0.406* | 0.482* | 0.789* | 0.768* | 0.918* |
+| **50/150, split 50** | 0.824 | 0.865 | 0.420* | 0.489* | 0.824* | 0.747 | 0.945* |
+| 100/250, split 100, titles searched | 0.827 | 0.870* | 0.414* | 0.477 | 0.794* | 0.776* | 0.915* |
+| PyMuPDF, 400 words | 0.838* | 0.884* | 0.344 | 0.361 | 0.678* | 0.705 | 0.751* |
+
+Questions with evidence on 2+ pages, 200/500 to 50/150: MMLongBench page 0.640 to 0.744*, UDA
+page 0.797 to 0.942*, UDA region 0.710 to 0.696.
+
+**Kept.** 50/150 with long blocks cut at 50 words, for `rag()` only (`RAG_CHUNKS`): the best of
+the six on the tuning half. `parse()` keeps 200/500, which suits a retriever that takes five
+chunks. **Not kept:** searching section titles, which changed nothing clearly.
+
+**Limits.** PyMuPDF windows still lead on OHR-Bench text (span and region). Page scores credit
+every page a chunk touches, which can favour many small chunks; region scores gain less.
+
+**Correction.** Earlier stages, the README and the paper call the OHR-Bench questions
+human-written. OHR-Bench (arXiv:2412.02592, section 3.2) says GPT-4o wrote them from
+the page content, and that models and then the authors checked them. No score changes. The
+README is corrected; the paper is not.
+
+## Stage 46 -- Do the answers get better? (2026-12-24)
+
+An LLM (codex CLI) answered questions from `rag()` prompts and from the same prompts built on
+plain PyMuPDF text, 400-word windows, with the same search and 2,000 words. Held-out documents
+of OHR-Bench and MMLongBench-Doc, no question used twice. A second pass of the same model graded
+all answers to a question together, without names and in random order, twice.
+
+| test | questions | DocStruct | PyMuPDF | |
+|---|---|---|---|---|
+| 0.7.0 without tables, 200/500 | 40 | 26 | 29 | older grading, each answer alone |
+| with tables, 200/500 | 100 | 58, 58 | 60, 61 | interval includes zero |
+| with tables, 50/150 (`rag()` now) | 135 | 96, 103 | 96, 97 | +0.022 [-0.019, +0.063] |
+| with tables, 100/250 | 135 | 98, 98 | 96, 97 | +0.011 [-0.037, +0.059] |
+
+FinanceBench, in two runs. The first sent five questions a call: 66 and 68 of 150 against 62 and
+68 (reranked 61 and 68). In it the model swapped the answers of two neighbouring questions, which
+may also have touched the rows above. The second sent one question a call and added longer
+prompts. It stopped at 116 of 150 when the account's quota ran out, before any grading; two other
+models then graded the answers blind and agreed on 462 of 464.
+
+| 116 questions, 61 filings | DocStruct | PyMuPDF | difference |
+|---|---|---|---|
+| 2,000 words | 64, 65 | 60, 60 | +0.039 [-0.030, +0.104] |
+| 6,000 words | 73, 74 | 76, 76 | -0.022 [-0.074, +0.036] |
+| all evidence pages in the prompt, 2,000 / 6,000 | 61 / 85 | 48 / 69 | |
+
+6,000 words against 2,000: DocStruct +0.078 [+0.014, +0.145], PyMuPDF +0.138 [+0.084, +0.194].
+**Kept:** `RAG_MAX_WORDS` goes from 2,000 to 6,000. More of the right pages did not mean more right
+answers: a page counts as found when one small chunk of it is there, often not the table.
+
+Without the document the model answered 0 of 40. **Reading:** no measured difference in answers
+on any corpus, so none is claimed. On OHR-Bench both are near 87%. DocStruct prompts are
+about 5% longer, because more passages carry a citation line.
+
+## Stage 47 -- Every tool against 0.7.0 (2026-12-24)
+
+**OHR-Bench.** Six tools and `parse()` chunks, 95 documents, 3,558 questions, no failures, run
+51576511747 (`reports/leaderboard/0.7.0.json`). The other tools reproduce their earlier scores
+within 0.003. DocStruct goes from 0.705 to 0.715 (span), 0.657 to 0.664 (region) and 0.724 to
+0.747 (page) MRR, and now leads pymupdf4llm under span too (+0.016 [+0.003, +0.030]). At 2,000
+retrieved words it ties unstructured under span and region, and docling, unstructured, langchain
+and llamaindex are ahead under page.
+
+**Order tests.** 747 olmOCR-bench tests on the merged code, run 51585230452: 0.872 on tuning pages
+and 0.892 on unseen ones. On unseen pages the lead is clear over unstructured (+0.078) and
+docling (+0.089), not over pymupdf4llm (+0.032 [-0.007, +0.069]) or the PDF's own order (+0.043
+[-0.006, +0.095]).

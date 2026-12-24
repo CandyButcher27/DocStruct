@@ -32,6 +32,7 @@ pdf.write_bytes(out.encode("latin-1"))
 doc = docstruct.parse(pdf)
 assert "Sentence number 29" in doc.text and len(doc.chunks) >= 1
 assert docstruct.parse_bytes(pdf.read_bytes()).text == doc.text
+assert docstruct.rag(pdf).ask("What about sentence number 29?", llm=lambda p: p).count("Sentence number 29") == 1
 
 
 def cli(*args):
