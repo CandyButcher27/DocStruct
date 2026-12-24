@@ -1,0 +1,132 @@
+name: search
+
+# Compares search methods on the same chunks. Set corpora in .github/ab.json, then push to a branch named bench/search-<name>.
+# See scripts/search_ab.py.
+
+on:
+  push:
+    branches: ["bench/search-**"]
+
+concurrency:
+  group: search-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NLTK_DATA: /home/runner/nltk_data
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.refs.outputs.base }}
+      candidate: ${{ steps.refs.outputs.candidate }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve both refs to commits
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for side in base candidate; do
+            ref=$(jq -r ".$side" .github/ab.json)
+            [ "$ref" = HEAD ] && ref=$GITHUB_SHA
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq .sha)
+            echo "$side=$sha" | tee -a "$GITHUB_OUTPUT"
+          done
+          jq -r '"shared=" + ((.corpora // (.shards | keys)) | any(. == "ohrbench" or . == "financebench") | tostring)' \
+            .github/ab.json | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - id: cache
+        if: steps.refs.outputs.shared == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/ohrbench/*.pdf
+            data/financebench/*.pdf
+          key: ab-pdfs-v1
+      - run: pip install pdfplumber pyarrow
+      - name: Fetch the corpora
+        if: steps.refs.outputs.shared == 'true' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python scripts/fetch_ohrbench.py
+          python scripts/fetch_financebench.py
+          git diff --stat
+          git checkout -- data/qa reports
+      - id: plan
+        run: |
+          python scripts/ab.py plan --out plan.json \
+            --base-sha ${{ steps.refs.outputs.base }} --candidate-sha ${{ steps.refs.outputs.candidate }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan.json
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.corpus }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bench-setup
+      - run: uv pip install --system -c .github/bench-constraints.txt fastembed model2vec
+      - uses: actions/cache/restore@v4
+        if: matrix.corpus == 'ohrbench' || matrix.corpus == 'financebench'
+        with:
+          path: |
+            data/ohrbench/*.pdf
+            data/financebench/*.pdf
+          key: ab-pdfs-v1
+          fail-on-cache-miss: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: search-models-v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+      # These PDFs may not be redistributed: no cache and no artifact, every job downloads its own.
+      - if: matrix.corpus == 'uda' || matrix.corpus == 'mmlongbench'
+        run: |
+          python scripts/ab.py docs --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} --out docs.json
+          python scripts/fetch_${{ matrix.corpus }}.py --docs docs.json
+      - run: |
+          python scripts/search_ab.py run --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} \
+            --out "search-${{ matrix.corpus }}-${{ matrix.shard }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.corpus }}-${{ matrix.shard }}
+          path: search-*.json
+
+  summary:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - run: python scripts/search_ab.py summary --shards artifacts --out reports/search
+      - if: always()
+        run: cat reports/search/search.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: search-summary
+          path: reports/search/
+          retention-days: 90
