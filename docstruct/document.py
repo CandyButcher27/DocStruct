@@ -23,11 +23,10 @@ import json
 import os
 import re
 import shutil
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Tuple, Union
 
-from docstruct.chunking.assembler import set_section
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.extraction.table_extractor import table_to_markdown
 from docstruct.schema import Block, BoundingBox, Chunk, SectionPath
@@ -127,18 +126,12 @@ class Document:
 
     @property
     def tables(self) -> List[Tuple[Optional[List[List[str]]], int, SectionPath]]:
-        """``(grid, page_num, section_path)`` for every table, in reading order.
-
-        Small tables are part of a text chunk, so this lists more than the table chunks.
-        """
-        levels = assign_header_levels(self.blocks)
-        section = SectionPath()
+        """``(grid, page_num, section_path)`` for every table chunk."""
+        by_id = {b.block_id: b for b in self.blocks}
         out = []
-        for block in self._ordered_blocks:
-            if block.label == "header" and block.block_id in levels:
-                set_section(section, levels[block.block_id], (block.text or "").strip())
-            elif block.label == "table" and (block.text or "").strip():
-                out.append((block.table_data, block.page_num, replace(section)))
+        for chunk in self.chunks_of_type("table"):
+            block = by_id.get(chunk.source_block_ids[0]) if chunk.source_block_ids else None
+            out.append((block.table_data if block else None, chunk.page_num, chunk.section_path))
         return out
 
     @property

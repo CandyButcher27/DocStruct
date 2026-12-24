@@ -6,10 +6,8 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
                 (``INLINE_HEADER_TEXT``), so headings stay retrievable
 - text       -> accumulated under the current section up to MAX_CHUNK_TOKENS
 - table      -> atomic chunk (plaintext rows), never split, opened by its caption or,
-                without one, by the last ``TABLE_CONTEXT_TOKENS`` words before it. One with
-                a caption and under ``MIN_CHUNK_TOKENS`` words stays in the text instead,
-                next to the prose that discusses it
-- caption    -> goes with its table, or a figure_caption chunk linked to its figure
+                without one, by the last ``TABLE_CONTEXT_TOKENS`` words before it
+- caption    -> part of its table's chunk, or a figure_caption chunk linked to its figure
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
 - references -> citation text under a references heading becomes "references" chunks
@@ -67,7 +65,7 @@ def _in_abstract(section: SectionPath) -> bool:
     return any(_ABSTRACT_RE.match(s) for s in _section_names(section))
 
 
-def set_section(section: SectionPath, level: int, name: Optional[str]) -> None:
+def _set_section(section: SectionPath, level: int, name: Optional[str]) -> None:
     if level <= 1:
         section.h1, section.h2, section.h3 = name, None, None
     elif level == 2:
@@ -180,20 +178,10 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
-    captioned = {b.caption_target_id for b in ordered if b.label == "caption"}
-    small_tables = {
-        b.block_id
-        for b in ordered
-        if b.label == "table"
-        and b.block_id in captioned
-        and 0 < _token_count([b]) < config.MIN_CHUNK_TOKENS
-    }
-    large_tables = {
-        b.block_id for b in ordered if b.label == "table" and _token_count([b])
-    } - small_tables
+    tables = {b.block_id for b in ordered if b.label == "table" and (b.text or "").strip()}
     captions: Dict[Optional[str], List[Block]] = defaultdict(list)
     for block in ordered:
-        if block.label == "caption" and block.caption_target_id in large_tables:
+        if block.label == "caption" and block.caption_target_id in tables:
             captions[block.caption_target_id].append(block)
 
     def is_page_line(block: Block) -> bool:
@@ -298,24 +286,17 @@ def build_chunks(
             if refs_level is not None and (
                 level <= refs_level or not citations_follow(index)
             ):
-                set_section(section, refs_level, None)
+                _set_section(section, refs_level, None)
                 refs_level = None
             if _REFERENCES_RE.match(name):
                 refs_level = level
                 ref_path = _snapshot(section)
-                set_section(ref_path, level, name)
+                _set_section(ref_path, level, name)
                 skip_reference(block)
                 continue
-            set_section(section, level, name)
+            _set_section(section, level, name)
             if config.INLINE_HEADER_TEXT:
                 buffer_append(block)
-
-        elif block.block_id in small_tables or (
-            block.label == "caption" and block.caption_target_id in small_tables
-        ):
-            buffer_append(block)
-            if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:
-                flush_text(keep_overlap=True)
 
         elif block.label == "table":
             if config.BREAK_TEXT_ON_TABLE:

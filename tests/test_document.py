@@ -85,8 +85,8 @@ def test_to_json_roundtrips(tmp_path):
 
 def test_chunks_of_type_filters():
     doc = _doc()
-    assert all(c.chunk_type == "text" for c in doc.chunks_of_type("text"))
-    assert doc.chunks_of_type("text")
+    assert all(c.chunk_type == "table" for c in doc.chunks_of_type("table"))
+    assert doc.chunks_of_type("table")
 
 
 def test_tables_accessor_returns_grid_page_section():
