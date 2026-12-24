@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/bench-setup
-      - run: uv pip install --system -c .github/bench-constraints.txt fastembed model2vec
+      - run: uv pip install --system -c .github/bench-constraints.txt pymupdf rank_bm25
       - uses: actions/cache/restore@v4
         if: matrix.corpus == 'ohrbench' || matrix.corpus == 'financebench'
         with:
@@ -101,7 +101,7 @@ jobs:
           python scripts/ab.py docs --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} --out docs.json
           python scripts/fetch_${{ matrix.corpus }}.py --docs docs.json
       - run: |
-          python scripts/search_ab.py run --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} \
+          python scripts/chunk_size_ab.py run --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} \
             --out "search-${{ matrix.corpus }}-${{ matrix.shard }}.json"
       - uses: actions/upload-artifact@v4
         with:
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - run: python scripts/search_ab.py summary --shards artifacts --out reports/search
+      - run: python scripts/chunk_size_ab.py summary --shards artifacts --out reports/search
       - if: always()
         run: cat reports/search/search.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
