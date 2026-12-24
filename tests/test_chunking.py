@@ -162,6 +162,25 @@ def test_chunk_overlap_carries_tail_into_next(monkeypatch):
     assert "g h i" in all_content
 
 
+@pytest.fixture
+def tables_alone(monkeypatch):
+    """Let the few-word tables below pass the size that gives a table its own chunk."""
+    monkeypatch.setattr(config, "MIN_CHUNK_TOKENS", 1)
+
+
+def test_small_table_and_its_caption_stay_in_the_text():
+    chunks = build_chunks([
+        _blk("p", "text", "before", 0),
+        _blk("c", "caption", "Table 1: scores", 1, caption_target="t"),
+        _blk("t", "table", "a 1", 2),
+        _blk("q", "text", "after", 3),
+    ])
+    assert [(c.chunk_type, c.content) for c in chunks] == [
+        ("text", "before\nTable 1: scores\na 1\nafter")
+    ]
+
+
+@pytest.mark.usefixtures("tables_alone")
 def test_table_is_atomic_chunk():
     blocks = [
         _blk("h", "header", "Data", 0, font_size=16),
@@ -174,6 +193,7 @@ def test_table_is_atomic_chunk():
     assert table_chunks[0].content.startswith("Data\n| a | b |")
 
 
+@pytest.mark.usefixtures("tables_alone")
 def test_table_chunk_opens_with_its_caption_wherever_it_stands():
     blocks = [
         _blk("p", "text", "unrelated words", 0),
@@ -190,6 +210,7 @@ def test_table_chunk_opens_with_its_caption_wherever_it_stands():
     ]
 
 
+@pytest.mark.usefixtures("tables_alone")
 def test_table_context_stops_at_the_word_limit_and_the_page():
     blocks = [
         _blk("old", "text", "previous page", 0),
@@ -299,6 +320,7 @@ def test_numbering_signal_can_be_switched_off(monkeypatch):
     assert levels["a"] == levels["b"] == 1
 
 
+@pytest.mark.usefixtures("tables_alone")
 def test_table_split_rows_emits_multiple_chunks_with_header(monkeypatch):
     from docstruct.extraction.table_extractor import serialize_table
     monkeypatch.setattr(config, "TABLE_SPLIT_ROWS", True)
@@ -319,6 +341,7 @@ def test_table_split_rows_emits_multiple_chunks_with_header(monkeypatch):
     assert all(c.content.startswith("Quarter") for c in chunks)
 
 
+@pytest.mark.usefixtures("tables_alone")
 def test_table_not_split_when_disabled():
     from docstruct.extraction.table_extractor import serialize_table
     grid = [["Quarter", "Revenue"]] + [[f"Q{i}", f"{i}.0"] for i in range(1, 30)]
@@ -453,6 +476,7 @@ def test_body_ordered_after_the_references_heading_is_kept():
     assert chunks[0].section_path.h1 == "Conclusion"
 
 
+@pytest.mark.usefixtures("tables_alone")
 def test_tables_and_captions_after_references_are_kept():
     chunks = build_chunks([
         _blk("h", "header", "References", 0, font_size=14),
