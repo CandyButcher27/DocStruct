@@ -70,6 +70,17 @@ numbers refer to papers that are no longer on disk.
 Explicit research questions; limitations split into internal / external / construct
 validity; corpus prose turned into a table; an artifact statement. All writing.
 
+### 2.6 Multi-evidence questions are not scored as a whole (future work)
+Added 2026-12-20. `fetch_financebench.py` explodes a question with N evidence blocks
+into N independent gold rows, and Recall@k is `any(flags)` per row. A tool that
+retrieves the page-40 evidence but misses page 62 still scores full on the page-40
+row, so cross-page answers are never checked for completeness. The duplicated rows
+also over-weight multi-evidence questions and make the bootstrap CIs too narrow,
+since rows from one question are resampled as if independent. Fix: group rows by
+`source_chunk_id`, add an all-evidence recall (1 only if top-k covers every evidence
+row of the question), and bootstrap over questions, not rows. Re-scoreable offline
+from `--dump-scores` runs, no GPU.
+
 ---
 
 ## 3. Needs a GPU
