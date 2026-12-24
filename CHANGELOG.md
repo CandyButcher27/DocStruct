@@ -3,6 +3,18 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - unreleased
+
+### Added
+- `docstruct.rag("file.pdf")`: search a PDF and build a prompt for any LLM. It needs only the
+  core install and downloads no model.
+
+### Fixed
+- On pages of mostly small print, normal paragraphs were taken for headings, so later chunks
+  carried a sentence as their section name.
+- Citations and `docstruct run` counted pages from 0. They now count from 1, like PDF viewers.
+  `page_num`, `page_end` and exported metadata still count from 0.
+
 ## [0.6.0] - 2026-12-24
 
 ### Changed

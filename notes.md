@@ -2457,3 +2457,19 @@ chunks; the setting is described in `config.py`.
 Retriever options were scored on the
 tuning half only. Tuning blocks were parsed just before the 0.5.0 review fixes were merged;
 rebuilding the chunks changes one of the 138 UDA papers. Held-out runs use the merged code.
+
+## Stage 41 -- Paragraphs taken for headings (2026-12-24)
+
+**Problem.** Heading size is judged against the median line of the page. On a page of tables,
+figure labels or affiliations the normal text is the large text, so paragraphs became
+headings, three lines each. One, "72 tokens perform best on ...", read as section number 72.
+
+**Change.** More than `HEADER_RUN_MAX_WORDS` words in one style without a gap are body text. A
+heading directly above in another size or weight stays a heading.
+
+**Measured** (Actions run 51555658785, against 0.6.0). Recall in 2,000 words has no clear change
+on any corpus. Clear losses: OHR-Bench finance, page, 1,000 words 0.7306 to 0.7115; OHR-Bench
+all, page, 0.7952 to 0.7893; UDA-QA, page, 0.6101 to 0.6036. Gains: MRR on UDA-QA span +0.0044
+and OHR-Bench manuals region +0.0064. On seven papers, 18 false headings are gone from three of
+them and four papers do not change. **Kept** because a wrong section name is wrong in every
+citation after it, not for retrieval.
