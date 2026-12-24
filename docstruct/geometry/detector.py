@@ -12,6 +12,7 @@ import logging
 import math
 import re
 import statistics
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
@@ -103,11 +104,40 @@ def _group_lines_into_blocks(
             current["lines"].append(line)
         else:
             blocks.append(current)
-            current = {"kind": kind, "lines": [line]}
+            current = {"kind": kind, "lines": [line], "continues": same_kind and close_gap}
 
     if current is not None:
         blocks.append(current)
-    return blocks
+    return _demote_paragraphs(blocks)
+
+
+def _demote_paragraphs(blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Turn a long unbroken run of heading-like lines into body text.
+
+    On a page of mostly small print, the normal paragraphs are the large text. A real
+    heading on top of them differs in size or weight from the bulk of the run.
+    """
+    runs: List[List[Dict[str, Any]]] = []
+    for block in blocks:
+        if block.get("continues"):
+            runs[-1].append(block)
+        else:
+            runs.append([block])
+    out: List[Dict[str, Any]] = []
+    for run in runs:
+        lines = [l for b in run for l in b["lines"]]
+        words = Counter()
+        for l in lines:
+            words[round(l.size), l.bold] += len(l.words)
+        style, count = words.most_common(1)[0]
+        if run[0]["kind"] != "header" or count <= config.HEADER_RUN_MAX_WORDS:
+            out += run
+            continue
+        start = next(i for i, l in enumerate(lines) if (round(l.size), l.bold) == style)
+        if start:
+            out.append({"kind": "header", "lines": lines[:start]})
+        out.append({"kind": "body", "lines": lines[start:]})
+    return out
 
 
 def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:

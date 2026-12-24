@@ -130,6 +130,7 @@ PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
+HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
 # Font-weight markers that signal emphasis (headers), beyond plain "bold".
 BOLD_FONT_MARKERS = ("bold", "black", "heavy", "semibold", "medium", "-medi")
 HEADER_BOLD_BONUS = 0.05        # confidence bump for bold headers
