@@ -128,7 +128,7 @@ only the batch iteration order that varies.
 | `.blocks` | `list[Block]` | Pre-chunking layout regions, with bboxes and confidence |
 | `.pages()` | `dict[int, str]` | Text keyed by page number |
 | `.sections()` | `list[str]` | Section paths in document order |
-| `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids. When the ruled grid misses part of the table, each row is one text line in a single cell |
+| `.tables` | `list[(rows, page, section)]` | Tables as cell grids, ruled or not. When neither the rules nor the word positions give columns, each row is one text line in a single cell |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
 | `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
 | `.diagnostics` | `dict` | `pages` (all pages, blank ones included), `n_blocks`, `n_chunks`, `likely_scanned`, and `rotated_pages` when there are any |

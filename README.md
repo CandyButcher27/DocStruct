@@ -235,9 +235,9 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
   0.267). The other tools have not been rerun.
 - Answers spread over several pages are often missed: the evidence is in the chunks but
   ranks below the first five.
-- Text directly beside or below a table can be dropped when their areas overlap.
-- Tables without ruled lines are read as plain text, so row labels and values can
-  separate.
+- Unruled tables need at least one column of numbers or short codes. Lists of exhibits,
+  tables whose cells are all prose, and tables with a single data row stay plain text.
+  Two tables with no text between them can be read as one.
 - Long filings take minutes: across 179 benchmark documents, the slowest was a 257-page
   10-K at 62 s on a GitHub Actions runner.
 
@@ -321,8 +321,8 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 - **In scope:** born-digital, prose-structured PDFs — papers, reports, manuals, books.
 - **Out of scope:** scanned documents (no OCR, by design), slide decks,
   forms/invoices.
-- Borderless tables are not detected as tables (`find_tables` is ruled-line based);
-  their text is still kept as text blocks.
+- Unruled tables are found from the positions of their words; a header that spans several
+  columns stands in the first of them.
 - Section hierarchy is font-driven, so it can conflate title, author and section
   headers.
 - Rotated and margin text is filtered out of the reading flow.

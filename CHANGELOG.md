@@ -3,6 +3,26 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - unreleased
+
+### Added
+- Tables without ruled lines, or with only some, are found from the positions of their
+  words. They appear in `Document.tables` and as Markdown tables, with a label column,
+  number columns, header rows, `$`, `%` and parentheses joined to their number, and wrapped
+  labels joined. Tables whose rules only shade bands or leave out the labels get the same
+  grid.
+
+### Changed
+- A `table` chunk opens with up to `TABLE_CONTEXT_TOKENS` (40) words that stand before the
+  table on its page. The rows themselves stay as they are on the page. Chunks change on
+  most PDFs that hold tables, so rebuild existing indexes.
+- `TABLE_TEXT_STRATEGY_FALLBACK` is gone; the new detection replaces it.
+
+### Fixed
+- Text beside or below a table is no longer lost when its block overlaps the table.
+- Text inside a table is no longer repeated in a text block.
+- Shaded paragraphs, chart bars and page decoration are no longer reported as tables.
+
 ## [0.6.0] - 2026-12-24
 
 ### Changed
