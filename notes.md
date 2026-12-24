@@ -2641,3 +2641,37 @@ the same way.
 **Limits.** OHR-Bench questions were written by a model from the page text and share its words,
 which favours BM25. FinanceBench is still poor with every method. The published leaderboards use
 the split on spaces. The effect on other tools was not measured.
+
+## Stage 45 -- Chunk sizes for `docstruct.rag()` (2026-12-24)
+
+**Problem.** An LLM answered held-out questions from `rag()` prompts no better than from plain
+PyMuPDF text cut into 400-word windows (58 of 100 against 60 and 61, two blind gradings; a first
+grading that judged each answer alone said 55 against 63 and marked equal answers differently).
+In the misses, two or three chunks of 800 to 900 words filled the 2,000-word prompt.
+`MAX_CHUNK_TOKENS` did not bound them, because one long block was never cut.
+
+**What was compared.** Same blocks, BM25 and word budget; chunk sizes as minimum/maximum words,
+"split" cutting long blocks at line ends (`SPLIT_BLOCK_WORDS`). `scripts/chunk_size_ab.py`, run
+51571157214. Held-out half, recall at 2,000 words, `*` = interval by document against 200/500
+excludes zero.
+
+| chunks | OHR span | OHR region | FinanceBench region | FinanceBench page | MMLongBench page | UDA region | UDA page |
+|---|---|---|---|---|---|---|---|
+| 200/500 | 0.828 | 0.861 | 0.331 | 0.424 | 0.725 | 0.717 | 0.824 |
+| 200/500, split 200 | 0.830* | 0.865 | 0.351 | 0.415 | 0.731 | 0.731 | 0.856* |
+| 100/350, split 100 | 0.826 | 0.868* | 0.364 | 0.430 | 0.777* | 0.765* | 0.900* |
+| 100/250 | 0.829 | 0.868* | 0.366 | 0.435 | 0.755* | 0.746 | 0.860* |
+| 100/250, split 100 | 0.827 | 0.870* | 0.406* | 0.482* | 0.789* | 0.768* | 0.918* |
+| **50/150, split 50** | 0.824 | 0.865 | 0.420* | 0.489* | 0.824* | 0.747 | 0.945* |
+| 100/250, split 100, titles searched | 0.827 | 0.870* | 0.414* | 0.477 | 0.794* | 0.776* | 0.915* |
+| PyMuPDF, 400 words | 0.838* | 0.884* | 0.344 | 0.361 | 0.678* | 0.705 | 0.751* |
+
+Questions with evidence on 2+ pages, 200/500 to 50/150: MMLongBench page 0.640 to 0.744*, UDA
+page 0.797 to 0.942*, UDA region 0.710 to 0.696.
+
+**Kept.** 50/150 with long blocks cut at 50 words, for `rag()` only (`RAG_CHUNKS`): the best of
+the six on the tuning half. `parse()` keeps 200/500, which suits a retriever that takes five
+chunks. **Not kept:** searching section titles, which changed nothing clearly.
+
+**Limits.** PyMuPDF windows still lead on OHR-Bench text (span and region). Page scores credit
+every page a chunk touches, which can favour many small chunks; region scores gain less.

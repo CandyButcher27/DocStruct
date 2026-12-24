@@ -532,3 +532,14 @@ def test_chunk_over_a_page_break_names_both_pages():
     assert (meta["page"], meta["page_end"]) == (3, 4)
     assert "pages 4-5" in RetrievalResult("c", "", "text", 3, "", 0.5, 4).citation()
     assert "(page 4," in RetrievalResult("c", "", "text", 3, "", 0.5, 3).citation()
+
+
+def test_a_long_block_is_cut_at_line_ends_only_when_asked():
+    lines = [f"line {n} has five words" for n in range(40)]
+    block = [_blk("a", "text", "\n".join(lines), 0)]
+    assert len(build_chunks(block)) == 1
+    with config.override(SPLIT_BLOCK_WORDS=20, MIN_CHUNK_TOKENS=20, MAX_CHUNK_TOKENS=40, CHUNK_OVERLAP_TOKENS=0):
+        chunks = build_chunks(block)
+    assert max(len(c.content.split()) for c in chunks) <= 60
+    assert "\n".join(c.content for c in chunks).split("\n") == lines
+    assert all(c.source_block_ids == ["a"] for c in chunks)

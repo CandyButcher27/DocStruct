@@ -78,3 +78,12 @@ def test_rerank_without_its_package_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     with pytest.raises(ImportError, match=r"docstruct-rag\[retrieval\]"):
         docstruct.Rag([_doc("text")], rerank=True)
+
+
+def test_rag_makes_smaller_chunks_unless_told_otherwise(tmp_path):
+    lines = b"".join(text(50, 700 - 12 * n, f"line {n} of a long paragraph about many things") for n in range(50))
+    path = write_pdf(tmp_path / "a.pdf", [(b"/MediaBox[0 0 612 792]", lines)])
+    small = docstruct.rag(path).documents[0].chunks
+    assert len(small) > len(docstruct.parse(path).chunks)
+    same = docstruct.rag(path, config=dict.fromkeys(["MIN_CHUNK_TOKENS", "MAX_CHUNK_TOKENS", "SPLIT_BLOCK_WORDS"], 9999))
+    assert len(same.documents[0].chunks) == 1

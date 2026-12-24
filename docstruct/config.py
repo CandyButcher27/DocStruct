@@ -325,6 +325,12 @@ RETRIEVAL_TOP_K = 5
 BM25_K1 = 1.5
 BM25_B = 0.75
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
+# rag() fills a word budget, so it wants smaller chunks than a retriever that takes five.
+# Six sizes on four corpora, chosen on half the documents (notes.md Stage 45). On the other
+# half, recall at 2,000 words, 200/500 -> these: page 0.725 -> 0.824 on MMLongBench-Doc,
+# 0.824 -> 0.945 on UDA-QA, 0.424 -> 0.489 on FinanceBench; OHR-Bench region 0.861 -> 0.865.
+RAG_CHUNKS = {"MIN_CHUNK_TOKENS": 50, "MAX_CHUNK_TOKENS": 150, "CHUNK_OVERLAP_TOKENS": 25,
+              "SPLIT_BLOCK_WORDS": 50}
 RAG_MAX_WORDS = 2000  # the larger of the two budgets the benchmark reports
 
 # --- LLM (eval-only: Q&A generation + optional judge; never in the pipeline) ---

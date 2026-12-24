@@ -154,8 +154,10 @@ def _load_reranker():
 def rag(pdf: Union[str, Path, Sequence[Union[str, Path]]], *, rerank: bool = False, **options) -> Rag:
     """Parse one PDF, or a list of them, and make it searchable.
 
-    ``rerank`` is explained at :class:`Rag`; other ``options`` are those of
-    :func:`docstruct.parse`.
+    Chunks are smaller than those of :func:`docstruct.parse` (``config.RAG_CHUNKS``), so
+    more places in the document fit in the prompt. ``rerank`` is explained at :class:`Rag`;
+    other ``options`` are those of :func:`docstruct.parse`.
     """
+    options["config"] = {**config.RAG_CHUNKS, **(options.get("config") or {})}
     paths = [pdf] if isinstance(pdf, (str, os.PathLike)) else pdf
     return Rag([parse(path, **options) for path in paths], rerank)

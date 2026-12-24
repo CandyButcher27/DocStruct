@@ -82,7 +82,8 @@ a CPU. Against word search alone, it found more of the evidence on financial fil
 and mixed long documents, and less on OHR-Bench, so test it on your own files.
 
 Search matches words (BM25), so ask with the words the document uses. Documents shorter than
-`max_words` are passed whole. If no word of the question occurs, you get the start of the text.
+`max_words` are passed whole. Chunks are smaller here than in `parse` (50 to 150 words, not 200
+to 500), so more places in the document fit in the prompt; set `config` to change that. If no word of the question occurs, you get the start of the text.
 A PDF without text raises `EmptyDocumentError`.
 
 ### `parse(pdf_path, **options) -> Document`
