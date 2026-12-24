@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
-import contextlib
 import re
 import statistics
 import unicodedata
-from typing import Dict, List
+from typing import List
+
+from pdfplumber.utils import crop_to_bbox
 
 from docstruct import config
-from docstruct.errors import open_pdf
 from docstruct.schema import Block, BoundingBox
-
-
-def _pdf_context(pdf_path: str, pdf, password):
-    """Reuse an already-open pdfplumber PDF, or open one for the caller."""
-    return contextlib.nullcontext(pdf) if pdf is not None else open_pdf(pdf_path, password=password)
 
 _HYPHEN_BREAK_RE = re.compile(r"(\w)-\s*\n\s*(\w)")
 
@@ -34,7 +29,12 @@ def _clean_text(text: str) -> str:
     return text
 
 
-def _crop(page, bbox: BoundingBox):
+def crop_objects(page, bbox: BoundingBox, kinds=("char",)):
+    """``page.crop`` clamped to the page and holding only ``kinds``, or None if empty.
+
+    pdfplumber's own crop runs its clipping arithmetic on every object of the page for
+    every block. Rejecting the objects that miss the box first leaves the same region.
+    """
     x0 = max(0, bbox.x0)
     top = max(0, bbox.y0)
     x1 = min(page.width, bbox.x1)
@@ -42,10 +42,34 @@ def _crop(page, bbox: BoundingBox):
     if x1 <= x0 or bottom <= top:
         return None
     region = page.crop((x0, top, x1, bottom))
+    region._objects = {
+        kind: crop_to_bbox(
+            [
+                o for o in page.objects[kind]
+                if o["x1"] >= x0 and o["x0"] <= x1 and o["bottom"] >= top and o["top"] <= bottom
+            ],
+            region.bbox,
+        )
+        for kind in kinds
+        if kind in page.objects
+    }
+    return region
+
+
+def _crop(page, bbox: BoundingBox):
+    region = crop_objects(page, bbox)
+    if region is None:
+        return None
     if config.DEDUPE_CHARS:
         region = region.dedupe_chars(tolerance=1)
     # Exclude rotated/vertical glyphs so margin text doesn't pollute block text.
     return region.filter(lambda obj: obj.get("upright", True))
+
+
+def is_mostly_rotated(page) -> bool:
+    """Whether most of a page's characters are sideways, so extraction skips them."""
+    chars = page.chars
+    return sum(not c.get("upright", True) for c in chars) > len(chars) / 2
 
 
 def extract_text(page, bbox: BoundingBox) -> str:
@@ -77,23 +101,12 @@ def is_bold_region(page, bbox: BoundingBox) -> bool | None:
     return bold > len(fonts) / 2
 
 
-def populate_text(pdf_path: str, blocks: List[Block], *, password: str | None = None,
-                  pdf=None) -> List[Block]:
-    """Set ``text`` on text-bearing blocks and ``font_size`` on headers, in place."""
-    by_page: Dict[int, List[Block]] = {}
+def populate_text(page, blocks: List[Block]) -> None:
+    """Set ``text`` on one page's text-bearing blocks and ``font_size`` on headers."""
     for block in blocks:
-        by_page.setdefault(block.page_num, []).append(block)
-
-    with _pdf_context(pdf_path, pdf, password) as pdf:
-        for page_num, page_blocks in by_page.items():
-            if page_num >= len(pdf.pages):
-                continue
-            page = pdf.pages[page_num]
-            for block in page_blocks:
-                if block.label in ("text", "header", "caption"):
-                    block.text = extract_text(page, block.bbox)
-                if block.label == "header":
-                    block.font_size = median_font_size(page, block.bbox)
-                    if config.HEADER_RANK_BY_WEIGHT:
-                        block.is_bold = is_bold_region(page, block.bbox)
-    return blocks
+        if block.label in ("text", "header", "caption"):
+            block.text = extract_text(page, block.bbox)
+        if block.label == "header":
+            block.font_size = median_font_size(page, block.bbox)
+            if config.HEADER_RANK_BY_WEIGHT:
+                block.is_bold = is_bold_region(page, block.bbox)

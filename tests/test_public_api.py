@@ -50,14 +50,14 @@ def test_metadata_is_flat_and_json_safe(doc):
     # for every downstream user rather than raising anywhere near this code.
     meta = doc._metadata(doc.chunks[0])
     for key, value in meta.items():
-        assert isinstance(value, (str, int, float, type(None))), f"{key} is {type(value)}"
+        assert isinstance(value, (str, int, float)), f"{key} is {type(value)}"
     json.dumps(meta)
 
 
 def test_metadata_section_path_joins_present_levels_only(doc):
     for chunk in doc.chunks:
         meta = doc._metadata(chunk)
-        levels = [meta["section_h1"], meta["section_h2"], meta["section_h3"]]
+        levels = [meta.get("section_h1"), meta.get("section_h2"), meta.get("section_h3")]
         assert meta["section_path"] == " > ".join(x for x in levels if x)
 
 

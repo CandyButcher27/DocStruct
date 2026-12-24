@@ -3,11 +3,23 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import os
 import sys
-from typing import Optional, Sequence
+from pathlib import Path
+from typing import List, Optional, Sequence
 
+from docstruct.document import refuse_overwrite
+from docstruct.errors import DocStructError
 from docstruct.pipeline import run_pipeline
+
+
+_DEFAULT_DB = "./chroma"
+
+
+def _fail(message) -> int:
+    print("error: " + " ".join(str(message).split()), file=sys.stderr)
+    return 1
 
 
 def _section_label(section) -> str:
@@ -17,6 +29,13 @@ def _section_label(section) -> str:
 
 def _cmd_run(args) -> int:
     import docstruct
+
+    # Back-compat: --json is an alias for --format json --out <path>.
+    out, fmt = args.out, args.format
+    if args.json:
+        out, fmt = args.json, "json"
+    if out:
+        refuse_overwrite(out, args.pdf)
 
     doc = docstruct.parse(args.pdf, cache_dir=args.cache_dir)
     diag = doc.diagnostics
@@ -31,10 +50,6 @@ def _cmd_run(args) -> int:
         print(f"  [{chunk.chunk_type}] {_section_label(chunk.section_path)} "
               f"(p{chunk.page_num}): {preview}")
 
-    # Back-compat: --json is an alias for --format json --out <path>.
-    out, fmt = args.out, args.format
-    if args.json:
-        out, fmt = args.json, "json"
     if out:
         if fmt == "md":
             payload = doc.to_markdown()
@@ -48,24 +63,48 @@ def _cmd_run(args) -> int:
     return 0
 
 
+def _expand_pdfs(paths: Sequence[str]) -> List[str]:
+    """Replace each folder by the PDFs in it and its subfolders."""
+    pdfs: List[str] = []
+    for path in paths:
+        if os.path.isdir(path):
+            found = sorted(str(p) for p in Path(path).rglob("*")
+                           if p.suffix.lower() == ".pdf" and p.is_file())
+            if not found:
+                raise FileNotFoundError(f"{path}: no PDF files in this folder")
+            pdfs += found
+        else:
+            pdfs.append(path)
+    return pdfs
+
+
 def _cmd_index(args) -> int:
     from docstruct.indexing.vector_store import VectorStore
 
+    pdfs = _expand_pdfs(args.pdfs)
+    if os.path.exists(args.db) and not os.path.isdir(args.db):
+        raise NotADirectoryError(f"{args.db}: --db must be a folder")
     store = VectorStore(persist_dir=args.db)
-    total = 0
-    for pdf in args.pdfs:
-        result = run_pipeline(pdf, cache_dir=args.cache_dir)
-        n = store.index(result.chunks, doc_id=pdf)
-        total += n
+    status = 0
+    for pdf in pdfs:
+        try:
+            result = run_pipeline(pdf, cache_dir=args.cache_dir)
+        except (DocStructError, OSError) as e:
+            status = _fail(e)
+            continue
+        # The full path, so two files called report.pdf stay two documents.
+        n = store.index(result.chunks, doc_id=os.path.realpath(pdf))
         print(f"indexed {n} chunks from {pdf}")
     print(f"collection now holds {store.count()} chunks")
-    return 0
+    return status
 
 
 def _cmd_query(args) -> int:
     from docstruct.indexing.vector_store import VectorStore
     from docstruct.query.retriever import Retriever
 
+    if not os.path.isdir(args.db):
+        raise FileNotFoundError(f"{args.db}: no index here; run `docstruct index` first")
     where = {"h1": args.h1} if args.h1 else None
     retriever = Retriever(
         VectorStore(persist_dir=args.db), hybrid=args.hybrid, rerank_model=args.rerank_model
@@ -85,6 +124,7 @@ def _cmd_query(args) -> int:
 def _cmd_visualize(args) -> int:
     from docstruct.visualize import render_annotated
 
+    refuse_overwrite(args.out, args.pdf)
     result = run_pipeline(args.pdf, cache_dir=args.cache_dir)
     out = render_annotated(args.pdf, result.blocks, args.out)
     print(f"wrote annotated PDF -> {out}")
@@ -94,6 +134,7 @@ def _cmd_visualize(args) -> int:
 def _cmd_export_annotations(args) -> int:
     from docstruct.eval.annotate import export_annotation_session
 
+    refuse_overwrite(args.out, args.pdf)
     out, n_boxes, n_pages = export_annotation_session(
         args.pdf, args.out, dpi=args.dpi
     )
@@ -169,8 +210,14 @@ def _cmd_benchmark(args) -> int:
         "dump_scores": args.dump_scores,
         "config": config_snapshot(),
     }
-    write_report(results, meta, args.report_md, args.report_json)
-    print(f"\nwrote report -> {args.report_md}")
+    # A new name by default, so a run never replaces an earlier report unasked.
+    stems = (os.path.join("reports", f"benchmark_{n}") for n in itertools.count(1))
+    stem = next(s for s in stems if not (os.path.exists(s + ".md") or os.path.exists(s + ".json")))
+    report_md = args.report_md or stem + ".md"
+    report_json = args.report_json or stem + ".json"
+    os.makedirs(os.path.dirname(os.path.abspath(report_json)), exist_ok=True)
+    write_report(results, meta, report_md, report_json)
+    print(f"\nwrote report -> {report_md} and {report_json}")
     for i, r in enumerate(results, 1):
         print(f"  {i}. {r.name:14} MRR={r.mrr}  NDCG={r.ndcg}  Recall={r.recall}  Hit@1={r.hit1}")
     return 0
@@ -194,14 +241,14 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.set_defaults(func=_cmd_run)
 
     idx_p = sub.add_parser("index", help="Index one or more PDFs into a vector store")
-    idx_p.add_argument("pdfs", nargs="+", help="PDF paths to index")
-    idx_p.add_argument("--db", required=True, help="Chroma persist directory")
+    idx_p.add_argument("pdfs", nargs="+", help="PDF files, or folders searched for PDFs")
+    idx_p.add_argument("--db", default=_DEFAULT_DB, help="index folder (default: %(default)s)")
     idx_p.add_argument("--cache-dir", default=None)
     idx_p.set_defaults(func=_cmd_index)
 
     q_p = sub.add_parser("query", help="Query an indexed vector store")
     q_p.add_argument("text", help="query string")
-    q_p.add_argument("--db", required=True, help="Chroma persist directory")
+    q_p.add_argument("--db", default=_DEFAULT_DB, help="index folder (default: %(default)s)")
     q_p.add_argument("--top-k", type=int, default=5)
     q_p.add_argument("--h1", default=None, help="filter to a top-level section")
     q_p.add_argument("--hybrid", action="store_true", help="dense + BM25 fused by RRF")
@@ -244,8 +291,10 @@ def build_parser() -> argparse.ArgumentParser:
     b_p = sub.add_parser("benchmark", help="Run the cross-tool retrieval benchmark")
     b_p.add_argument("--pdfs-dir", required=True, help="directory of PDFs")
     b_p.add_argument("--qa", required=True, help="Q&A JSON from gen-qa")
-    b_p.add_argument("--report-md", default="reports/baseline_report.md")
-    b_p.add_argument("--report-json", default="reports/baseline_results.json")
+    b_p.add_argument("--report-md", default=None,
+                     help="default: a new reports/benchmark_<n>.md")
+    b_p.add_argument("--report-json", default=None,
+                     help="default: a new reports/benchmark_<n>.json")
     b_p.add_argument("--tools", default=None, help="comma list (default: all available)")
     b_p.add_argument("--top-k", type=int, default=5)
     b_p.add_argument("--model", default=None, help="LLM model id used (recorded in report)")
@@ -274,6 +323,7 @@ _EXTRA_FOR_MODULE = {
     "sentence_transformers": "retrieval",
     "rank_bm25": "retrieval",
     "fitz": "viz",
+    "pymupdf": "viz",
 }
 
 
@@ -295,6 +345,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             file=sys.stderr,
         )
         return 1
+    except (DocStructError, OSError) as e:
+        return _fail(e)
 
 
 if __name__ == "__main__":

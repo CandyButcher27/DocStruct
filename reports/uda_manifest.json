@@ -1,0 +1,2122 @@
+[
+ {
+  "file": "1503.00841.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "06734b57f1c53936590a3d2141c7fe0289a75ab83a3a81c5b13baabbb4ce2b6d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1601.00901.pdf",
+  "kind": "papers",
+  "pages": 22,
+  "sha256": "2dd317f3eab5da6ddc38b52b6e189b2ef7fb09257b4b8c1c00a144ad2487cb4a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1601.01705.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "434b408497b76c32cf5b23b6cd3400dc6a970e548db075e45843edb6ba858681",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1601.02543.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "33be818b9caa127514294a8ab8637d506a941591d8a36d02246d9e998c81bdf5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1602.01595.pdf",
+  "kind": "papers",
+  "pages": 14,
+  "sha256": "cf8a7f1ce322e30d7aae46c13a0bc06658ff1e3c371ca97a767972df6f66ae93",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1603.00968.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "42fecd66ec200ba2983401e7f6634f38156473de623100cce0df61256088db3a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1603.07044.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "bdcdc94d00609d71d688fad6af44950cdf23758fc707c1345a33cbc941bd421b",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1603.08594.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "e3d70284f5e2bd5d0835ad918005c2413a7bb3e8a90684939a066390beaa6197",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1604.00117.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "23d8b4ef0eeb43a6922801e071fce862928a031a59ad9b786cb957d951386f3b",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1604.00125.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "1131207d7adfd80cb2c878643eb7920763c301093fc2557f41d0749172c4b74e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1604.03114.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "1220f101ba42ca0e860bb7c3da66532499a5b4c32ce96d1bf5569ce25147d3f1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1604.08504.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "2db0509ba5e2970ae3dede366eab36650fd2ca79cffaf7ccfbb6d7171ea19cba",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1605.07333.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "ca68709a69f4acdeaa65261ec2b3260568419661342be33b5b0717687f12b495",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1606.00189.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "eb03e44e160716a54fd5c04d5d0eeccfb4711f773f09e2d3a9c51675a2803670",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1606.03676.pdf",
+  "kind": "papers",
+  "pages": 18,
+  "sha256": "4d6c72a9b52c896744e45a74d2cf55f949f1d3782dd435368a3c2a783d94e20a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1606.05320.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "67befa895223dadf94ddb382e76a1ec09e2c3dcfeccd9593a77a8b3167fab72c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1608.01884.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "cd688e6479c66948496e2dc6cb43b680fb09f2ccda35a4c2d55314d1d15e6208",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1609.04186.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "1a660ea6850cbb29e8a41fae6a108c386ef2681a419015a342c8eb489c173984",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1610.08815.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "f40ae966d7c464b0b4329f911a950814c53665c0d73d1a10b5f90bbe8060b2d8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1611.03599.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "f5ad40b306d8a1b7f23e1e72afb4bae46dad4bf576f9b02b5d334b726b0db30d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1612.05310.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "1ed784ad35ac4be8f2c19d8e165899eed74db43d1f561fa48d9511ab6a08df71",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1612.06685.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "5d5628f1edd60e36da82dbc48aa1e3636482cff1aeca3ace60fdf555ed3f6ad7",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1701.09123.pdf",
+  "kind": "papers",
+  "pages": 30,
+  "sha256": "6b67e6f3403aab8e712e82c3cfecdc66cc16db9df958fb8eeffc7ac4f6b028a3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1702.06589.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "092e975d828360586c1677d7b98fa1232fb20742a503f1796fc469df1f1a2663",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1703.02507.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "0650c88e17e7c11765ac7cba5ca57a52b300f595724ae968b96302e4b1b5ca80",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1703.07476.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "1f37ef6bacdae53c3a4e85d32af7397cc61c366a00684a27e2a70b461acd2cdf",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1703.10344.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "b31c0984c3416f63f889910e3ff60bea3ccae7920b2767981fd54530e09ead1a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1704.00253.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "ad23193df76b3945481323a246f6fddc490921ab26043b3f12c9b4f2323e0220",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1705.01214.pdf",
+  "kind": "papers",
+  "pages": 40,
+  "sha256": "c29f6240f36db2a5703ee4632a3a1f63b534702c781c47a8887b0dd0503424b8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1705.07368.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "c0e3dc1bec59b38883d969f7b20408699ba9e64552c98e8bb2a6e9eed24071e4",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1705.07830.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "0014e64cb9548ea0f68490d595ed5fc3368838372ca2ceb8e5ce7ae284620ff0",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1705.09665.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "582e2b256dc7a02f0b7cf5841798a3568648b2d6003c5fd43894a2509fc7ac04",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1706.01678.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "5ce1d5e0fd13bb6b18008e13a4ffbb08359aaac1a13bee5259155404757952f6",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1706.01723.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "f5047bc3ba2c3dfe0db76dff78fa10a97456594961ccaf9fe2a2b1572beb1dad",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1706.02027.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "8f1d58b82527d8998c88c6e7f354d4246a47b24597f7b4ea3443e32bfe4456cd",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1706.07179.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "fecd4a497003d553946c7874a00bdeffa958f8f57ba27b705981fe085022455e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1706.08032.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "4f689fe8e255697f78415ba0aecdb0abfa48ed7a8474d454fa8a692c06585693",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1707.00110.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "dc8898190dcb8646acdfa6813a41648d065d6c122fa1a657123210dbb0905a8e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1707.03904.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "6caa5064d42749a865202f6c37c9a6109a02791d82896623bfb85810985fa634",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1707.04913.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "92a777d5c36ededba426e4d854e034f849df32e39d79d989b363d34c80e929d9",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1707.07922.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "e42e1977760fb87ae9c7a424bf1da28dacb5057a858fe26543223bf9a0a16848",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1708.05873.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "f0bbf2a9eba72a6f701e8ddc81fe2dde0cbce8734a2f5845756b9fb328129c6a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1709.05404.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "c2f0742021b90ecdc22a03b429000e96bbe0c0bb6cb6d4831dcf64acfcd7b55f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1709.05411.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "cb24bb326c20a9f943a994b16a4f651cfe29b0ed4e16557323bcf39c636ecd33",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1709.05413.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "6d7ada1c6412b94c95a3bf83be7f7593cc51a51eb0ca62cbd99ca21b6edac576",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1709.07814.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "05e39a281726d12541f70069d9c73a225f5713ca2d3cb70dc5dd231d4614ae38",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1709.10217.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "c8b4cee5835f7772b24950c009bd2e6ce363cd06213e5ef81f15b8c70ee2b370",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1709.10367.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "1e267a5ae29e2e5dcb3adf24c7b668b9d36d6a4cdde5ab630dfe6afd614e0ac6",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1709.10445.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "f9ea41e380e1534d9fba6b6967522a853622e8ca9f279ad089f9ab45013b7872",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1710.00341.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "71e7254101dfebf6c08c383032f3eb063a018fd2a8268dca5ca774ab6ab96c79",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1710.01492.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "2d8964e27ded63cf923639d53ceb9f1e8efa3baeadee4d9ae92744c79251697f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1710.03348.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "3501eea89d2a26a92171634b0d7b8a3bb6e512953c36681cb6c917fd68463742",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1710.07960.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "484c199a12bfb12058f470e59965345c23222a1a7c37f3e3fabd19369bb8ed8d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1710.08396.pdf",
+  "kind": "papers",
+  "pages": 4,
+  "sha256": "25820f4c7cba450efac97a6a094be1c3b103b3470d0f7b74e1523c28fc4e0649",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1711.00331.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "d8669a455b5e5adc1860d3225cc74ff3f42e71da92f4c174ff612e9eb93ad6b2",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1711.02013.pdf",
+  "kind": "papers",
+  "pages": 18,
+  "sha256": "cd9b55ef0e9ad25a73fc46822905dc92c11f9983295ec93ed74a04412d88b822",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1711.03438.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "1d280a4f36097309bf78b4c2e67c231a02f864a20bee52f64444471febe9b6c6",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1711.06351.pdf",
+  "kind": "papers",
+  "pages": 14,
+  "sha256": "ad17c979e586c04f9ce33f7960524393215a2d3ea4c4879cf5a3e5b99b172106",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1712.03547.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "79aaacd7bd9ddbfeecc7a269182730bafa42be4e18b09f8f2ed7d6d8c0b3fc5e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1712.05999.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "b660f75e47d960509decfb741301c8a441972862af859e9e973f05458e89924e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1801.02243.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "33bf782160e22936122e47c024dd4e514423611153bf754450467354dd40e268",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1802.05322.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "2fb75e95095feb6a775b59b53ab6e6621391aa4ed07a8e1c1c800cc8a5673305",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1802.05574.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "4de37f1056aab1e5a68442c3eb0ef38d67215bee3fcd82ad8a67445eb8a911f1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1804.00520.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "39f28adb7c58015f5d68a2331489d78356baef97dd1e84a5051f1da34c4525c5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1804.03396.pdf",
+  "kind": "papers",
+  "pages": 16,
+  "sha256": "2f6041afe5d57362bf0a86948bc75807e5c6b01c370557a6986f44956ddf20b8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1804.07789.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "1b15cc82fdc357586eb2bbe0e88c7b9523b50ad864ee4553cfb35f7f5adfd341",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1804.08139.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "3206b179c7f4b2400a805b201b2d4b4c001c30a602d0f4a8d20b15e5ebe57ff3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1804.08186.pdf",
+  "kind": "papers",
+  "pages": 103,
+  "sha256": "32c0d197ff0af64b9194f5e79fc53ff22278c87b9f1add75a1eea4beec121bf5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1804.09301.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "fa82794a437b9a1a294af32b7203d44a2d63d376d3500d5243c07d5b6d0324f6",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1805.02400.pdf",
+  "kind": "papers",
+  "pages": 21,
+  "sha256": "ed12d53e756973141c6107779fd86049224f003019e03dcd3dfd5a2543c86148",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1805.03710.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "553e7546c4aeb236ae782e9e2cd3d83136bd1be667839a38c2a498dd6f19b54e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1805.04033.pdf",
+  "kind": "papers",
+  "pages": 14,
+  "sha256": "7f561519fc0fda0477c37a9abfe6dbb93700f3e69811c47551b6cca9284ba4f1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1805.04508.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "762733919feb62ba05de9f9fd26d557b7dafaa4f473bdc445f8f03e7a1bff6a8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1805.09959.pdf",
+  "kind": "papers",
+  "pages": 17,
+  "sha256": "d8144e2806f0b1b46aadae401f39697b7011cfde1189ea9aad7699d5d75d8bbd",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1805.10824.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "796c0ea2e2ea4f43438b2820ae067708374f0f2e9af4ccc3a5096dfe62c26f6d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1805.12032.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "3bc08822360a23464076823fd9ff0b20d9d3105de42ed43d32145b5d3ee38b71",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1806.02847.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "819e167519b3610f903e2ea8f5be64a80042dd21855e6d1219bb14fa2ea08978",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1806.03191.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "9a57ff4441a53612db33942a327633194af0894a0f63ec953e298f4dd22401b9",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1806.04511.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "eac07ef51c75173355e3ea7373e74f3eaf6ea6fa2a1ecda6125dce87ee3b6c45",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1806.11432.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "3a353115a7ab2091d661aee6bcbf3716448375761df12f0e44a956e36e08bac3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1807.07961.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "74b7e070e5ab3b0351ec477b061f90e93290a910555a964cba85041c9796429c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1807.09671.pdf",
+  "kind": "papers",
+  "pages": 34,
+  "sha256": "d93125aabd3dd922222cb594b7e296ec3c34058405bc44533f739057572f55fe",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1808.03738.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "120ba63da2fddc61807b171cba76120879bfa3dfdd6e5030cc6480d4fd503310",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1808.04314.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "6e970f1ba1c011502a2e18b6f362d35615e1a61e31ebbe134793502070d1dd3e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1808.05902.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "8e6facb5b8b076462bb9ce68ffb50fed8c7002b756005e5183a6061de8275037",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1808.08780.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "d57d6383367e70618a1c9b4e0f737233ef4f76fe407423e98f5adc6b605e3251",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.00530.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "85635ccbbd0ae0687319d5549c412b1fbbf870cc33a7d00772d1ee6d11d431f6",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.02279.pdf",
+  "kind": "papers",
+  "pages": 16,
+  "sha256": "7f3935812cc6697230b3de31a44e8d7d788b192ac59451ea79e58233d125e25d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.03449.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "b509165c7846095729f868cc5f8e553718c44ebad31638e95ac878997ac9d5e5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.06537.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "154eafaa3ec7cd7b6eda882e398ff3d97a27052f7054c191c80d3e09f7e6050e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.06963.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "6f190dcf4fc1e22fa0db8805defe959a59b67e113f126e22ccc6f3a3fd667f61",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.08510.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "a9377ec4d574a82b8b67e6c715747927dc691456df86020dc899e60059346abc",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.08652.pdf",
+  "kind": "papers",
+  "pages": 2,
+  "sha256": "800c8701bec27f4f15c1c05260332a82c1f4643fc78dc45fa6ab678e9cf98dfe",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.08731.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "07930f9570d89705f0ec54418e32582db944b013c1c73a2e6c0de7f46d7f7e45",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.09795.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "71da2f572ee61213b80337e9e54371f6199e40d74d938c86e21ad016e59898d1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1809.10644.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "48bfcb238ff125776bf712a8169b588b5b320deccb86b6ad8426b2fc09604d5b",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.00663.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "7108bb91521f4413c03bb33a426031a7c3de278b64e40af92b4ee1b96fb55172",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.03459.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "6aef68c6cead51239fbe5e77e96117cb0fc17bca0210643ba114770f14a28890",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.04528.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "431f11e914b299d0da864410895c408cbeb2d2be9c7aa0ced1ba7eb33c098ef7",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.05320.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "c12839ef2e4d46ed289c88e66496ef6d01c579e64100666455cebdb3e1b2eb89",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.05334.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "3250f513034c3e73909005bebffd4fe0a7bbc7f1438b7b83b486c6803d2aa93e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.06743.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "85243280503a9bb77fa9bee8c070fbe8c834dc5216038fff1ac4ab5291520e73",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.07091.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "9918b02c9da378f6bb0ebade80790762b0f905c3d97c6c1031029d7543e841ea",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.08699.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "02de87a35eae574fc12dffd31786598d2952e4019defe45e90830d0db6810cf1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.08732.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "87a2fbfa624c356b374f6a6a66050065a74afe6ddc846f4a56a4963abd3f4af4",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1810.09774.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "4d0d56d2b07ed5dbc278ad195d3c57c83896e03c1262fd8c6b035f889a3ef306",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1811.01001.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "2b92f7593a4be3c2f767eb93ef0643bbad12e14dd1c4420b3361cdaff572655f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1811.07684.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "45083934db107b5250a9065496ff21128a5193c7e2f2a35817b4473bd8e5ede3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1811.08603.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "8de029a5be98c9494d454092400515ddec3896aa70d78ac2f22cb54da26f0046",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1811.09353.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "5f457c818b84525119c7fe8ba27f6424ed2369f2137a1ff3c0e3b4534eb81f96",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1901.01010.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "639c10d9450796a60c1374e2e2fec84fbe2f9d2cb438ad72c6197bfad345d7d5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1901.05287.pdf",
+  "kind": "papers",
+  "pages": 4,
+  "sha256": "08716d03cdb0df11521bf8d88c2797bda817a1df8d286ded04f28fa367f711d7",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1901.09755.pdf",
+  "kind": "papers",
+  "pages": 17,
+  "sha256": "821cf02f9714b539ec5030885574df7edea77e98a68ce4f5da24bd3711fae351",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1902.06843.pdf",
+  "kind": "papers",
+  "pages": 16,
+  "sha256": "add2bdada6c5ca42e44ed1ca88a87f63e23e7c6b8d6bb92acfb0d90b77487768",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1902.09243.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "56fa7aa4e3af8164143ade4128cf0abbf422ab1d748d03a3a80e65236038a67b",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1902.10525.pdf",
+  "kind": "papers",
+  "pages": 14,
+  "sha256": "1c1c20d7fc7fd0b874e2d3dc6571fa28f79ea1f25a71c5258c6867b72a661c82",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1903.00058.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "0a102ae8e70f84a7384599f6ff8d4e133ae25c1db068dbd05ab64469b7921cf3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1903.03467.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "febac29e92d355cd797461c58db7c5e46a362d0e0ac95e73116415cda82efefb",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1903.03530.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "9330de741dfc31da0abe76f5b833aaa0990003d9f43f0d98e9c1e4f3843b49d9",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1903.07398.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "b271ebfa64466aa295894257783c3d13ea3740d1cce0457964a637d483b9bb95",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1904.00648.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "2b7caaf6c45b766df134bfbb260d247b6763306e14a197c6c19a518d7522a68f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1904.04055.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "283015fecafad5244051fadc3d8c418935d1c9b552264a692cd2da7aa9cbef5c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1904.05527.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "969eb60ab4e20ef248f35f6d6e13ab5736e9d54e1f36afb3b4d0a31ea421213f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1904.05862.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "fb348825c5f185b783bbfd83d04b2190c9631b323e6b1b7c7423126e72a64eaa",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.01962.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "4a5ec312d8f6a6ed8a3e90a75d0c20f4efa0ae870d6a0fc46b79caed1adcc10a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.06906.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "aeed24247cd7c00fa530f574390cad47a5b3818e2326b091aab0b50f9c8d3251",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.07791.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "5e79f4a9207de459cea84827474b3e4a19d675f140716e847d6e90c98ee931c8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.08949.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "d775de6e25bf653a2b1a0938d338010ca0056768a82e5c44c9fca3e4aa34f2b0",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.10247.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "447f2af9c812f6a5d37204c94561f2af31c76cfdcbe264fb9d9cfd12499bdcd5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.12260.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "66e5225b6c1311536cc38641bc26f25ebd0ad671c4596d518cc393d4a1b32124",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.13413.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "0cdcb9d1e151d8c9941d8b1930787ddd886608800695b3246d0bbfa9bcac0d5a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1905.13497.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "2b207566f94dd40fa07bad21b5fff2371b08c58c225688f6f0eb66a761f0f424",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1906.01040.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "371650ac547538b1f3f87074adbea7e609fce7cb6bab48eb8e2279c004d085d6",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1906.02715.pdf",
+  "kind": "papers",
+  "pages": 16,
+  "sha256": "dd5ec65013d80ac47cef9eb26a46cb94d9829e4daef5bf1fab57182d43409c64",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1906.07662.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "489ebec78fdf824dae4d901e166c76ed506f3066565ab322ab629317d5badbac",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1906.09774.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "83325f5f0f5e0973b13d75a8210ed1fc0ba8054dbe2449f851a743470b73b1da",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1906.10551.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "e1b808effa7f5ec9749d5eb79231a01ea1ab6ee1416f3f32d0b0ad9ec28bc043",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1907.01468.pdf",
+  "kind": "papers",
+  "pages": 24,
+  "sha256": "4ff0044aca3ff049d2664259690ef7147b233424c95983c76fd23409e8976cc2",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1907.05664.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "c25880a30b478e5227ee2cc8da1942d924757c8b3c12ecc70aefabbcc42fdb57",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1907.06292.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "be6a0d1ab80c9c54c4ea8eca59b08ea4d8b2327ec9b46f736ef60a42c01b297b",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1907.06458.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "4dcbf3de43aea756cd3d3103b38b349e91a8f3c8850de8fb5853d08f09b52780",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.04531.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "9df05a9ea5f4062d0fcf3fb9b2c19440f5dfcdabb84f45009550e17c6ef831b1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.04917.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "0c7cf70d152f94520987f04a4220ae6390c0db91330434e2b58f55691a4ce99a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.05441.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "847be63527b8f49a610f08d353da5423731207f32d0dde74dc16ffd8546fa91c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.06379.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "fe5e1b52b285e72bef37c16bc33a5962eadd574f5b4c66c0bdfa676b4fb32cae",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.06556.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "196ed1418438773b4234eb4a08348884500339077c4299c59343e03621938b17",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.06606.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "b551609ea0c892580d1af17add332c7eba8dfce6ac76df3e22281618579bba78",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.06809.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "eefff1fca88fb96ff3195297913947249f9788a066ad19cc34faa807ebd39a8a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.09951.pdf",
+  "kind": "papers",
+  "pages": 17,
+  "sha256": "63ada655aed8819c50a7c14d8bd7437407c924b70505f6d828a09b8b3280d259",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1908.11279.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "f6185e2361e91bbe4bbb2282cddb0d8380febd931f098c139f98d808500cf65c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.00153.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "770d03ad16a5ea25dd69046e9b3c28e37beac8b4d28f4e5efff850ab30a0d6d5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.00161.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "21e519ccf0f7763a7fe281ad966f5aba73a81231fa246cf21d734ba257700b8d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.00542.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "9b44c7724f593d6273cdd8f7c19c49337070623f68da43a39e754cb1e0bf14a3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.00694.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "56e9e42b635ee1388eff1de2d577024ddd5d8dfc94563ba10e591fc46e7de04f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.01296.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "457b56c4df3756adf79a2b7fff2d1ed57a8daa983f2d43981ccebaaf580f7e61",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.01383.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "3825dee5027fb2a4d83cd767655343bfd3eafdfc0fcfe8b6485ff85bfc13178b",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.02635.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "1c8a3a8c99cc0500e06fb0a3b1385b2b76b1805ce0880063c76f7f2ba028d9b2",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.03023.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "0f0194f4449fe1038227f1a18838a00a356e1ae7e1cde751d29f299181c015b8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.03526.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "6bcba5f86507a45423fce7d1381dea141d49c39ae1e75cc985e5beefcfdbdc95",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.03582.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "4ee7752a8783ebb2c377545d1208783eeb93e919e8c60901a1af4ea9d0466085",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.04453.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "08125b0f3e30b2913119417dae9418c8a31484ba011ddb2908ea18decdeed115",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.04625.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "9ef357619ca2843680c3b4c6424223836d24b347ca60f41c33894e5199d3c446",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.05359.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "5045abb6609db8893e0f12f65ed8cb6be8b3be72775db40e5644fd2bf513f540",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.05438.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "17574e05ba7b447fa21ae101b4a9b7917b260d005e748e0ddf88a677f80700df",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.05478.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "998b360a44bea50835044243a47907125e0d22729f46719476c6fb7f3babae8f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.05855.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "d22c001c63fc5757304aad3c82018ea960103da1ca4b0f9bf312f4c7421f5752",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.05890.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "90ee4acfc8aa597e2aa9c2658af9b9629d08be3f6b108f5be46037e480cb1420",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.06200.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "e47bd6fe32390455113e4b53e2f0a8450d9e96c2a613ecf1df4380f3d2a00403",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.06522.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "8af51b7a4e6aedf887c12825e00788bfd2e0af086d513759e10b5e9b4268b477",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.06762.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "68dc9707f9f243607fa683487b2db804bbdf0541d2e4e911e914a98ad67c13a8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.08752.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "9aaf9a6a0ec046345ebeca8844547987526092cd6c5e750fb7eb7215c3663121",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.09067.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "e96370a0b3fcdc01333b079f4aa1033322e493e0b61978ed36875818aeb13c52",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.09270.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "89cf4183544dcf3a3fbb5d6d012a3a7faa97c0e65ce3abc2038eb921fa438f17",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.09551.pdf",
+  "kind": "papers",
+  "pages": 19,
+  "sha256": "9d3c9179d7e4202f18c3bca1ae92055006eb78e5d344c5d18609180c0b1c5a2c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.10012.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "5a599d1e3c3380fed15bd165a1d2561af89efa0d740fd2cab43c113d93f45931",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1909.12642.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "33da5aaf8f7ccb8d5a8963c8286a557ca69a791c4757e5a8f2e9f139ddec61ae",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.00825.pdf",
+  "kind": "papers",
+  "pages": 14,
+  "sha256": "d59bb0ac5e7c2c73e33e5d9387d4b205fde393e32ddf8335c32602d2c7eb381c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.01863.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "40af44f0c1d69d35340238d93c99c6ce2b0466d81ec5ffc30b6e08b153fef7d3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.03891.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "a58a0edded0f0df3181e8d36c06598700b45d11fce4c83fa8051fa207568f53c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.04006.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "9eeb0d61a7ec32aab1fd392df7ba221c9b398128fdf4d0139534c382123d909e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.05154.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "a7fabd0b0498167d9d3a8937431694d40c62310e829496c301afd09c9d20d150",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.05456.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "ede317ebcc9b672482edbd8cd38821f61b0b4942eda99d2800e95e147f1d2d65",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.05608.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "14cca8d8cc3c6d8e9545b643efdbcd26443d2ab033a6bfc114350d44b50f95c7",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.06592.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "6dad4326bdb5319b0a611efbd5261747630c7109445176a3ec3883a7984ca282",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.08293.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "cf7f164fa01ab653628b6200b5dacfb1ee8f02458ff37c8f64982860f9b59e59",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.08772.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "c23f2aa0e1616fe4d2933c274fbea0039af178a371a8c04cbb64e7bfbf8a4a1e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.10781.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "a46dcfe76ffd3fa1e1a7ce8da5e81378615ad9d04e81b75c56f5253847e6b6ca",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.14497.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "2b05fba8e902f7b1bf92c5f3454918d1a0681749babf2a54aca8dbc8e14a4380",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1910.14599.pdf",
+  "kind": "papers",
+  "pages": 17,
+  "sha256": "1e275b0d9d8fe8973611a3266947932332b720d144ed9d440dd38934953996a6",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.00069.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "ddc74343cfe3b003cb21a7588b091ef31023f504808b79335dbb9a1785b74103",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.00547.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "0dc8fbace2863f515cb4f05acdc87ee0b30c3b22c5b197bcc110acd8ef6f93e5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.00841.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "9ca376e054fdbba2658ca276e6155ceb8c0e760738e7cdc9864a0da0534fd68c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.01188.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "f57f22ed25acb673aafad9923d38122fd5757476b3543d6b2500c23c5648a520",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.03350.pdf",
+  "kind": "papers",
+  "pages": 13,
+  "sha256": "03c59f518790bfd095015c637e87556d5e19a45a0295a4a45b1b4bf44f28fa24",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.05960.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "57d9bcfa6994c2b69aa6c12871f437a2b38462d2ee95c349e1725211a7851cb4",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.06192.pdf",
+  "kind": "papers",
+  "pages": 18,
+  "sha256": "347e9b7992cc33895e0d3e89b6fc0c19c62fc9e1126312f388490e0cb36cc10f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.09483.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "414370ea1c172a2b1899ba27b74036362da1766ffbadcb0f8f202e44509c7c5c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1911.11698.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "34845144fffe2599a568e602dd7262bf1b32863e15b25e6644393e8c070101ec",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.00423.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "11462c24c111c0c96e602e96de2e7c91140318a359bf4e6df34abd26b4dea202",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.00819.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "0e5388a257dd362cf0bee0ead47dfa946af4b4af8ffcd788fd8093ae8a3bbf95",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.00903.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "f434442f5cdda1315d4d1ff80a152fea0f18b6e4bbaea84b7a23f8c98da89397",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.01046.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "b230f80ad25a3f79f8d9287d4d4282916ba0b7a3d2b20ff2c9bc243f34b7e783",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.01214.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "259fb22ab8e3e3a1b89fbda43e52c8f699bb42c02f9664c741403b13a9cfe643",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.01679.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "28e45ded6ec8ebc073fe93a9211079fbf849844aee366b96ab93fab415416bae",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.02481.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "434294441ab2f253e2d0ea50b86d17d64fac843228f45fecfa91b36dbc7b76c1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.03627.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "04396bad5a7cf3c6e05463dd6b94695d04d8b455b7658adbaf9d3d20eb73227a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.03804.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "a13a212a0c8011d54ce1e847cc69767faae33541f7c9886d641e7adad8574756",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.05066.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "7017976533dac3ec1f84a719a686b181029592effdcfe0009df395445a1002b3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.07976.pdf",
+  "kind": "papers",
+  "pages": 19,
+  "sha256": "e035c8b45078a9355c6546aedf1d70a1849cd0df7bcd497d09ef5fb71bf77152",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.10806.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "0724a490bcf7a54ae344ed6f606827139ecf9b44bb7c0676fcd00a51c46ce728",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "1912.13072.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "7bb2170b70a4f9f0e8afc2b2b67823f6a2fd61da89edc168ab959b2c3366afbd",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.01269.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "c97786ffc8de23d19d44984e7855a4d495994f6ea22308d104634f1b92592b89",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.02214.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "dc5084d2f4d92ee16a683fd7ec7a4441675f925391e429446d4827d178d2a9ca",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.05493.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "65c31f5f861235e912f61a87339f87a9391c96abe86a6b38bf78ca7379860570",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.07209.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "83e74901d241d1ee3456f21892a331d8b614b672d453a2bc300b6331cdcd7a9f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.07263.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "c2bcdc52cfafd936bf7a1707a0a9aee12201880e3c412c37b25944e6ac232f43",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.09899.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "54c0c7701438e99b6a6dae11f72aad548d76092e472473d7a78668883b7e5cfe",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.10161.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "bbf8ecc6428f223d42502189f33e85c29b0a8e317b268ef7ddedfd4a5b7f0540",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2001.11268.pdf",
+  "kind": "papers",
+  "pages": 12,
+  "sha256": "d4edb650848dda9d32f9ab9a469e9ca46aa0363e31e432f9bf74a3de15361460",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.00876.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "672a94214ea865c9887656be0d06fe81041e76c9d7f41524d6d39861986ecd4a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.01030.pdf",
+  "kind": "papers",
+  "pages": 25,
+  "sha256": "739b594ce2da40209c24b17668581733734d2f046bcb46b44563e311562b8bea",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.01207.pdf",
+  "kind": "papers",
+  "pages": 24,
+  "sha256": "0b2601aa59a3dd4ef361a6a81d53b5e52a1f400532fb585562769435621675cc",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.01664.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "52d04fdd493ec62d95c6c292c13e7f7d55ebe7d3110c4bbb4589fd87644c490d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.02070.pdf",
+  "kind": "papers",
+  "pages": 3,
+  "sha256": "819b7942c30828ca7c5b87919778dcb902e5a86585ed34089badbb9fe52638e5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.03407.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "776080c5859b631b84df2c2149d14b9d8f2df780f6508958c49d044615a6fddc",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.04095.pdf",
+  "kind": "papers",
+  "pages": 7,
+  "sha256": "38cb185e8b322442e8a0a4debee42cf12aae9f9f0522240bd9f9d24ed925a15d",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.06053.pdf",
+  "kind": "papers",
+  "pages": 53,
+  "sha256": "3212fa0ae0c220529d789f014f3b4fe650511339c8179bff4a26e5ec7f0dac52",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.06644.pdf",
+  "kind": "papers",
+  "pages": 2,
+  "sha256": "17409fbc287eea52aeb57ab8c86ddd96195eb47a8ebe66be9a08fc2ad187940f",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.07306.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "3e43ff9ff2a2e551b0ab7cb5827a5428d2400166468ae62036d6274e4271a844",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.08307.pdf",
+  "kind": "papers",
+  "pages": 15,
+  "sha256": "8dcb201c432cd9f91cdb6b758e904e632ed093ae5dcfbd1278d77592ab9e2b83",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.11893.pdf",
+  "kind": "papers",
+  "pages": 14,
+  "sha256": "1f039e4a34eda2f9d2fc80279736146952b978af510f42fd654ce125151ccad5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2002.12612.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "4a524fa7b7dbc5203c4f541d748d30c94c9cf70f6c7a3dcf90802207afa672b1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.03106.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "c0b495ea20d259d52a4a7d4e6fbb4bdc683b25504b401be2a62fd7b167d9b0d2",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.05995.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "d1b0c8f4a6d96e35546dcf611cd1ff858a66c2301c9d114d1d8f731733a50cc7",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.06044.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "24f57c71ab1f8a28f1c03817e5008d61ae98d916691d00f739ca71b6649ee2ad",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.06651.pdf",
+  "kind": "papers",
+  "pages": 10,
+  "sha256": "c0ba949c5de120f6bc2ace0949253016527e9e48fa17ffeefc7fe614beac44c0",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.08370.pdf",
+  "kind": "papers",
+  "pages": 9,
+  "sha256": "82ebfa0d189ba2bda3c647d6829d42a599eff43868ed89c5b4a6196309111349",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.10816.pdf",
+  "kind": "papers",
+  "pages": 16,
+  "sha256": "2b2b93e62031fbb313d4bdf1e2eee3900d36dde1a41f20b2a26efca5e4d57323",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.11562.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "c5ca86dd80d65ac480b48b37d028c04f57090a90d215486498a0c2cfabb0e0b1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2003.13032.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "9fedd22eaf52d0e8c345609bc1d89a8698763c614b3ef2d4669d2709f4198d57",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2004.01694.pdf",
+  "kind": "papers",
+  "pages": 20,
+  "sha256": "8d7c6ec5b57a5ead003efd9ecfa22fb97a6ba3c126a940f9e3e6e7da04e58cb2",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2004.01894.pdf",
+  "kind": "papers",
+  "pages": 8,
+  "sha256": "52e33cbac7f234a6063252df720f080fd1b0bd0d8186f0fb979384d05de387f1",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2004.02083.pdf",
+  "kind": "papers",
+  "pages": 5,
+  "sha256": "2c709ab6eb12e792a33312878b36d87e4bb337bc4fa0cdef1822cf6adc496c9c",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2004.02393.pdf",
+  "kind": "papers",
+  "pages": 6,
+  "sha256": "2e99c83071411ffd38513cceafff5b0a6ba7a662ef337ffb6cfef85f6c41b2a4",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "2004.04721.pdf",
+  "kind": "papers",
+  "pages": 11,
+  "sha256": "9c49eb3044c67230387d3ec948f6de47db99f1e6afa581d40c3102dd1c224a5a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/paper_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF under its arXiv licence, do not redistribute"
+ },
+ {
+  "file": "MO_2016.pdf",
+  "kind": "reports",
+  "pages": 136,
+  "sha256": "0e6044e73129d578ab1b4740558bc55ff50474080de2d1326cbafc38db6bc6ac",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "UPS_2007.pdf",
+  "kind": "reports",
+  "pages": 115,
+  "sha256": "12667058793f2c4f38f85d39c3880ee3b168f2c4aa629dd87de81548386e5fc3",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "MA_2008.pdf",
+  "kind": "reports",
+  "pages": 160,
+  "sha256": "15ad8db3048e69d87ee5f20cf3a14407c41ab9797ea8b4d79639639af3401d84",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "STT_2007.pdf",
+  "kind": "reports",
+  "pages": 164,
+  "sha256": "844e3ae18b32f6c2b2dc818c47ddf1f8ce4939a4040bfa5478122c767e26f226",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "RSG_2016.pdf",
+  "kind": "reports",
+  "pages": 165,
+  "sha256": "8998af4d2e4cafc2e0c8ed80df6942a7a49af3930a6a8867d13de1524105b322",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "APD_2016.pdf",
+  "kind": "reports",
+  "pages": 138,
+  "sha256": "c909d43db561703cd491fd3e21491c68ef328ec1fd9d2f56c63f784a44fb0136",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "SWKS_2011.pdf",
+  "kind": "reports",
+  "pages": 134,
+  "sha256": "f2de85ee317fb0d0fc73731686dba1bcb4a6e6eb39ff516d631bc3329de9bf2e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "MA_2009.pdf",
+  "kind": "reports",
+  "pages": 156,
+  "sha256": "ad93fb4c32d6f02ec7094656af28fb70bdf144dcc40971602b0e6397d23bf78a",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "GPN_2009.pdf",
+  "kind": "reports",
+  "pages": 106,
+  "sha256": "ad6edd45f50911e4a52b808436c95f138e3d403ba61223229037afd002029dcd",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "DVN_2004.pdf",
+  "kind": "reports",
+  "pages": 112,
+  "sha256": "69fe2795361905946085a3d45d7c25b9e06ba9718ea7dce2b8e72945845da321",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "MSI_2006.pdf",
+  "kind": "reports",
+  "pages": 144,
+  "sha256": "c9b36a80d1e62353ef120dad2b5d3cc6ff56ed9b176b23d226259ea3ad582579",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "DRE_2010.pdf",
+  "kind": "reports",
+  "pages": 80,
+  "sha256": "57d7c859f8853b60a4552792ec64236b4bfa848e7a47167d9122a05c52a8bc5e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "NWS_2017.pdf",
+  "kind": "reports",
+  "pages": 176,
+  "sha256": "54409a7d789a79dfcc72acbb9bf19149f618b3f558abb1f7b68e43db88e85ef5",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "PKG_2015.pdf",
+  "kind": "reports",
+  "pages": 104,
+  "sha256": "c61336a59a902d5622f4837be50087dc2ccf40b3920e2efcdcc8064f52945355",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "ADBE_2008.pdf",
+  "kind": "reports",
+  "pages": 128,
+  "sha256": "05be015db8f7fd295df4c80b3693ef311cbdb95fed0c7e75231d8647829781b9",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "HFC_2011.pdf",
+  "kind": "reports",
+  "pages": 137,
+  "sha256": "5a618f5d70a3ff3c5f577d749e4da88f97d01f92e173c7dcce54f3b1d5aad3e8",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "MKTX_2005.pdf",
+  "kind": "reports",
+  "pages": 124,
+  "sha256": "e3a0c2fe09246b4ce2faa51cff7379cc80245b0f5fe440bcc38c60baf86cd88e",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "GPN_2017.pdf",
+  "kind": "reports",
+  "pages": 108,
+  "sha256": "c5e771e4d6bdbb6ee1493da24474d6592e4a5b1c1ce08966bc0791541d99d405",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "APD_2019.pdf",
+  "kind": "reports",
+  "pages": 144,
+  "sha256": "8cc0eb8ebbe11fdbb1c4cd39ea66d61d7247fac684a46b41863355de36426e00",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ },
+ {
+  "file": "KIM_2008.pdf",
+  "kind": "reports",
+  "pages": 168,
+  "sha256": "044deeea734811e0c6d4d49f4a2f84badca4dd656e81d7f9cf72e6739dbc7b95",
+  "source": "https://huggingface.co/datasets/qinchuanhui/UDA-QA/resolve/d4367103fe8fe86b3bb76c66be8eafc4fb4117b2/src_doc_files/fin_docs.zip",
+  "license": "QA CC-BY-SA-4.0; PDF is a company filing, do not redistribute"
+ }
+]

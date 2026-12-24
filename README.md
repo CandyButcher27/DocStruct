@@ -40,8 +40,9 @@ section path.
 
 Three properties define the project:
 
-- **No LLM or model calls in the pipeline.** Same PDF in → same chunks out (measured: 95/95
-  documents byte-identical across independent processes).
+- **No LLM or model calls in the pipeline.** Same PDF in → same chunks out, for one
+  Python and dependency set (measured: 95/95 documents byte-identical across
+  independent processes; [what can change it](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely)).
 - **Fully local.** No API, no internet at parse time. Runs air-gapped.
 - **Structured output.** Bounding boxes, confidence, reading order and
   section hierarchy — so retrieval can be filtered (`where={"h1": "3. Methodology"}`).
@@ -219,9 +220,15 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 [`paper/main.tex`](https://github.com/CandyButcher27/DocStruct/blob/main/paper/main.tex); corpora and checksums are
 [`datasets/`](https://github.com/CandyButcher27/DocStruct/blob/main/datasets/); what was tried and abandoned is [`notes.md`](https://github.com/CandyButcher27/DocStruct/blob/main/notes.md).
 
-**Known limits.** Columns are read one after the other when a clear gutter has prose on
-both sides. Still misread: columns of fewer than four lines, text beside a chart, and
-some unruled two-column text tables, which are read as columns.
+**Known limits:**
+- Columns are read one after the other when a clear gutter has prose on both sides. Still
+  misread: columns of fewer than four lines, text beside a chart, and some unruled
+  two-column text tables, which are read as columns.
+- The scores above were measured before columns were read separately (version 0.5.0).
+- Tables without ruled lines are read as plain text, so row labels and values can
+  separate.
+- Long filings take minutes: across 179 benchmark documents, the slowest was a 257-page
+  10-K at 62 s on a GitHub Actions runner.
 
 ## How it works
 
@@ -367,5 +374,17 @@ DocStruct was presented at ICON 2026 (poster). If you use it, please cite:
 ```
 
 ## License
+
+DocStruct is MIT, and so is everything you need for `docstruct.parse()` apart from its
+two permissively licensed dependencies. Some optional extras are not permissive:
+`[viz]`, `[benchmark]` and `[all]` install PyMuPDF, which is AGPL-3.0 or commercial
+([Artifex](https://pymupdf.io/licensing)). Check those terms before you ship a product
+that includes them.
+
+The benchmark questions in `data/qa/` keep the licences of their sources, listed per
+document in `reports/*_manifest.json`. Two are stricter than MIT: `uda.json` is adapted
+from [UDA-QA](https://huggingface.co/datasets/qinchuanhui/UDA-QA) and stays CC-BY-SA-4.0,
+and `mmlongbench.json` is adapted from
+[MMLongBench-Doc](https://github.com/mayubo2333/MMLongBench-Doc) and stays CC-BY-NC-4.0.
 
 MIT — see [LICENSE](https://github.com/CandyButcher27/DocStruct/blob/main/LICENSE).

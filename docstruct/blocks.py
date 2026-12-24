@@ -60,6 +60,8 @@ def suppress_text_in_tables(blocks: List[Block]) -> List[Block]:
             continue
         words = set((block.text or "").split())
         for table in tables:
+            if table.page_num != block.page_num:
+                continue
             contained = bbox_intersection_area(block.bbox, table.bbox) / area
             if contained < config.CONTAINMENT_MIN_RATIO:
                 continue

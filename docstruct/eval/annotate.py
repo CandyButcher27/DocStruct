@@ -35,14 +35,14 @@ def export_annotation_session(
     dpi: int = 110,
 ) -> Tuple[str, int, int]:
     """Write a review session JSON. Returns (out_path, n_boxes, n_pages)."""
-    import fitz
+    import pymupdf
 
     result = run_pipeline(pdf_path)
 
     zoom = dpi / 72.0
-    matrix = fitz.Matrix(zoom, zoom)
+    matrix = pymupdf.Matrix(zoom, zoom)
     pages = []
-    with fitz.open(pdf_path) as doc:
+    with pymupdf.open(pdf_path) as doc:
         for page in doc:
             pix = page.get_pixmap(matrix=matrix, alpha=False)
             uri = "data:image/png;base64," + base64.b64encode(pix.tobytes("png")).decode()

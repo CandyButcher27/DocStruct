@@ -1,8 +1,11 @@
+import random
+
+from docstruct import config
 from docstruct.geometry.detector import (
-    _CAPTION_RE,
     _Line,
     _cluster_graphics,
     _group_words_into_lines,
+    _is_caption,
     _line_kind,
 )
 
@@ -72,9 +75,43 @@ def test_cluster_graphics_merges_transitively_regardless_of_order():
     assert len(_cluster_graphics([b, a, c], gap=1.0)) == 1
 
 
+def _cluster_pairwise(boxes, gap):
+    """Reference: merge any two boxes within ``gap`` until no pair is left."""
+    clusters = [list(b) for b in boxes]
+    i = 0
+    while i < len(clusters):
+        a = clusters[i]
+        for j in range(i + 1, len(clusters)):
+            b = clusters[j]
+            if not (a[2] < b[0] - gap or a[0] > b[2] + gap or a[3] < b[1] - gap or a[1] > b[3] + gap):
+                clusters[i] = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
+                del clusters[j]
+                i = -1  # restart: the grown box may now reach an earlier one
+                break
+        i += 1
+    return [tuple(c) for c in clusters]
+
+
+def test_cluster_graphics_matches_pairwise_reference():
+    rng = random.Random(0)
+    for n in (0, 1, 2, 10, 40, 80):
+        for _ in range(15):
+            boxes = []
+            for _ in range(n):
+                x, y = rng.uniform(0, 600), rng.uniform(0, 800)
+                boxes.append((x, y, x + rng.uniform(0, 40), y + rng.uniform(0, 40)))
+            assert _cluster_graphics(boxes, 10.0) == _cluster_pairwise(boxes, 10.0)
+
+
 def test_caption_regex():
-    assert _CAPTION_RE.match("Figure 1: results")
-    assert _CAPTION_RE.match("Table 2 Summary")
-    assert _CAPTION_RE.match("Fig. 3a")
-    assert not _CAPTION_RE.match("The figure shows the trend")
-    assert not _CAPTION_RE.match("In Table form we see")
+    assert _is_caption("Figure 1: results")
+    assert _is_caption("Table 2 Summary")
+    assert _is_caption("Fig. 3a")
+    assert not _is_caption("The figure shows the trend")
+    assert not _is_caption("In Table form we see")
+
+
+def test_caption_pattern_can_be_overridden():
+    with config.override(CAPTION_PREFIX_PATTERN=r"^exhibit\s*\d+"):
+        assert _is_caption("Exhibit 4 shows revenue")
+        assert not _is_caption("Figure 1: results")

@@ -14,7 +14,7 @@ class Page:
 
     width, height = 600.0, 800.0
     bbox = (0.0, 0.0, 600.0, 800.0)
-    images = rects = lines = curves = ()
+    images = rects = lines = curves = edges = ()
 
     def __init__(self):
         self.words = []

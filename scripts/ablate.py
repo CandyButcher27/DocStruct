@@ -106,6 +106,8 @@ def main() -> int:
 
     print(f"\n--- {args.name} ---")
     print(f"MRR={result.mrr}  NDCG={result.ndcg}  Recall={result.recall}  Hit@1={result.hit1}")
+    print(f"all-evidence recall={result.all_evidence_recall} ({result.n_source_questions} questions)  "
+          f"multi-page={result.all_evidence_recall_multipage} ({result.n_multipage_questions})")
     print(f"vector MRR={result.vec_mrr}  chunks={result.n_chunks}  "
           f"avg_words={result.mean_chunk_words}  context_words={result.context_words}  "
           f"MRR/1k={result.mrr_per_kword}  questions={result.n_questions}  "
@@ -127,6 +129,10 @@ def main() -> int:
         "config": {k: v for k, v in vars(config).items() if k.isupper()},
         "metrics": {
             "mrr": result.mrr, "ndcg": result.ndcg, "recall": result.recall,
+            "all_evidence_recall": result.all_evidence_recall,
+            "all_evidence_recall_multipage": result.all_evidence_recall_multipage,
+            "n_source_questions": result.n_source_questions,
+            "n_multipage_questions": result.n_multipage_questions,
             "hit1": result.hit1, "vec_mrr": result.vec_mrr,
             "n_chunks": result.n_chunks, "mean_chunk_words": result.mean_chunk_words,
             "context_words": result.context_words, "mrr_per_kword": result.mrr_per_kword,

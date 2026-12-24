@@ -11,12 +11,12 @@ def label_aware(monkeypatch):
     monkeypatch.setattr(config, "LABEL_AWARE_CONTAINMENT", True)
 
 
-def _blk(bid, label, box, text):
+def _blk(bid, label, box, text, page=0):
     return Block(
         bbox=box,
         label=label,
         confidence=ConfidenceBreakdown(0.0, 0.5),
-        page_num=0,
+        page_num=page,
         block_id=bid,
         text=text,
     )
@@ -67,3 +67,9 @@ def test_nested_proposal_below_iou_threshold_is_kept():
         make_proposal("text", 0.70, make_bbox(10, 10, 60, 30), "g1"),
     ])
     assert len(blocks) == 2
+
+
+def test_text_is_not_dropped_for_a_table_on_another_page(label_aware):
+    table = _blk("t", "table", make_bbox(0, 0, 200, 200), "alpha beta gamma delta")
+    later = _blk("x", "text", make_bbox(10, 10, 90, 90), "alpha beta gamma", page=1)
+    assert suppress_text_in_tables([table, later]) == [table, later]

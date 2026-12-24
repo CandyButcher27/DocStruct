@@ -118,6 +118,52 @@ def align_per_question(
     return ref_scores, other_scores
 
 
+def question_key(row: dict) -> Tuple[str, str, str]:
+    """Identity of the source question behind a scored row.
+
+    `source_chunk_id` names the question in FinanceBench and OHR-Bench, but generated
+    gold reuses "fulldoc" / "half_0" across a document, so the text has to join the key.
+    """
+    return (row["doc"], str(row.get("source_id", "")), row["question"])
+
+
+def question_records(rows: List[dict]) -> List[dict]:
+    """Collapse per-evidence rows into one record per source question.
+
+    A question with N evidence blocks is N rows, and every row carries the same
+    retrieval. Rank metrics are averaged over the rows; `all_evidence` is 1 only when
+    the top-k covered every one of them, which a per-row Recall@k cannot show.
+    """
+    groups: Dict[Tuple[str, str, str], List[dict]] = {}
+    for row in rows:
+        groups.setdefault(question_key(row), []).append(row)
+    records = []
+    for (doc, source_id, question), group in groups.items():
+        pages = {r["page_num"] for r in group if r.get("page_num", -1) >= 0}
+        record = {"doc": doc, "source_id": source_id, "question": question,
+                  "n_evidence": len(group), "n_pages": len(pages),
+                  "all_evidence": min(float(r["hyb_recall"]) for r in group)}
+        for metric in group[0]:
+            if metric.startswith(("hyb_", "vec_", "bm_")) and not metric.endswith("_scores"):
+                record[metric] = sum(float(r[metric]) for r in group) / len(group)
+        records.append(record)
+    return records
+
+
+def paired_by_question(
+    treatment: List[dict], control: List[dict], metric: str, **kwargs
+) -> Dict[str, float]:
+    """Paired bootstrap of two row lists, resampling source questions, not rows.
+
+    Rows of one question share a retrieval, so resampling them as independent makes
+    the interval too narrow. Questions missing from either side are left out.
+    """
+    other = {question_key(r): r for r in question_records(control)}
+    pairs = [(r[metric], other[question_key(r)][metric])
+             for r in question_records(treatment) if question_key(r) in other]
+    return paired_bootstrap([a for a, _ in pairs], [b for _, b in pairs], **kwargs)
+
+
 def demo() -> None:
     """Self-check: the tests that would catch this module being wrong."""
     # A constant vector has zero spread, so its CI collapses onto the value.

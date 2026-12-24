@@ -5,8 +5,9 @@ and table extraction — is deterministic in the PDF plus the detector/layout co
 and is by far the slowest part of the pipeline. Caching at the block boundary lets a
 chunking change be re-benchmarked without redoing any of it.
 
-The key covers the PDF bytes and every config value that can change the blocks, so a layout-config change invalidates the entry instead of
-silently serving stale blocks.
+The key covers the PDF bytes, every config value that can change the blocks and the
+versions of the code that built them, so a layout-config change or an upgrade
+invalidates the entry instead of silently serving stale blocks.
 """
 
 from __future__ import annotations
@@ -16,7 +17,12 @@ import os
 from dataclasses import asdict
 from typing import List
 
-from docstruct.cache.pdf_cache import file_hash, layout_config_fingerprint
+from docstruct.cache.pdf_cache import (
+    file_hash,
+    layout_config_fingerprint,
+    read_entry,
+    write_atomic,
+)
 from docstruct.schema import Block, BoundingBox, ConfidenceBreakdown
 
 
@@ -27,18 +33,11 @@ def blocks_to_json(blocks: List[Block]) -> str:
 def blocks_from_json(payload) -> List[Block]:
     data = json.loads(payload) if isinstance(payload, str) else payload
     return [
-        Block(
-            bbox=BoundingBox(**d["bbox"]),
-            label=d["label"],
-            confidence=ConfidenceBreakdown(**d["confidence"]),
-            page_num=d["page_num"],
-            block_id=d["block_id"],
-            reading_order=d["reading_order"],
-            caption_target_id=d["caption_target_id"],
-            text=d["text"],
-            table_data=d["table_data"],
-            font_size=d["font_size"],
-        )
+        Block(**{
+            **d,
+            "bbox": BoundingBox(**d["bbox"]),
+            "confidence": ConfidenceBreakdown(**d["confidence"]),
+        })
         for d in data
     ]
 
@@ -56,19 +55,13 @@ class BlockCache:
 
     def get(self, pdf_path: str):
         """Return ``(blocks, diagnostics)`` or ``None`` on a miss."""
-        path = self._path(pdf_path)
-        if not os.path.exists(path):
-            return None
-        try:
-            with open(path, "r", encoding="utf-8") as fh:
-                payload = json.load(fh)
+
+        def decode(text: str):
+            payload = json.loads(text)
             return blocks_from_json(payload["blocks"]), payload["diagnostics"]
-        except (ValueError, KeyError, TypeError):
-            return None  # stale or truncated entry: re-derive
+
+        return read_entry(self._path(pdf_path), decode)
 
     def set(self, pdf_path: str, blocks: List[Block], diagnostics: dict) -> None:
-        path = self._path(pdf_path)
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump({"blocks": [asdict(b) for b in blocks], "diagnostics": diagnostics}, fh)
-        os.replace(tmp, path)
+        payload = {"blocks": [asdict(b) for b in blocks], "diagnostics": diagnostics}
+        write_atomic(self._path(pdf_path), json.dumps(payload))

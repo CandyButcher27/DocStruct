@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 # 2023-06-22, an unrelated document-tree package). The import name stays
 # `docstruct` -- distribution name and import name need not match.
 name = "docstruct-rag"
-version = "0.5.0"
+version = "0.6.0"
 description = "Local, deterministic, structure-aware PDF text extraction and chunking for RAG"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,13 +26,13 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 dependencies = [
-    "pdfplumber>=0.11",
+    "pdfplumber>=0.11.7",
     "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
 retrieval = ["chromadb>=0.5", "sentence-transformers>=3.0", "rank-bm25>=0.2"]
-viz = ["pymupdf>=1.24"]
+viz = ["pymupdf>=1.24.3"]
 benchmark = ["langchain-text-splitters>=0.3", "pymupdf4llm>=0.0.17", "rank-bm25>=0.2"]
 # unstructured-inference is listed explicitly: the `[pdf]` extra does not pull it
 # in current resolutions, and `partition_pdf` imports it at module load even under
@@ -47,7 +47,7 @@ llamaindex = ["llama-index-core>=0.11"]
 all = [
     "chromadb>=0.5",
     "sentence-transformers>=3.0",
-    "pymupdf>=1.24",
+    "pymupdf>=1.24.3",
     "langchain-text-splitters>=0.3",
     "pymupdf4llm>=0.0.17",
     "rank-bm25>=0.2",
