@@ -281,8 +281,8 @@ exact margin is not yet quotable.
   the geometry rules; it gave no significant retrieval gain (OHR-Bench: +0.0012 span,
   p=0.80; +0.0090 region, p=0.12) and worse section boundaries, so it was removed.
 
-Full runs with per-document breakdowns, paired-significance tables, extraction
-fidelity and the config snapshot behind each: [`reports/`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/). The write-up is
+Summaries are in [`reports/`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/); full runs with
+per-question scores and config snapshots are in [`reports/` of tag `v0.7.0`](https://github.com/CandyButcher27/DocStruct/tree/v0.7.0/reports). The write-up is
 [`paper/main.tex`](https://github.com/CandyButcher27/DocStruct/blob/main/paper/main.tex); corpora and checksums are
 [`datasets/`](https://github.com/CandyButcher27/DocStruct/blob/main/datasets/); what was tried and abandoned is [`notes.md`](https://github.com/CandyButcher27/DocStruct/blob/main/notes.md).
 
@@ -403,7 +403,7 @@ docstruct/          the library (geometry, chunking, eval, cli)
 tests/              pytest suite, 436 tests
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
-reports/            benchmark reports, each with its full config snapshot
+reports/            benchmark summaries; raw per-question files up to 0.7.0 are in tag v0.7.0
 paper/              the ICON 2026 paper (main.tex + refs.bib)
 notes.md            chronological engineering log
 gpt.md              whole-project overview: aim, design, evaluation, findings

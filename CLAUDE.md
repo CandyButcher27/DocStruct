@@ -59,8 +59,7 @@ python -m docstruct.cli run data/raw-pdfs/doc1.pdf
 python scripts/ablate.py --name try --set MIN_CHUNK_TOKENS=300
 python scripts/fetch_ohrbench.py --limit 3     # also fetch_financebench.py, fetch_pmc.py
 python scripts/gold_reachability.py --gold data/qa/ohrbench.json --pdfs-dir data/ohrbench
-python scripts/slice_results.py --results reports/ohr_results_span.json \
-    --out reports/ohr_slices_span.md
+python scripts/slice_results.py --results reports/run.json --out reports/slices.md
 ```
 
 Always use the project `.venv`; `python -m docstruct.cli` always works (the console shim
