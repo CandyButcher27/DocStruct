@@ -166,3 +166,12 @@ def test_glyph_with_an_impossible_position_is_ignored(tmp_path):
         [(b"/MediaBox[0 0 612 792]", text(72, 700, "Visible body text.") + stray)],
     )
     assert [c.content for c in docstruct.parse(str(path)).chunks] == ["Visible body text."]
+
+
+def test_parse_many_does_not_fork(tmp_path, monkeypatch):
+    # Forking a process that has other threads can deadlock the worker.
+    monkeypatch.setattr(os, "fork", lambda: pytest.fail("forked"), raising=False)
+    page = (b"/MediaBox[0 0 612 792]", text(72, 700, "Some text."))
+    path = str(write_pdf(tmp_path / "a.pdf", [page]))
+    ((_, doc),) = docstruct.parse_many([path], workers=1)
+    assert doc.chunks

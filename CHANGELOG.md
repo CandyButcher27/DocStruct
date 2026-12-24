@@ -14,6 +14,11 @@ All notable changes are documented here. This project adheres to
   `config={"KEEP_REFERENCES": False}` for the old behaviour, or filter on `chunk_type`.
 - `MULTI_COLUMN`, `BAND_SPLIT` and `XY_CUT` are gone; column splitting replaces them.
 
+### Fixed
+- `parse_many` could hang for ever on Linux when other threads were running. Its workers now
+  start the way they do on Windows and macOS, so a script must call it under
+  `if __name__ == "__main__":`.
+
 ### Added
 - `Chunk.page_end`, the last page a chunk's text comes from. It is also in `to_json()`, in
   `to_jsonl()`, LangChain and LlamaIndex metadata, and in retriever citations
