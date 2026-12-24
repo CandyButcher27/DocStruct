@@ -12,6 +12,11 @@ All notable changes are documented here. This project adheres to
   PDFs, so rebuild existing indexes.
 - `MULTI_COLUMN`, `BAND_SPLIT` and `XY_CUT` are gone; column splitting replaces them.
 
+### Added
+- `Chunk.page_end`, the last page a chunk's text comes from. It is also in `to_json()`, in
+  `to_jsonl()`, LangChain and LlamaIndex metadata, and in retriever citations
+  ("pages 3-4"). Before, a chunk that crossed a page break named only its first page.
+
 ## [0.5.0] - 2026-12-24
 
 First packaged release.

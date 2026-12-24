@@ -18,6 +18,7 @@ def _chunk_metadata(chunk: Chunk, doc_id: Optional[str]) -> dict:
     meta = {
         "chunk_type": chunk.chunk_type,
         "page_num": chunk.page_num,
+        "page_end": chunk.page_num if chunk.page_end is None else chunk.page_end,
         "reading_order": chunk.reading_order,
     }
     for level in ("h1", "h2", "h3"):

@@ -213,6 +213,7 @@ class Document:
             "source": self.path,
             "chunk_type": chunk.chunk_type,
             "page": chunk.page_num,
+            "page_end": chunk.page_end,
             "reading_order": chunk.reading_order,
             "section_h1": sp.h1,
             "section_h2": sp.h2,
