@@ -7,7 +7,7 @@ name: table1
 
 on:
   push:
-    branches: ["bench/table1"]
+    branches: ["bench/leaderboard070"]
 
 env:
   NLTK_DATA: /home/runner/nltk_data
@@ -43,8 +43,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {tool: docstruct, mode: span}
+          - {tool: docstruct, mode: region}
+          - {tool: docstruct, mode: page}
+          - {tool: unstructured, mode: span}
+          - {tool: unstructured, mode: region}
           - {tool: unstructured, mode: page}
+          - {tool: langchain, mode: span}
+          - {tool: langchain, mode: region}
           - {tool: langchain, mode: page}
+          - {tool: llamaindex, mode: span}
+          - {tool: llamaindex, mode: region}
           - {tool: llamaindex, mode: page}
           - {tool: pymupdf4llm, mode: span}
           - {tool: pymupdf4llm, mode: region}
@@ -71,3 +80,38 @@ jobs:
         with:
           name: t1-${{ matrix.tool }}-${{ matrix.mode }}
           path: reports/review/table1/
+
+  docling:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [span, region, page]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    name: docling shard ${{ matrix.shard }} ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bench-setup
+        with:
+          extra: docling
+          constraints: ""
+      - uses: actions/download-artifact@v4
+        with:
+          name: ohrbench-pdfs
+          path: data/ohrbench
+      - name: Keep this shard's documents
+        run: |
+          mkdir -p data/shard
+          ls data/ohrbench/*.pdf | sort | awk 'NR % 8 == ${{ matrix.shard }}' | xargs -I{} cp {} data/shard/
+          ls data/shard | wc -l
+      - run: |
+          python scripts/ablate.py --tool docling \
+            --name "docling_s${{ matrix.shard }}_${{ matrix.mode }}" --relevance ${{ matrix.mode }} \
+            --pdfs-dir data/shard --qa data/qa/ohrbench.json --cache-dir "" --out-dir reports/review/docling
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docling-s${{ matrix.shard }}-${{ matrix.mode }}
+          path: reports/review/
