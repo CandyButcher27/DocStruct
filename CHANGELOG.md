@@ -3,11 +3,12 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [0.7.0] - unreleased
+## [0.7.0] - 2026-12-24
 
 ### Added
 - `docstruct.rag("file.pdf")`: search a PDF and build a prompt for any LLM. It needs only the
-  core install and downloads no model.
+  core install and downloads no model. `rerank=True` adds a small local model.
+- `SPLIT_BLOCK_WORDS` cuts long text blocks at line ends (off in `parse()`).
 - Tables without ruled lines, or with only some, are found from the positions of their
   words. They appear in `Document.tables` and as Markdown tables, with a label column,
   number columns, header rows, `$`, `%` and parentheses joined to their number, and wrapped

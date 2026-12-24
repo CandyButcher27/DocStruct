@@ -54,14 +54,15 @@ From a PDF, or a list of them, to a prompt for any LLM. `options` are those of `
 ```python
 pdf = docstruct.rag("report.pdf")
 
-pdf.search(question, max_words=2000)   # list[Passage], best first
-pdf.prompt(question, max_words=2000)   # question + numbered passages, as one string
-pdf.ask(question, llm, max_words=2000) # llm(prompt); llm is any function str -> str
+pdf.search(question, max_words=6000)   # list[Passage], best first
+pdf.prompt(question, max_words=6000)   # question + numbered passages, as one string
+pdf.ask(question, llm, max_words=6000) # llm(prompt); llm is any function str -> str
 pdf.documents                          # the parsed Documents
 ```
 
 A `Passage` has `.text`, `.citation` ("report.pdf, page 4, Results"), `.score`, `.source` and
-`.chunk`. The last passage is cut to stay inside `max_words`; `.chunk.content` is the whole text.
+`.chunk`. `max_words` counts the passages, about 8,000
+tokens by default; lower it for a small model. The last passage is cut to stay inside it; `.chunk.content` is the whole text.
 
 For example, with the Anthropic SDK:
 

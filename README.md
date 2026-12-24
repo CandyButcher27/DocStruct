@@ -28,7 +28,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-224-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-436-brightgreen">
 </p>
 
 ---
@@ -163,6 +163,22 @@ text and the picture is closer:
 Here we tie unstructured under `span` and `region`, and four tools beat us under `page`.
 `docstruct.rag()` therefore uses smaller chunks than `parse()`. Intervals for every cell:
 [`reports/leaderboard/0.7.0.json`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/leaderboard/0.7.0.json).
+
+### Do the answers get better?
+
+Not measurably. An LLM answered the same questions from `docstruct.rag()` prompts and from plain
+PyMuPDF text cut every 400 words, with the same search and the same number of words. Answers were
+graded twice without showing which tool they came from.
+
+| Questions | words | DocStruct | plain PyMuPDF |
+|---|---|---|---|
+| OHR-Bench + MMLongBench-Doc, 135 | 2,000 | 96, 103 | 96, 97 |
+| FinanceBench, 116 | 2,000 | 64, 65 | 60, 60 |
+| FinanceBench, 116 | 6,000 (the default) | 73, 74 | 76, 76 |
+
+None of these differences is significant. More words do help, for both. What DocStruct adds is
+around the answer: page and section citations, text in reading order, tables as grids, and
+chunks you can filter by section, all on your machine.
 
 ### Reading order on multi-column pages
 
@@ -384,7 +400,7 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 
 ```
 docstruct/          the library (geometry, chunking, eval, cli)
-tests/              pytest suite, 224 tests
+tests/              pytest suite, 436 tests
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
 reports/            benchmark reports, each with its full config snapshot
@@ -399,7 +415,7 @@ ROADMAP.md          current work queue
 ```bash
 pip install uv
 uv venv && uv pip install -e ".[all,dev]"
-uv run pytest -q                                     # 224 tests, ~4 min
+uv run pytest -q                                     # 436 tests, ~2 min
 ```
 
 Tests that need optional extras, real PDFs or an LLM self-skip when those are absent,

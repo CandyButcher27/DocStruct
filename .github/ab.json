@@ -1,5 +1,5 @@
 {
-  "base": "feat/rag",
+  "base": "main",
   "candidate": "HEAD",
   "limit": 0,
   "doc_timeout": 3600,

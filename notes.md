@@ -2695,8 +2695,24 @@ all answers to a question together, without names and in random order, twice.
 | with tables, 50/150 (`rag()` now) | 135 | 96, 103 | 96, 97 | +0.022 [-0.019, +0.063] |
 | with tables, 100/250 | 135 | 98, 98 | 96, 97 | +0.011 [-0.037, +0.059] |
 
+FinanceBench, in two runs. The first sent five questions a call: 66 and 68 of 150 against 62 and
+68 (reranked 61 and 68). In it the model swapped the answers of two neighbouring questions, which
+may also have touched the rows above. The second sent one question a call and added longer
+prompts. It stopped at 116 of 150 when the account's quota ran out, before any grading; two other
+models then graded the answers blind and agreed on 462 of 464.
+
+| 116 questions, 61 filings | DocStruct | PyMuPDF | difference |
+|---|---|---|---|
+| 2,000 words | 64, 65 | 60, 60 | +0.039 [-0.030, +0.104] |
+| 6,000 words | 73, 74 | 76, 76 | -0.022 [-0.074, +0.036] |
+| all evidence pages in the prompt, 2,000 / 6,000 | 61 / 85 | 48 / 69 | |
+
+6,000 words against 2,000: DocStruct +0.078 [+0.014, +0.145], PyMuPDF +0.138 [+0.084, +0.194].
+**Kept:** `RAG_MAX_WORDS` goes from 2,000 to 6,000. More of the right pages did not mean more right
+answers: a page counts as found when one small chunk of it is there, often not the table.
+
 Without the document the model answered 0 of 40. **Reading:** no measured difference in answers
-on these corpora, so none is claimed. On OHR-Bench both are near 87%. DocStruct prompts are
+on any corpus, so none is claimed. On OHR-Bench both are near 87%. DocStruct prompts are
 about 5% longer, because more passages carry a citation line.
 
 ## Stage 47 -- Every tool against 0.7.0 (2026-12-24)

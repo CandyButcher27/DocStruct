@@ -331,7 +331,9 @@ RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
 # 0.824 -> 0.945 on UDA-QA, 0.424 -> 0.489 on FinanceBench; OHR-Bench region 0.861 -> 0.865.
 RAG_CHUNKS = {"MIN_CHUNK_TOKENS": 50, "MAX_CHUNK_TOKENS": 150, "CHUNK_OVERLAP_TOKENS": 25,
               "SPLIT_BLOCK_WORDS": 50}
-RAG_MAX_WORDS = 2000  # the larger of the two budgets the benchmark reports
+# 116 FinanceBench questions answered by an LLM: 64 and 65 correct (two graders) with 2,000
+# words, 73 and 74 with 6,000 (+0.078 [+0.014, +0.145] by filing, notes.md Stage 46).
+RAG_MAX_WORDS = 6000
 
 # --- LLM (eval-only: Q&A generation + optional judge; never in the pipeline) ---
 LLM_MODEL = "gpt-oss:120b"      # Ollama cloud, open-weights; override via DOCSTRUCT_LLM_MODEL
