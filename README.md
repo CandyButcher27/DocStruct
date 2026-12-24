@@ -56,8 +56,8 @@ boundaries instead.
 |---|---|
 | LangChain recursive splitter | respects structure; carries section-path metadata |
 | Unstructured.io (hosted) / LlamaParse | fully local, free, deterministic, section-filtered retrieval |
-| pymupdf4llm | tied under span relevance (p=0.33), ahead under region; similar context per query |
-| LumberChunker (LLM-guided) | ties us under span, beats us under region and page, but needs ~9,500 model calls on OHR-Bench and its chunks change between runs |
+| pymupdf4llm | ahead under span and region relevance; fewer paragraphs read in the wrong order (below) |
+| LumberChunker (LLM-guided) | level under span, ahead of us under region and page, but needs ~9,500 model calls on OHR-Bench and its chunks change between runs |
 
 ## Install
 
@@ -128,29 +128,60 @@ chunker varies — so the tables below measure chunking and nothing else.
 
 ### The headline, and the catch: the relevance rule decides the winner
 
-OHR-Bench: 95 born-digital documents, **3,558 questions** (written by
-GPT-4o and checked by the benchmark's authors, not by us), eight chunkers, one software install. All three columns are scored on **identical chunks**
-— only the rule that decides "is this chunk relevant?" changes.
+OHR-Bench: 95 born-digital documents and **3,558 questions**, written by GPT-4o and checked by
+the benchmark's authors, not by us. The three columns score **identical chunks**; only the rule
+that decides "is this chunk relevant?" changes. MRR over the first five chunks, 0.7.0:
 
 | Tool | `page` | `span` | `region` | ctx words |
 |---|---|---|---|---|
-| **docstruct** | 0.724 (6th) | 0.705 (2nd) | 0.657 (2nd) | 2328 |
+| **docstruct** | 0.747 (5th) | **0.715 (1st)** | 0.664 (2nd) | 2176 |
 | pymupdf4llm | 0.671 (7th) | 0.699 (3rd) | 0.604 (4th) | 2432 |
-| docling | **0.797 (1st)** | 0.666 (4th) | 0.629 (3rd) | 631 |
+| docling | **0.798 (1st)** | 0.663 (4th) | 0.626 (3rd) | 628 |
 | unstructured | 0.796 (2nd) | 0.657 (5th) | 0.603 (5th) | **556** |
 | langchain | 0.756 (4th) | 0.641 (8th) | 0.603 (6th) | 638 |
-| llamaindex | 0.729 (5th) | 0.648 (7th) | 0.589 (7th) | 1430 |
-| llamaindex_semantic | 0.651 (8th) | 0.654 (6th) | 0.575 (8th) | 4698 |
-| lumberchunker (LLM) | 0.785 (3rd) | **0.710 (1st)** | **0.699 (1st)** | 1057 |
+| llamaindex | 0.729 (6th) | 0.648 (7th) | 0.589 (7th) | 1430 |
+| llamaindex_semantic | 0.652 (8th) | 0.654 (6th) | 0.575 (8th) | 4698 |
+| lumberchunker (LLM), not rerun | 0.785 (3rd) | 0.710 (2nd) | **0.699 (1st)** | 1057 |
 
-**Among the seven model-free chunkers we are 1st under `span` and `region` and 5th
-under `page`.** Under `region` we beat every model-free tool significantly (p≤0.001);
-under `span` we tie pymupdf4llm (p=0.33). LumberChunker, which asks an LLM (Gemini
-3.5 Flash-Lite here) where each chunk should end, ties us under `span` and beats us by
-0.043 under `region` and 0.063 under `page`, with less than half our context. Numbers,
-p-values and slices: [`reports/review/summary.md`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/review/summary.md).
+Under `span` and `region` DocStruct is ahead of all six model-free tools (each 95% interval by
+document excludes zero; the closest is pymupdf4llm under `span`, +0.016). Under `page` docling
+and unstructured are clearly ahead of us.
 
-The `page` rule ranks chunkers almost exactly by chunk size: Spearman ρ = −0.95
+**That lead partly comes from longer chunks.** Give every tool the same 2,000 words of retrieved
+text and the picture is closer:
+
+| Evidence found in 2,000 words | `page` | `span` | `region` |
+|---|---|---|---|
+| **docstruct** | 0.891 | 0.802 | **0.783** |
+| pymupdf4llm | 0.815 | 0.760 | 0.684 |
+| docling | 0.967 | 0.782 | 0.758 |
+| unstructured | **0.980** | **0.806** | 0.780 |
+| langchain | 0.969 | 0.773 | 0.758 |
+| llamaindex | 0.938 | 0.763 | 0.722 |
+| llamaindex_semantic | 0.683 | 0.668 | 0.578 |
+
+Here we tie unstructured under `span` and `region`, and four tools beat us under `page`.
+`docstruct.rag()` therefore uses smaller chunks than `parse()`. Intervals for every cell:
+[`reports/leaderboard/0.7.0.json`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/leaderboard/0.7.0.json).
+
+### Reading order on multi-column pages
+
+Share of the olmOCR-bench order tests passed: is this sentence before that one? "Unseen" pages
+were not used to tune DocStruct.
+
+| Tool | tuning pages (375 tests) | unseen pages (372 tests) |
+|---|---|---|
+| **docstruct 0.7.0** | **0.875** | **0.892** |
+| pymupdf4llm | 0.832 | 0.860 |
+| the PDF's own text order | 0.856 | 0.850 |
+| unstructured | 0.763 | 0.815 |
+| docling | 0.731 | 0.804 |
+
+A test also fails when a tool changes or drops the sentence, so this is not order alone.
+
+### Older controls
+
+These were run on 0.5.0. The `page` rule ranks chunkers almost exactly by chunk size: Spearman ρ = −0.95
 (p<0.001, n=8) between mean chunk length and MRR, against +0.12 under `span` and
 −0.24 under `region`. Larger chunks could still help under `span`, so we matched
 budgets two ways. Raising the baselines' top-k until their context matches ours
@@ -219,13 +250,13 @@ exact margin is not yet quotable.
 - **An LLM chunker beats us.** LumberChunker leads under `region` and `page` and ties
   under `span`. Its price: ~9,500 model calls on OHR-Bench, a hosted-model dependency,
   and chunks that change between runs (52 vs 55 on one paper at temperature 0).
-- **Coverage and duplication.** On OHR-Bench, DocStruct keeps 0.9638 of the document's
+- **Coverage and duplication** (0.5.0). On OHR-Bench, DocStruct keeps 0.9638 of the document's
   word instances at 1.13× duplication (second highest of eight, after Docling), against
   LangChain's 1.000 / 1.10. Our duplication comes from inline headers and separately
   emitted table chunks.
-- **Context cost.** We retrieve 2,328 words per query against unstructured's 556 —
-  4.2× the token bill.
-- **Academic is our weakest domain** (span 0.457, 5th of 8, LumberChunker 0.535).
+- **Context cost.** Five of our chunks hold 2,176 words against unstructured's 556 —
+  3.9× the token bill, and at equal words that lead disappears.
+- **Academic is our weakest domain** (0.5.0: span 0.457, 5th of 8, LumberChunker 0.535).
   We win overall by winning law and manuals.
 - **A vision detector did not help.** We tested a YOLOv8/DocLayNet detector next to
   the geometry rules; it gave no significant retrieval gain (OHR-Bench: +0.0012 span,
@@ -240,13 +271,8 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 - Columns are read one after the other when a clear gutter has prose on both sides. Still
   misread: columns of fewer than four lines, text beside a chart, and some unruled
   two-column text tables, which are read as columns.
-- The scores above were measured on 0.5.0, before columns were read separately. In the same
-  2,000 words of retrieved text, 0.6.0 finds more on OHR-Bench (region recall 0.772 to
-  0.786) and UDA-QA (0.673 to 0.723), and does not clearly change MMLongBench-Doc or
-  FinanceBench. In 1,000 words it finds less exact answer text on FinanceBench (0.311 to
-  0.267). The other tools have not been rerun.
-- Answers spread over several pages are often missed: the evidence is in the chunks but
-  ranks below the first five.
+- Answers spread over several pages are often missed with `parse()` chunks: the evidence is
+  there but ranks below the first five. The smaller chunks of `rag()` find more of it.
 - Unruled tables need at least one column of numbers or short codes. Lists of exhibits,
   tables whose cells are all prose, and tables with a single data row stay plain text.
   Two tables with no text between them can be read as one.
