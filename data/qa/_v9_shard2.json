@@ -1,0 +1,770 @@
+[
+  {
+    "question": "What was the cash dividend Berkshire received from Coca-Cola in 1994?",
+    "answer_span": "The cash dividend we received from Coke in 1994 was $75 million.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What was the value of Berkshire's Coke investment at yearend compared to Amex?",
+    "answer_span": "At yearend, our Coke investment was valued at $25 billion while Amex was recorded at $22 billion.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is GEICO’s current market share as stated in the document?",
+    "answer_span": "GEICO’s advertising campaigns and competitive rates contributed to a cumulative increase in voluntary policies-in- current market share is approximately 13.9%.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What ownership percentage does Berkshire have in Berkshire Hathaway Energy Company?",
+    "answer_span": "Berkshire currently holds a 92% ownership interest in Berkshire Hathaway Energy Company (“BHE”), based in Des Moines, Iowa.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What type of business is HomeServices of America, Inc.?",
+    "answer_span": "HomeServices of America, Inc. (“HomeServices”) is a residential real estate brokerage firm in the U.S.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "In which countries are IMC’s primary manufacturing facilities located?",
+    "answer_span": "IMC’s primary manufacturing facilities are located in Israel, the U.S., South Korea, Japan",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about additional information regarding Berkshire’s investments in fixed maturity and equity securities?",
+    "answer_span": "Additional information regarding Berkshire’s investments in fixed maturity and equity securities is coffee and other grocery products.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, how could climate change and GHG emission regulations affect Berkshire’s businesses?",
+    "answer_span": "The impacts of climate change and the regulation of GHG emissions could impact our businesses to varying degrees.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "By what percentage did after-tax earnings of the utilities and energy business increase in 2022 compared to 2021?",
+    "answer_span": "After-tax earnings of our utilities and energy business increased 9.3% in 2022 compared to 2021",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How much did premiums written increase in 2022 compared to 2021?",
+    "answer_span": "Premiums written increased $2.8 billion (19.9%) in 2022 compared to 2021",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document state about the status of the attached publication?",
+    "answer_span": "The attached publication has been withdrawn (archived), and is provided solely for historical purposes.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, which publication supersedes NIST SP 800-63B in its entirety?",
+    "answer_span": "NIST SP 800-63B is withdrawn and superseded in its entirety by NIST SP 800- Superseding Publication(s) (if applicable)",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What assurance does Authenticator Assurance Level 1 (AAL1) provide regarding the claimant's control of an authenticator?",
+    "answer_span": "AAL1 provides some assurance that the claimant controls an authenticator bound to the subscriber’s account.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What requirement does AAL2 impose on at least one authenticator concerning replay resistance?",
+    "answer_span": "At least one authenticator used at AAL2 SHALL be replay resistant as described in Section 5.2.8.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What must verifiers do with memorized secrets to protect them from offline attacks?",
+    "answer_span": "Verifiers SHALL store memorized secrets in a form that is resistant to offline attacks.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the minimum entropy required for look-up secrets?",
+    "answer_span": "Look-up secrets SHALL have at least 20 bits of entropy.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What must the verifier do with the random authentication secret via the primary channel?",
+    "answer_span": "The verifier SHALL display a random authentication secret to the claimant via the primary channel",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the acceptance rule for an OTP value associated with a given nonce?",
+    "answer_span": "The OTP value associated with a given nonce SHALL be accepted only once.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What must single-factor cryptographic device authenticators require to operate?",
+    "answer_span": "Single-factor cryptographic device authenticators SHOULD require a physical input (e.g., the pressing of a button) in order to operate.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the minimum length requirement for the challenge nonce?",
+    "answer_span": "The challenge nonce SHALL be at least 64 bits in length.",
+    "source_doc": "doc103.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What protection features does the LM317 include?",
+    "answer_span": "The LM317 includes current limiting, thermal overload protection, and safe operating area protection.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When are capacitors typically required for the LM317?",
+    "answer_span": "Typically, no capacitors are needed unless the device is situated more than 6 inches from the input filter capacitors.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is the precision current regulator achieved in the LM317 circuit?",
+    "answer_span": "By connecting a fixed resistor between the adjustment pin and output, the precision current regulator.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the LM317 require to set the output voltage?",
+    "answer_span": "The device requires only two external resistors to set the output voltage.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What typical line and load regulation values does the device feature?",
+    "answer_span": "The device features a typical line regulation of 0.01% and typical load regulation of 0.1%.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Does overload protection remain functional if the ADJUST pin is disconnected?",
+    "answer_span": "Overload protection remains functional even if the ADJUST pin is disconnected.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the minimum recommended capacitance for the input bypass capacitor?",
+    "answer_span": "Make sure this capacitor is 0.1μF or greater.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When is a heat sink required for the LM317 regulator?",
+    "answer_span": "A heat sink is required depending on the maximum device power dissipation and the maximum ambient temperature of the application.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the intended mounting method for the package on a circuit board?",
+    "answer_span": "This package is designed to be soldered to a thermal pad on the board.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What warranty disclaimer is provided for the items listed?",
+    "answer_span": "These items are sold without warranties of any kind.",
+    "source_doc": "doc106.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What advantage does R-ItCUR have regarding memory and computation during iterations?",
+    "answer_span": "R-ItCUR avoids reconstructing the full tensor throughout the iterations, resulting in substantial memory and computational savings.",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the definition of the t-product between tensors X and G?",
+    "answer_span": "The t-product of X ∈ Rn1×n2×n3 and G ∈ Rn2×n4×n3 is X ∗G := fold(bcirc(X)unfold(G)).",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When is a square tensor Q considered orthogonal?",
+    "answer_span": "A square tensor Q ∈ Rn×n×n3 is called orthogonal if Q⊤∗Q = Q∗Q⊤ = I.",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is the Welsch correction characterized in terms of its loss function properties?",
+    "answer_span": "The Welsch correction is a smooth, bounded, and nonconvex robust loss",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What action does R-ItCUR take when the contamination fraction α equals zero?",
+    "answer_span": "When the contamination fraction α = 0, R-ItCUR sets Sℓ = 0 directly for all b ∈ B",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document report about R-ItCUR's performance compared to ITCURTC in clean and corrupted cases?",
+    "answer_span": "R-ItCUR matches ITCURTC in the clean case and consistently achieves higher PSNR when corruptions are present.",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the document handle trials that end before reaching iteration 100?",
+    "answer_span": "When a trial terminates before iteration 100, its final residual is carried forward in computing the aggregate trajectory.",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does R-ItCUR preserve in seismic data despite sparse gross corruptions?",
+    "answer_span": "R-ItCUR preserves the main reflective structures and spatial continuity of the seismic data despite the sparse gross corruptions.",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does R-ItCUR perform under identical t-CCS observations compared to competing methods?",
+    "answer_span": "Under identical t-CCS observations, it consistently outperformed competing methods designed for robust data recovery.",
+    "source_doc": "doc11.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What may the raw first-stage statistic appear like despite little identifying variation?",
+    "answer_span": "The raw first stage may therefore look strong even though the final, credible specification contains little identifying variation.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When do the authors recommend assessing identification?",
+    "answer_span": "Identification should therefore be assessed after nuisance removal.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What condition must hold for removing confounding variation to be useful according to the econometric requirement?",
+    "answer_span": "removing confounding variation is useful only if the resulting moments still refer to the same structural equation.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the document describe the innocuousness of a projection that removes fitted nuisance components?",
+    "answer_span": "A projection is not innocuous merely because it removes fitted nuisance components.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the ratio s /γ indicate regarding policy or behavioral parameter combinations?",
+    "answer_span": "The ratio s /γ measures whether the combinations of policy or behavioral parameters supported by the data are stable.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does P equal in terms of I and Ω?",
+    "answer_span": "Let P = I −ΩΩ† denote the projector onto the null space of Ω.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is the covariance perturbation limit related to the symmetric rank‑r manifold at Ω?",
+    "answer_span": "The covariance perturbation limit is tangent to the symmetric rank-r manifold at Ω: P Z P = 0 almost surely.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What property does uniform weak-identification robustness pertain to according to the document?",
+    "answer_span": "Uniform weak-identification robustness is a property of the complete null-score approximation, not of centering alone.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When are chi-square critical values justified as per the document?",
+    "answer_span": "Chi-square critical values are justified only when the normalized score is Gaussian and the covariance rank is stable.",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the projected Jacobian record and what does the projected-score law record?",
+    "answer_span": "The projected Jacobian records which directions remain visible, the projected-score law records their precision,",
+    "source_doc": "doc14.pdf",
+    "source_chunk_id": "part_7",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What has driven epsilon-near-zero (ENZ) photonics over the last decade?",
+    "answer_span": "Over the last decade, epsilon-near-zero (ENZ) photonics has been driven by the search for lower losses and stronger nonlinear responses.",
+    "source_doc": "doc17.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "In what type of conductors can the geometry of electronic states produce electric currents not present in ordinary Drude materials?",
+    "answer_span": "low-symmetry conductors, where the geometry of the electronic states can produce electric currents",
+    "source_doc": "doc17.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What effects may the currents in low-symmetry conductors enable?",
+    "answer_span": "These currents may enable polarization-dependent gain, nonreciprocal effects, and ultrafast nonlinearities controlled by symmetry and an external bias.",
+    "source_doc": "doc17.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "In which context has the Berry curvature dipole been mostly discussed?",
+    "answer_span": "The Berry curvature dipole has been mostly discussed in the context of electron transport.",
+    "source_doc": "doc17.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does a static bias do to the Berry-dipole nonlinearity?",
+    "answer_span": "A static bias converts the Berry-dipole nonlinearity into an electro-optic contribution to the optical conductivity.",
+    "source_doc": "doc17.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the dominant nonlinear response in conventional ENZ platforms associated with?",
+    "answer_span": "the dominant nonlinear response is often associated with the optical intensity and therefore follows the envelope of the excitation.",
+    "source_doc": "doc17.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What question determines whether low-symmetry conductors can be useful ENZ materials?",
+    "answer_span": "The relevant question is whether low-symmetry conductors can combine a useful ENZ frequency, acceptable dissipation, and a strong χ(2)-type response.",
+    "source_doc": "doc17.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What did Ms. Doling tell the bankruptcy court regarding the Debtors' chapter 13 plan?",
+    "answer_span": "Ms. Doling nevertheless told the bankruptcy court that the Debtors had completed their chapter 13 plan.",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What action did the appellate panel take concerning the bankruptcy court’s sanctions?",
+    "answer_span": "We therefore REVERSE the bankruptcy court’s imposition of sanctions.",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What did the trustee file in May 2022 concerning the case status?",
+    "answer_span": "the trustee filed his notice of intent to file a final report",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How much did the bankruptcy court sanction Ms. Doling, and what reporting requirement accompanied it?",
+    "answer_span": "It said that it would sanction her $5,000, which would require reporting to the California state bar.",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What did the court hold about Ms. Doling's factual assertions?",
+    "answer_span": "It held that Ms. Doling’s factual assertions “simply are not logical, realistic or supported when viewed as a whole.”",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What did Ms. Doling declare to the bankruptcy court regarding the Debtors' chapter 13 plan?",
+    "answer_span": "Ms. Doling declared to the bankruptcy court that the Debtors had completed the chapter 13 plan.",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Under what condition could the bankruptcy court not sanction Ms. Doling according to the opinion?",
+    "answer_span": "The bankruptcy court could not sanction Ms. Doling if her position had a plausible, good faith legal basis",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What did the bankruptcy court find about the nature of the misstatement in the Doling Declaration?",
+    "answer_span": "The bankruptcy court found that the misstatement in the Doling Declaration was knowing and intentional.",
+    "source_doc": "doc2.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What method does the algorithm reduce to when the operator Q is zero?",
+    "answer_span": "If Q ≡ 0, it reduces to Nesterov’s accelerated gradient method (Nesterov 2013).",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What method does the algorithm reduce to when the function p is zero?",
+    "answer_span": "If p ≡ 0, it reduces to the extragradient method of Korpelevich tailoredtoL andM.",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What type of convergence guarantees do the authors establish?",
+    "answer_span": "We establish convergence guarantees under Hölder continuity effective curvature, convergence up to an explicit noise floor.",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What happens to the formula in the limit ν = 1?",
+    "answer_span": "In the limit ν = 1, the formula reduces to L(δ) = H for every δ ≥ 0",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does Step 2 of the proof involve regarding δ and the sliding algorithm?",
+    "answer_span": "Step2:ReductiontoTheorem3.3.Temporarilyfixδ ,...,δ > 0andruntheSlidingAlgorithmwithL (δ )in 1 n k k place of L (δ◦) in the step sizes (15).",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is stated about the number of evaluations of p′ and Q at the end?",
+    "answer_span": "Finally,sinceN ≤2κ R ,therequirednumberofevaluationsofp′ andQ isatmostC R ,withC =22n+4.",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the first inequality follow from?",
+    "answer_span": "The first inequality follows from δλ = λ and βλλ ≤ 1/4.",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When is the second inequality automatic?",
+    "answer_span": "The second is automatic when either component is y y x y",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the scaling in Lemma K.3 match according to the document?",
+    "answer_span": "the scaling in Lemma K.3 matches the deterministic one: Lk,t = L Γ and δk,t = δ /Γ",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What operation does the map D perform on forward differences?",
+    "answer_span": "The map D concatenates the unscaled forward differences (D x) = x − x",
+    "source_doc": "doc22.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What was the total net revenue for the year ended December 31, 2023?",
+    "answer_span": "Total net revenue $ 158,104 $ 128,695 $ 121,649",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How much revenue did JPMorgan Chase earn in 2023 according to the report?",
+    "answer_span": "We earned revenue in 2023 of $162.4 billion1 and net income of $49.6 billion, with return on tangible common equity (ROTCE) of 21%",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What effect does asking “What would you do if you were king or queen for a day?” have?",
+    "answer_span": "It helps shift the direction to individual decision making.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_10",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the text, what must people know about leaders when they make mistakes?",
+    "answer_span": "People need to know that even when you make mistakes, you’re willing to admit them and take corrective action.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_10",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the basis for the Nomura star rating?",
+    "answer_span": "The Nomura “star rating” is based on three-year risk-adjusted performance only.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_30",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What was JPMorgan's net income in 2023 compared to the prior year?",
+    "answer_span": "Net income was $2.8 billion, compared with a net loss of $743 million in the prior year.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_30",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What was the Real Estate exposure amount as of December 31, 2023?",
+    "answer_span": "Real Estate exposure was $208.3 billion as of December 31, 2023.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_40",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Do the credit derivatives qualify for hedge accounting under U.S. GAAP?",
+    "answer_span": "These derivatives do not qualify for hedge accounting under U.S. GAAP.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_40",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What did management conclude about the effectiveness of internal control as of December 31, 2023?",
+    "answer_span": "was effective based upon the COSO 2013 framework.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_50",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What did the Firm determine regarding material weaknesses in its internal control as of December 31, 2023?",
+    "answer_span": "The Firm determined that there were no material weaknesses in its internal control over financial reporting as of December 31, 2023.",
+    "source_doc": "doc25.pdf",
+    "source_chunk_id": "part_50",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about the status of the withdrawn publication?",
+    "answer_span": "The attached publication has been withdrawn (archived), and is provided solely for historical purposes.",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does Authenticator Assurance Level 1 (AAL1) provide regarding the claimant's control of an authenticator?",
+    "answer_span": "AAL1 provides some assurance that the claimant controls an authenticator bound to the subscriber’s account.",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What level of confidence does Authenticator Assurance Level 2 (AAL2) provide about the claimant's control of authenticators?",
+    "answer_span": "AAL2 provides high confidence that the claimant controls authenticator(s) bound to the subscriber’s account.",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What must verifiers implement to limit failed authentication attempts?",
+    "answer_span": "Verifiers SHALL implement a rate-limiting mechanism that effectively limits the number of failed authentication attempts",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the minimum length requirement for the salt used in storing memorized secrets?",
+    "answer_span": "The salt SHALL be at least 32 bits in length",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How often must the nonce be changed if it is based on a real-time clock?",
+    "answer_span": "the nonce SHALL be changed at least once every 2 minutes.",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the authenticator operate when presented with a challenge nonce?",
+    "answer_span": "The authenticator operates by signing a challenge nonce presented through a direct computer interface (e.g., a USB port).",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the minimum length requirement for the challenge nonce?",
+    "answer_span": "The challenge nonce SHALL be at least 64 bits in length.",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Why is binding of multiple authenticators recommended?",
+    "answer_span": "Binding of multiple authenticators is preferred in order to recover from the loss or theft of the subscriber’s primary authenticator.",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_7",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the CSP MAY limit regarding authenticators?",
+    "answer_span": "The CSP MAY limit the number of authenticators that may be bound in this manner.",
+    "source_doc": "doc28.pdf",
+    "source_chunk_id": "part_7",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Under what license is the documentation provided?",
+    "answer_span": "This documentation is licensed under a Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND).",
+    "source_doc": "doc30.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What warranty does RPL specifically disclaims for High Risk Activities?",
+    "answer_span": "RPL specifically disclaims any express or implied warranty of fitness for High Risk Activities",
+    "source_doc": "doc30.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  }
+]

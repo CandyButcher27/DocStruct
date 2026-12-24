@@ -1,0 +1,554 @@
+[
+  {
+    "question": "What does the homology module implement?",
+    "answer_span": "The homology module implements the client-side BLAST workflow described in § 6.",
+    "source_doc": "doc10.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the publication say about the flexibility and customization of the controls?",
+    "answer_span": "The controls are flexible and customizable and implemented as part of an organization-wide process to manage risk.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What requirement does the document place on organizations regarding information security and privacy risk?",
+    "answer_span": "Organizations must exercise due diligence in managing information security and privacy risk.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is described as a critical component of a security and privacy concept of operations?",
+    "answer_span": "Attribution is a critical component of a security and privacy concept of operations.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_11",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What do data structure and content restrictions reduce in cross-domain transactions?",
+    "answer_span": "Data structure and content restrictions reduce the range of potential malicious or unsanctioned content in cross-domain transactions.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_11",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What types of activities can session audits include?",
+    "answer_span": "Session audits can include monitoring keystrokes, tracking websites visited, and recording information and/or file transfers.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_22",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How can organizations reduce privacy risk while maintaining accountability in audit logging?",
+    "answer_span": "Implementing privacy-enhancing cryptographic techniques can disassociate individuals from audit information and reduce privacy risk while maintaining accountability.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_22",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is recommended to test system functions during contingency plan testing?",
+    "answer_span": "Use a sample of backup information in the restoration of selected system functions as part of contingency plan testing.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_32",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "To what does separate storage for critical information apply?",
+    "answer_span": "Separate storage for critical information applies to all critical information regardless of the type of backup storage media.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_32",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Who are subject to physical access authorizations according to the document?",
+    "answer_span": "Physical access authorizations apply to employees and visitors.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_43",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Are individuals with permanent physical access authorization credentials considered visitors?",
+    "answer_span": "Individuals with permanent physical access authorization credentials are not considered visitors.",
+    "source_doc": "doc102.pdf",
+    "source_chunk_id": "part_43",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the CPUID register contain?",
+    "answer_span": "The CPUID contains the part number, version, and implementation information that is specific to the processor.",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_17",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What alignment and size requirements must the address and count parameters meet for flash_range_program?",
+    "answer_span": "addr must be aligned to a 256-byte boundary, and count must be a multiple of 256.",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_25",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the SSI need to be configured for XIP accesses according to the document?",
+    "answer_span": "Configure the SSI to generate a standard 03h serial read command, with 24 address bits, upon each XIP access.",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_25",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Under what condition can the ROSC be used to generate random numbers?",
+    "answer_span": "If the system clocks are running from the XOSC and/or PLLs the ROSC can be used to generate random numbers.",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_34",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the COUNT register provide for software?",
+    "answer_span": "The COUNT register provides a method of managing short software delays.",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_34",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What can the system do while the state machine is idle on cycles where clock enable is low?",
+    "answer_span": "though the system can still access the state machine’s FIFOs and change its configuration.",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_42",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does PIO protect against metastabilities on GPIO inputs?",
+    "answer_span": "To protect PIO from metastabilities, each GPIO input is equipped with a standard 2-flipflop synchroniser.",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_42",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What features does each UART instance support?",
+    "answer_span": "Each instance supports the following features: • Separate 32×8 Tx and 32×12 Rx FIFOs",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_51",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What type of interrupts can the UART generate?",
+    "answer_span": "The UART can generate: • Individually-maskable interrupts from the receive (including timeout), transmit, modem status and error conditions",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_51",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What are the write-size variations of the I2C Rx/Tx Data Buffer and Command Register based on IC_EMPTYFIFO_HOLD_MASTER_EN?",
+    "answer_span": "Write: - 11 bits when IC_EMPTYFIFO_HOLD_MASTER_EN=1 - 9 bits when IC_EMPTYFIFO_HOLD_MASTER_EN=0",
+    "source_doc": "doc105.pdf",
+    "source_chunk_id": "part_59",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about the purpose of the file?",
+    "answer_span": "This file documents the use of the GNU compilers.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What freedom does the document claim the reader has regarding the GNU Manual?",
+    "answer_span": "You have freedom to copy and modify this GNU Manual, like GNU software.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What condition must priority values satisfy for constructor or destructor attributes?",
+    "answer_span": "The priority values must be greater than 100 as the compiler reserves priority values between 0–100 for the implementation.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_18",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What checking method does -Wstringop-overflow=2 use to determine destination object sizes?",
+    "answer_span": "The -Wstringop-overflow=2 option uses type-one Object Size Checking to determine the sizes of destination objects.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_18",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What happens when the -msoft-float option is specified?",
+    "answer_span": "When -msoft-float is specified, functions in libgcc.a are used to perform floating-point operations.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_55",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is static data accessed when -mexplicit-relocs is in effect?",
+    "answer_span": "When -mexplicit-relocs is in effect, static data is accessed via gp-relative relocations.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_55",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What GCC option adds support for SHA1 and SHA256 built-in functions?",
+    "answer_span": "-msha Support SHA1 and SHA256 built-in functions and code generation.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_73",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which GCC flag enables AES built-in functions and code generation?",
+    "answer_span": "-maes Support AES built-in functions and code generation.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_73",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What conditions must a versioned symbol meet to be exported?",
+    "answer_span": "The versioned symbol must be defined and must be exported with default visibility.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_91",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does GCC do when using the target_clones attribute with specific options?",
+    "answer_span": "GCC creates two function clones, one compiled with -msse4.1 and another with -mavx.",
+    "source_doc": "doc108.pdf",
+    "source_chunk_id": "part_91",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What estimators do the authors develop under a covariate unconfoundedness condition?",
+    "answer_span": "we develop imputation and double/debiased machine learning estimators that recover the average treatment effect on the treated",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "By how much do the new approaches reduce the estimated effect of job displacement on earnings compared to traditional approaches?",
+    "answer_span": "lead to roughly 30% smaller estimates of the effect of job displacement on earnings relative to traditional approaches",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does Assumption 3 describe in the context of DiD literature?",
+    "answer_span": "Assumption 3 is a standard overlap condition that is common in the DiD literature (e.g., Abadie (2005)).",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Under what condition does using the bad control directly result in bias?",
+    "answer_span": "This approach leads to bias whenever X is a bad control.",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does Assumption 4 state about X in the context of unconfoundedness?",
+    "answer_span": "Assumption 4 is an unconfoundedness assumption but where X is the outcome.",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to Assumption 5, what does the path of untreated potential outcomes not depend on?",
+    "answer_span": "the path of untreated potential outcomes does not depend on the bad control in post-treatment periods.",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does Assumption MP-2 require regarding the treatment's effect on outcomes before treatment?",
+    "answer_span": "Assumption MP-2 requires that the treatment does not affect the outcome",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does Assumption MP-4 do in relation to Assumption 2?",
+    "answer_span": "Assumption MP-4 extends Assumption 2 to the multi-period setting.",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the formula for the imputation estimator of the average treatment effect on the treated?",
+    "answer_span": "The imputation estimator of the average treatment effect on the treated is then ATT = m −τ .",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, what property does Proposition 5 demonstrate about ATT?",
+    "answer_span": "Proposition 5 shows that ATT is doubly robust.",
+    "source_doc": "doc13.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What condition is satisfied by the spatial phase at a purely temporal interface?",
+    "answer_span": "the spatial phase is matched across the jump",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What assumptions are made about charge and current densities in the Maxwell system formulation?",
+    "answer_span": "We assume the charge density ρ = 0 and the current density J = 0",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How are the field amplitudes obtained in the space‑time slab geometry according to Section 5?",
+    "answer_span": "use the phase vectors from these Snell laws to calculate the field amplitudes",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What assumption is made about the domain Ω in the temporal interface section?",
+    "answer_span": "We assume that the domain Ω is decomposed as described at the beginning of Section 2.1.",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, what happens to the material properties for times greater than t?",
+    "answer_span": "For t > t , the material properties change according to (3.1).",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which condition is derived as the first temporal boundary condition?",
+    "answer_span": "we obtain the first temporal boundary condition (3.5).",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What happens if one coefficient vanishes?",
+    "answer_span": "If one coe cient vanishes, then the other must also vanish.",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the temporal jump at t = t produce?",
+    "answer_span": "The temporal jump at t = t produces the fields E and E in Ω .",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What change occurs to the material parameters at the temporal jump in the example?",
+    "answer_span": "the parameters change from ( ϵ0 − ,µ− ) = (1 , 1) to ( ϵ0,µ+ ) = (2 , 2)",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the reflection coefficient R at the temporal interface according to the explicit solution?",
+    "answer_span": "the explicit solution below is reflectionless atthetemporalinterface,withR = 0",
+    "source_doc": "doc16.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What formulation do the authors adopt for lifecycle portfolio optimization?",
+    "answer_span": "We adopt the lifecycle portfolio optimization formulation of Duarte et al. [6], but push the construction to a more granular,",
+    "source_doc": "doc19.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What do the simulated mean profiles illustrate according to Figure 1?",
+    "answer_span": "The simulated mean profiles (Fig. 1) provide an overall view shaped and peaks at retirement.",
+    "source_doc": "doc19.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which instrument is used as a solution‑free diagnostic for Bellman optimality?",
+    "answer_span": "Our primary solution-free instrument is the one-step Bellman improvement gap [26].",
+    "source_doc": "doc19.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "For how many epochs is each neural network trained?",
+    "answer_span": "Each neural network is trained for 3,500 epochs over",
+    "source_doc": "doc19.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the grid cost behave with respect to the state in the benchmark?",
+    "answer_span": "The grid cost grows exponentially in the state Astandardbenchmarkindynamiceconomicsisthestationary, which is used for evaluation.",
+    "source_doc": "doc19.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What are the data requirements and simulation characteristics of the proposed training algorithm?",
+    "answer_span": "Importantly, our resulting training algorithm only requires positional data, avoids trajectory simulation during training, and is devoid of expensive preprocessing.",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Why do the dynamics produce smooth trajectories according to the authors?",
+    "answer_span": "These dynamics generate smooth trajectories by design, as the velocities now have continuous sample paths and thus the positions vary",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What holds for any t ∈ [0,1] regarding the laws of (XM,VM) and (XI,VI)?",
+    "answer_span": "Then, for any t ∈ [0,1], it holds that Law(XM,VM) = Law(XI,VI),",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What population loss is considered for learning the Markovian acceleration field?",
+    "answer_span": "It is natural to consider the following population loss L (a ) = E∥a (t,X ,V )−aj(X ,V ;X ,V )∥2dt,",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What method uses minibatch optimal transport couplings between the marginals when fitting a velocity field?",
+    "answer_span": "Optimal transport conditional flow matching (OT-CFM) uses minibatch optimal transport couplings between the marginals when fitting a velocity field",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What algorithm is proposed as a principled, scalable solution for trajectory inference?",
+    "answer_span": "We propose Acceleration Matching as a principled, scalable algorithm for trajectory inference.",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the covariance Cov(V,V) expressed in terms of γ, t, s, and Var(V)?",
+    "answer_span": "Cov(V ,V ) = Cov(V ,e−γ(t−s)V +ηV ) = Cov(V ,e−γ(t−s)V ) = e−γ(t−s)Var(V )",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is the marginal flow of the bridge at time t defined?",
+    "answer_span": "the marginal flow of the bridge at time t ∈ [t ,t ) is µbr(x,v) ∝ p ((x ,v ),(x,v))p ((x,v),(x ,v )).",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the Gulf of Mexico dataset describe?",
+    "answer_span": "The Gulf of Mexico (GoM) dataset describes the movement of water particles in ocean currents.",
+    "source_doc": "doc21.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the purpose of updating Augur according to the document?",
+    "answer_span": "Augur will be continually updated to be compatible with the other tools in the DESC software ecosystem",
+    "source_doc": "doc24.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What comparison is made between Fisher contours and another analysis method?",
+    "answer_span": "We compare the resulting Fisher contours to those obtained from a full likelihood analysis using nested sampling, shown in Figure 4.",
+    "source_doc": "doc24.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is observed about FOM differences when using larger step sizes?",
+    "answer_span": "we find no significant dif- ference in the obtained FOMs for larger step sizes.",
+    "source_doc": "doc24.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does Augur perform when small one-dimensional shifts are applied to the model parameter space?",
+    "answer_span": "We find Augur to be internally consistent when applying small 1D shifts in our model parameter space.",
+    "source_doc": "doc24.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  }
+]

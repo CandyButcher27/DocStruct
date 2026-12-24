@@ -1,0 +1,74 @@
+[
+  {
+    "question": "What effect does the (P = 1,P = 4) configuration have on the overall average performance?",
+    "answer_span": "raises the overall average from 49.6 for the single-branch baseline (P = 1,P = 1) to 50.3",
+    "source_doc": "doc1.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the homology module implement according to the document?",
+    "answer_span": "The homology module implements the client-side BLAST workflow described in § 6.",
+    "source_doc": "doc10.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which BLAST version and dataset were used for evaluation with identical query sequences?",
+    "answer_span": "NCBI BLAST+ 2.17 on a six-sequence 16S rRNA database, using identical query sequences and",
+    "source_doc": "doc10.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What was the cash dividend Berkshire received from Coca-Cola in 1994?",
+    "answer_span": "The cash dividend we received from Coke in 1994 was $75 million.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How much did the annual dividends from the American Express investment grow?",
+    "answer_span": "Annual dividends received from this investment have grown from $41 million to $302 million.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When was the international agreement that created a universal framework for limiting global temperature increase negotiated?",
+    "answer_span": "In December 2015, an international agreement was negotiated by 195 nations to create a universal framework",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How many business segments does Lubrizol operate and what does the Lubrizol Additives segment produce?",
+    "answer_span": "Lubrizol currently operates two business segments: Lubrizol Additives, which produces engine lubricant additives",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What was the percentage change in BNSF’s pre-tax earnings from 2021 to 2022?",
+    "answer_span": "BNSF’s pre-tax earnings decreased 1.9% in 2022 from 2021.",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "By how much did Retailing group revenues increase in 2022 compared to 2021?",
+    "answer_span": "Retailing group revenues in 2022 increased $337 million (1.8%) compared to 2021, reflecting an increase at BHA",
+    "source_doc": "doc100.pdf",
+    "source_chunk_id": "part_8",
+    "page_num": -1,
+    "section_path": ""
+  }
+]

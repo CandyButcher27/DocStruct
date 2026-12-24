@@ -1,0 +1,1026 @@
+[
+  {
+    "question": "What do existing scaling strategies for Multimodal Large Language Models typically expand, and what limitation does this cause?",
+    "answer_span": "Existing scaling strategies for Multimodal Large Language Models (MLLMs) typically expand either model parame- components, limiting task-specific optimization.",
+    "source_doc": "doc1.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How can computation be increased without growing the backbone parameter count according to the document?",
+    "answer_span": "across parallel streams to increase computa- tion while keeping the backbone parameter count fixed",
+    "source_doc": "doc1.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "From where are all ParVL variants initialized and what training step do they undergo?",
+    "answer_span": "All ParVL variants are initialized from the corresponding InternVL3.5 pretrained checkpoint and undergo one epoch of full-parameter SFT.",
+    "source_doc": "doc1.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What random seed is used for all SFT and router-training jobs?",
+    "answer_span": "All SFT and router-training jobs use random seed 42.",
+    "source_doc": "doc1.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does ParVL handle parallelism within each request?",
+    "answer_span": "ParVL exposes parallelism within each request, provid- batching across requests are limited.",
+    "source_doc": "doc1.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What rule determines credit for normalized predictions and numeric answers?",
+    "answer_span": "For normalized prediction aˆ and numeric answers receive credit under the evaluator’s 5% relative-tolerance rule.",
+    "source_doc": "doc1.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When was Version 1.1 of the Cybersecurity Framework issued?",
+    "answer_span": "Version 1.1 of this Cybersecu was issued in February 2014.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What refinement was made to the Access Control Category regarding authentication and identity proofing?",
+    "answer_span": "The language of the Access Control Category has been refined to better account for authentication, authorization, and identity proofing.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which act became public law 113-274 on December 18, 2014?",
+    "answer_span": "The Cybersecurity Enhancement Act of 2014 (S.1353) became public law 113- 274 on December 18, 2014 and may be found at: https://www.congress.gov/bill/113th-congress/senate- 3",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the Framework Core consist of?",
+    "answer_span": "The Framework Core consists of five concurrent and continuous Functions—Identify, Protect, Detect, Respond, Recover.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the Framework provide for internal and external stakeholders regarding cybersecurity risk?",
+    "answer_span": "The Framework provides a common language for understanding, managing, and expressing cybersecurity risk to internal and external stakeholders.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How do the Functions relate to incident management and investment impact?",
+    "answer_span": "The Functions also align with existing methodologies for incident management and help show the impact of investments in cybersecurity.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document state about the organization's risk management practices regarding formal approval?",
+    "answer_span": "Risk Management Process – The organization’s risk management practices are formally approved and expressed as policy.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, how does the organization handle information sharing with collaborators?",
+    "answer_span": "The organization shares that information internally and externally with other collaborators.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What can the organization use the information for to strengthen cybersecurity practices?",
+    "answer_span": "The organization can use that information to develop an action plan to strengthen existing cybersecurity practices and reduce cybersecurity risk.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How may the risk assessment be guided according to the framework steps?",
+    "answer_span": "This assessment could be guided by the organization’s overall risk management process or previous risk assessment activities.",
+    "source_doc": "doc101.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does zero trust assume about implicit trust granted to assets or user accounts?",
+    "answer_span": "Zero trust assumes there is no implicit trust granted to assets or user accounts",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When are authentication and authorization performed relative to a session to an enterprise resource?",
+    "answer_span": "Authentication and authorization (both subject and device) are discrete functions performed before a session to an enterprise resource is established",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What assumption do zero trust security models make about attackers in the environment?",
+    "answer_span": "Zero trust security models assume that an attacker is present in the environment",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What effect does the PDP/PEP have on traffic beyond its point?",
+    "answer_span": "The PDP/PEP applies a set of controls so that all traffic beyond the PEP has a common level of trust",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about how communication should be performed?",
+    "answer_span": "All communication should be done in the most secure manner available, protect confidentiality and integrity, and provide source",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the enterprise monitor and measure regarding assets?",
+    "answer_span": "The enterprise monitors and measures the integrity and security posture of all owned and associated assets.",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the system gather about the enterprise asset and what does it apply updates to?",
+    "answer_span": "This gathers information about the enterprise asset’s current state and applies updates to configuration and software components.",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the enterprise PKI system responsible for regarding certificates?",
+    "answer_span": "This system is responsible for generating and logging certificates issued by the enterprise to resources, subjects, services and applications.",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is access achieved in the device agent/gateway deployment model?",
+    "answer_span": "Access is possible only via the device agent, which can be placed on enterprise-owned assets.",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What limitation does the gateway have regarding resource protection?",
+    "answer_span": "The gateway protects a collection of resources and may not be able to protect each resource individually.",
+    "source_doc": "doc104.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What type of interface does the INA219 use?",
+    "answer_span": "The INA219 is a current shunt and power monitor with an I2C- or SMBUS-compatible interface.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the device monitor besides shunt voltage?",
+    "answer_span": "The device monitors both shunt voltage drop and bus supply voltage, with programmable conversion times and filtering.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What effect does Power-Down mode have on the INA219?",
+    "answer_span": "Power-Down mode reduces the quiescent current and turns off current into the INA219 inputs, avoiding any supply drain.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Where can one find the default power‑up states of the INA219 registers?",
+    "answer_span": "The default power-up states of the registers are shown in the Register Details section of this data sheet.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "In what mode does the INA219 function on the I2C bus?",
+    "answer_span": "The INA219 operates only as a slave device on the I2C bus and SMBus.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the master do after generating a start condition on the bus?",
+    "answer_span": "The master generates a start condition followed by a valid serial byte containing high-speed (HS) master code 00001XXX.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the Shunt Voltage register store?",
+    "answer_span": "The Shunt Voltage register stores the current shunt voltage reading, V .",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How are negative numbers represented in this system?",
+    "answer_span": "Negative numbers are represented in 2's complement format.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document advise to consult for additional RoHS information?",
+    "answer_span": "See the TI RoHS Statement for additional information and value definition.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document mention regarding moisture sensitivity level ratings?",
+    "answer_span": "The moisture sensitivity level ratings and peak solder (reflow) temperatures.",
+    "source_doc": "doc107.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What problem arises when combining the Q shard-specific posteriors?",
+    "answer_span": "the prior p(θ) is counted Q times rather than once, causing it to weigh too heavily.",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about prior reuse distortion when Q is small?",
+    "answer_span": "When the Q is relatively small and the priors are uninformative, the distortion introduced by prior reuse is negligible.",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the calibrated consensus posterior do relative to the full posterior?",
+    "answer_span": "The calibrated consensus posterior aligns closely with the full posterior, suggesting that it can accurately approximate the full posterior",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How long did training the full-model NPE take per epoch and what was the total time?",
+    "answer_span": "Training the full-model NPE took approximately 17 seconds per epoch, resulting in a total of 28.33 minutes.",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the calibrated consensus posterior do relative to the full posterior across parameters?",
+    "answer_span": "The calibrated consensus posterior aligns closely with the full posterior across all parameters.",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How long did each training epoch take and what was the total training time?",
+    "answer_span": "with each epoch taking 7 seconds and a total training time of 11.67 minutes.",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What was the average runtime per pairwise fit?",
+    "answer_span": "The average runtime per pairwise fit was approximately 0.47 seconds.",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the inference network approximate using conditional flow matching?",
+    "answer_span": "The inference network approximates complicated posterior distribu- tions via algorithms such as conditional flow matching (CFM, Lipman et al., 2022)",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the final state at t = 1 represent in the posterior estimation process?",
+    "answer_span": "The final state at t = 1, denoted as θ , constitutes a sample from the targeted posterior distribution.",
+    "source_doc": "doc12.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is not covered by a standard parametric delta method?",
+    "answer_span": "The empirical-residual implementation is not covered by a standard parametric delta method.",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does feasible covariance estimation require regarding innovation-density estimation and quantile-smoothing bandwidth?",
+    "answer_span": "Feasible covariance estimation therefore requires neither innovation-density estimation nor a quantile-smoothing bandwidth.",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What are the three terms described in the decomposition?",
+    "answer_span": "The three terms are, respectively, Monte Carlo integration error, transition-estimation error, and Proposition 3.3 (Consistency).",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What condition do the intervals impose and what additional uncertainty is mentioned in Section 5.2?",
+    "answer_span": "The intervals above also impose S/T → ∞; Section 5.2 adds simulation uncertainty when S is proportional to T.",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the first integral cover in the impulse-response function analysis?",
+    "answer_span": "The first integral covers the unshifted impact innovations and the common future innovations.",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the behavior of the smoothed estimator when b approaches zero?",
+    "answer_span": "The smoothed estimator remains consistent because b → 0, but smoothing bias dominates its T−1/2 sampling error.",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What condition does Theorem 5.2 impose on response-simulation ranks?",
+    "answer_span": "Theorem 5.2 conditions on fixed response-simulation ranks and imposes S/T → ∞.",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the numerical diagnostic πˆ = MC,mm measure?",
+    "answer_span": "This quantity reports the fraction of the estimated variance due to numerical integration.",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the finite-simulation theorem additionally require for the stacked path response?",
+    "answer_span": "The finite-simulation theorem additionally requires a finite 2+η moment for the stacked path response",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Why does equation (46) contain only finitely many products and sums?",
+    "answer_span": "Because h ⩽ H and H is fixed, equation (46) contains only finitely many products and sums",
+    "source_doc": "doc15.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What phenomenon regarding the DoCP of EM beams has been studied in turbulent atmosphere?",
+    "answer_span": "The DoCP of EM beams has been studied in the cases of propagation through a turbulent atmosphere",
+    "source_doc": "doc18.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to Kuebel, how does the DoCP between two points relate to the DoP under the condition of unity DoC?",
+    "answer_span": "the DoCP between the two points is equal to the DoP at either of the two points",
+    "source_doc": "doc18.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "For a statistically stationary x-polarized beam, what is said about the modulus value of the DoC?",
+    "answer_span": "the modulus value of the DoC is not necessarily equal to 1",
+    "source_doc": "doc18.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is the EM DoC described in terms of its value range?",
+    "answer_span": "The EM DoC is a real quantity whose value lies in the range 0 ≤ µ(ρ ,ρ ,ω) ≤ 1",
+    "source_doc": "doc18.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is stated about the possibility of modulation reaching maximum value for fully coherent light?",
+    "answer_span": "it is not possible for the modulation to reach the maximum value simultaneously in all Stokes parameters",
+    "source_doc": "doc18.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "In uniform polarization, how does the DoCP compare to DoP at each pinhole?",
+    "answer_span": "the DoCP becomes identical to DoP at each pinhole, i.e., P(r ,r ) = P(ρ ) = P(ρ )",
+    "source_doc": "doc18.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is the spectral DoC defined in reference [24]?",
+    "answer_span": "The spectral DoC defined in [24] is the intensity-normalized zeroth coherence Stokes parameter,i.e.,µ (ρ ,ρ ,ω)",
+    "source_doc": "doc18.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the framework achieve by placing buffers according to uncertainty and operational exposure?",
+    "answer_span": "By placing buffers according to uncertainty and operational exposure, the framework prevents early overruns from compounding through the schedule.",
+    "source_doc": "doc20.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What happens to operating rooms when the plan executes as expected?",
+    "answer_span": "When the plan executes as expected, operating rooms run at high utilization.",
+    "source_doc": "doc20.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the Cantelli engine create buffered durations?",
+    "answer_span": "The Cantelli engine then constructs buffered durations using only these two",
+    "source_doc": "doc20.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How was the evaluation of the scheduling model performed using historical data?",
+    "answer_span": "We conduct a rolling-origin back-test using elective-surgery data from 2016–2018.",
+    "source_doc": "doc20.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What effect do the buffers placed on elective surgeries have?",
+    "answer_span": "The buffers placed on elective surgeries provide slack that absorbs part of the emergency.",
+    "source_doc": "doc20.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which model concentrates effort on the bottleneck and spends nothing on the EC?",
+    "answer_span": "M2 concentrates effort on the bottleneck and spends nothing on the EC.",
+    "source_doc": "doc20.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about how α-differentiation scales with surgical caseload diversity?",
+    "answer_span": "The degree of 𝛼-differentiation scales with the diversity of the surgical caseload: in settings with greater procedure",
+    "source_doc": "doc20.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What advantage does SBI provide regarding inference speed and re-analysis?",
+    "answer_span": "SBI naturally enables amortized inference, making rapid re-analysis and cross-validation straightforward.",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What fraction of primordial black holes (PBH) is assumed in the simulation?",
+    "answer_span": "We set the fraction of PBH to be fPBH =10−9, which makes the impact of such events completely negligible.",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the probability distribution of GW events simplify according to the document?",
+    "answer_span": "Therefore, the probability distribution of the GW events reduces to the normalized merger",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How is the fraction of detectable events ξ(θ) obtained in the analysis?",
+    "answer_span": "We obtain ξ(θ) through an injection campaign and a Monte Carlo approximation.",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What setup parameters are adopted to match the HBI analysis?",
+    "answer_span": "We adopt ρ = 12 and T = 1yr, matching the setup used in the HBI analysis.",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does SBI trade analytical control for?",
+    "answer_span": "SBI trades this analytical control for a forward-simulation approach that is comparatively inexpensive to extend",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How much time did generating 105 simulations with darksirens require using 70 CPU cores?",
+    "answer_span": "The SBI approach, generating a set of 105 simulations with darksirens took 2.5 h using 70 CPU cores in parallel",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which collaboration authored the GWTC-4.0 paper focusing on Tests of the Remnants?",
+    "answer_span": "LIGO Scientific, VIRGO, KAGRA collaboration, GWTC-4.0: Tests of General Relativity. III. Tests of the Remnants",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the title of the Nature paper that reports a gravitational-wave standard siren measurement of the Hubble constant?",
+    "answer_span": "A gravitational-wave standard siren measurement of the Hubble constant, Nature 551 (2017) 85 [1710.05835]",
+    "source_doc": "doc23.pdf",
+    "source_chunk_id": "part_5",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How many parts does the Framework consist of?",
+    "answer_span": "The Framework consists of three parts: the Framework Core, the Implementation Tiers, and the Framework Profiles.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What can the Framework assist organizations with regarding cybersecurity and privacy?",
+    "answer_span": "The Framework can assist organizations in addressing cybersecurity as it affects the privacy of customers, employees, and other parties.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What are the five Functions that make up the Framework Core?",
+    "answer_span": "The Framework Core consists of five concurrent and continuous Functions—Identify, Protect, Detect, Respond, Recover.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the Framework relate to an organization’s existing risk management process?",
+    "answer_span": "The Framework complements, and does not replace, an organization’s risk management process and cybersecurity program.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What must organizations understand in order to manage risk?",
+    "answer_span": "To manage risk, organizations should understand the likelihood that an event will occur and the potential resulting impacts.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does understanding risk tolerance affect cybersecurity expenditure decisions?",
+    "answer_span": "With an understanding of risk tolerance, organizations can prioritize cybersecurity activities, enabling organizations to make informed decisions about cybersecurity expenditures.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document state about the organization’s risk management practices in Tier 2?",
+    "answer_span": "Risk Management Process – The organization’s risk management practices are formally approved and expressed as policy.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How does the document describe the Integrated Risk Management Program at the higher maturity level?",
+    "answer_span": "Integrated Risk Management Program – There is an organization-wide approach to manage cybersecurity risk.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does Step 1 of establishing a cybersecurity program involve?",
+    "answer_span": "The organization identifies its business/mission objectives and high-level organizational priorities.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the purpose of Step 6 in the cybersecurity framework process?",
+    "answer_span": "The organization compares the Current Profile and the Target Profile to determine gaps.",
+    "source_doc": "doc26.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What are authentication and authorization described as in the zero trust model?",
+    "answer_span": "Authentication and authorization (both subject and device) are discrete functions performed before a session to an enterprise resource is established.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the PDP/PEP do to traffic beyond it?",
+    "answer_span": "The PDP/PEP applies a set of controls so that all traffic beyond the PEP has a common level of trust.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document state should be done with all communication regarding security?",
+    "answer_span": "All communication should be done in the most secure manner available, protect confidentiality and integrity, and provide source",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, what does the enterprise monitor and measure regarding assets?",
+    "answer_span": "The enterprise monitors and measures the integrity and security posture of all owned and associated assets.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the system gather and apply to the enterprise asset?",
+    "answer_span": "This gathers information about the enterprise asset’s current state and applies updates to configuration and software components.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the enterprise PKI system responsible for?",
+    "answer_span": "This system is responsible for generating and logging certificates issued by the enterprise to resources, subjects, services and applications.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is required for access in the device agent deployment model?",
+    "answer_span": "Access is possible only via the device agent, which can be placed on enterprise-owned assets.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What advantage does the resource portal model provide regarding BYOD policies?",
+    "answer_span": "This model is also more flexible for BYOD policies and inter- organizational collaboration projects.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What internet and enterprise resource access do visitors to the campus have?",
+    "answer_span": "Visitors to the campus can have internet access but cannot access enterprise resources.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, what is the PA's role in resource access?",
+    "answer_span": "the PA is the key component for resource access.",
+    "source_doc": "doc29.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the LM317 require to set its output voltage?",
+    "answer_span": "The device requires only two external resistors to set the output voltage.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When are capacitors typically not needed for the LM317?",
+    "answer_span": "Typically, no capacitors are needed unless the device is situated more than 6 inches from the input filter capacitors.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "How can very high ripple rejection ratios be achieved with the LM317?",
+    "answer_span": "Bypass the adjustment pin to achieve very high ripple rejection ratios that are difficult to achieve with standard 3-pin regulators.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_0",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What current and voltage range can the LM317 supply?",
+    "answer_span": "capable of supplying up to 1.5A over an output voltage range of 1.25V to 37V.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What typical line and load regulation percentages does the device feature?",
+    "answer_span": "The device features a typical line regulation of 0.01% and typical load regulation of 0.1%.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What protection features are included in the LM317?",
+    "answer_span": "The LM317 includes current limiting, thermal overload protection, and safe operating area protection.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_1",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the recommended minimum capacitance for the input bypass capacitor?",
+    "answer_span": "Make sure this capacitor is 0.1μF or greater.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "When is a heat sink required for the LM317 according to the document?",
+    "answer_span": "A heat sink is required depending on the maximum device power dissipation and the maximum ambient temperature of the application.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about moisture sensitivity level ratings and peak solder temperatures?",
+    "answer_span": "The moisture sensitivity level ratings and peak solder (reflow) temperatures.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, what is the intended mounting method for this package?",
+    "answer_span": "This package is designed to be soldered to a thermal pad on the board.",
+    "source_doc": "doc31.pdf",
+    "source_chunk_id": "part_3",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What disclaimer statement is provided at the beginning of the document?",
+    "answer_span": "THIS DOCUMENT IS PROVIDED “AS IS” AND BLUETOOTH SIG, ITS MEMBERS, AND THEIR AFFILIATES",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the document, what do Bluetooth SIG, its members, and their affiliates make regarding representations or warranties?",
+    "answer_span": "BLUETOOTH SIG, ITS MEMBERS, AND THEIR AFFILIATES MAKE NO REPRESENTATIONS OR WARRANTIES",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does the document say about making representations or warranties and disclosing all warranties?",
+    "answer_span": "MAKE NO REPRESENTATIONS OR WARRANTIES AND DISCLAIM ALL WARRANTIES",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What additional warranties are disclaimed according to the document?",
+    "answer_span": "AND DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING ANY",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Under what condition are the warranties expressed or implied, including any, disclaimed?",
+    "answer_span": "EXPRESS OR IMPLIED, INCLUDING ANY TO THE EXTENT NOT PROHIBITED BY LAW",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "To what extent are the liabilities disclaimed by Bluetooth SIG, its members, and affiliates?",
+    "answer_span": "TO THE EXTENT NOT PROHIBITED BY LAW, BLUETOOTH SIG, ITS MEMBERS, AND THEIR AFFILIATES DISCLAIM ALL",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What liability does the document state is disclaimed by the affiliates?",
+    "answer_span": "AND THEIR AFFILIATES DISCLAIM ALL LIABILITY ARISING OUT OF OR RELATING TO USE OF THIS DOCUMENT",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What types of losses are mentioned as included in the information contained in the document?",
+    "answer_span": "AND ANY INFORMATION CONTAINED IN THIS DOCUMENT, INCLUDING LOST REVENUE, PROFITS, DATA OR PROGRAMS",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What additional types of interruptions are mentioned in the disclaimer?",
+    "answer_span": "AND ANY INFORMATION CONTAINED IN THIS DOCUMENT, INCLUDING LOST REVENUE, PROFITS, DATA OR PROGRAMS, OR BUSINESS INTERRUPTION, OR FOR",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What statement does the document make about the affiliates' representations or warranties?",
+    "answer_span": "AND THEIR AFFILIATES MAKE NO REPRESENTATIONS OR WARRANTIES",
+    "source_doc": "doc34.pdf",
+    "source_chunk_id": "fulldoc",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What does an adversary control in a data poisoning attack?",
+    "answer_span": "an adversary controls a subset of the training data by either inserting or modifying training samples",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What do evasion attacks modify to create adversarial examples?",
+    "answer_span": "evasion attacks modify testing samples to create ADVERSARIAL EXAMPLES",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_2",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What method did Goodfellow et al. introduce for generating adversarial examples?",
+    "answer_span": "the Fast Gradient Sign Method (FGSM), which performs a single iteration of gradient descent for solving the optimization.",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What effect does the Sharif et al. physically realizable attack have on facial recognition systems?",
+    "answer_span": "which misleads facial recognition systems to either evade detection or impersonate another individual.",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_4",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What are functional triggers also known as?",
+    "answer_span": "Functional triggers, a.k.a. FUNCTIONAL ATTACKS, are embedded throughout the image or change according to the input.",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_6",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What simple mitigation does the document suggest for datasets?",
+    "answer_span": "A simple mitigation is for datasets to list both the URL and a cryptographic hash of the content",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_8",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "In what contexts are formal methods primarily used according to the document?",
+    "answer_span": "Formal methods in these felds are primarily used in applications mandated by regulations.",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_11",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "According to the text, how do multimodal models compare to adversarial robustness?",
+    "answer_span": "multimodal models might not be more robust against adversarial attacks despite improved performance",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_11",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "What is the title of the work that focuses on detecting backdoor attacks using activation clustering?",
+    "answer_span": "Detecting backdoor attacks on deep neural networks by activation clustering.",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_13",
+    "page_num": -1,
+    "section_path": ""
+  },
+  {
+    "question": "Which framework is described as a black-box trojan detection and mitigation solution for deep neural networks?",
+    "answer_span": "DeepInspect: A black- box trojan detection and mitigation framework for deep neural networks.",
+    "source_doc": "doc37.pdf",
+    "source_chunk_id": "part_13",
+    "page_num": -1,
+    "section_path": ""
+  }
+]
