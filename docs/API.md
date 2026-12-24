@@ -47,7 +47,7 @@ Same PDF in, same chunks out. No LLM is called anywhere on this path.
 
 ## Entry points
 
-### `rag(pdf, **options) -> Rag`
+### `rag(pdf, *, rerank=False, **options) -> Rag`
 
 From a PDF, or a list of them, to a prompt for any LLM. `options` are those of `parse`.
 
@@ -75,6 +75,11 @@ def my_llm(prompt):
                                    messages=[{"role": "user", "content": prompt}])
     return "".join(b.text for b in reply.content if b.type == "text")
 ```
+
+`rerank=True` reorders the best matches with a small local model. It needs
+`docstruct-rag[retrieval]`, downloads the model on first use and takes seconds per question on
+a CPU. Against word search alone, it found more of the evidence on financial filings, papers
+and mixed long documents, and less on OHR-Bench, so test it on your own files.
 
 Search matches words (BM25), so ask with the words the document uses. Documents shorter than
 `max_words` are passed whole. If no word of the question occurs, you get the start of the text.

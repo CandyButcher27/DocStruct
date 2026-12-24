@@ -71,8 +71,8 @@ class Rag:
     """Parsed documents with a word index over their chunks.
 
     ``rerank`` reads the best matches again with a small local model
-    (``config.RERANK_MODEL``), downloaded on first use. It finds more and takes seconds
-    instead of milliseconds on a CPU.
+    (``config.RERANK_MODEL``), downloaded on first use. It takes seconds instead
+    of milliseconds on a CPU, and helps on some collections and hurts on others.
     """
 
     def __init__(self, documents: Sequence[Document], rerank: bool = False):

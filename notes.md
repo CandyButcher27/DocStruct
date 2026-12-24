@@ -2610,3 +2610,34 @@ Change in recall at 2,000 words, interval by document:
 **Limits.** The choice of chunk design was made on OHR-Bench documents of both halves. Known
 misses: exhibit lists, tables of text without numbers, tables beside prose. Known false
 tables: chart axes on slides, and equations.
+
+## Stage 44 -- Which search `docstruct.rag()` uses (2026-12-24)
+
+**Question.** Does the one-call search need an embedding model or a reranker? The same 0.6.0
+chunks were ranked twelve ways on four corpora (`scripts/search_ab.py`, run 51553246037).
+Documents were split in two halves by name. This is the half not used for choosing: recall at
+2,000 words, `*` marks a by-document interval against `hybrid-minilm` that excludes zero.
+
+| search | OHR region (1,987) | FinanceBench region (79) | FinanceBench page (79) | MMLongBench page (262) | UDA region (390) |
+|---|---|---|---|---|---|
+| hybrid-minilm (benchmark default) | 0.790 | 0.300 | 0.393 | 0.672 | 0.728 |
+| BM25, split on spaces | 0.834* | 0.240 | 0.215* | 0.640 | 0.676* |
+| **BM25, split into words** | 0.868* | 0.337 | 0.353 | 0.713* | 0.717 |
+| MiniLM | 0.692* | 0.399* | 0.480 | 0.696 | 0.663* |
+| potion (static vectors) | 0.717* | 0.233 | 0.252* | 0.663 | 0.698 |
+| bge | 0.753* | 0.397* | 0.503* | 0.699 | 0.714 |
+| MiniLM + BM25 | 0.807* | 0.402* | 0.502* | 0.731* | 0.737 |
+| potion + BM25 | 0.821* | 0.277 | 0.308 | 0.704 | 0.732 |
+| bge + BM25 | 0.836* | 0.360 | 0.417 | 0.740* | 0.740 |
+| BM25, reranked | 0.811* | 0.407* | 0.478 | 0.744* | 0.775* |
+| MiniLM + BM25, reranked | 0.811* | 0.439* | 0.552* | 0.759* | 0.778* |
+| potion + BM25, reranked | 0.811* | 0.359 | 0.455 | 0.732* | 0.777* |
+
+**Kept.** BM25 on whole words is the default: no method beats it on every corpus, it needs no
+model, and a search takes milliseconds. `rerank=True` is optional, because it helps on three
+corpora and loses 0.057 on OHR-Bench region against BM25. `HybridRetriever` now splits words
+the same way.
+
+**Limits.** OHR-Bench questions were written by a model from the page text and share its words,
+which favours BM25. FinanceBench is still poor with every method. The published leaderboards use
+the split on spaces, so they understate every tool's hybrid scores.
