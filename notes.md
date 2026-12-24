@@ -2728,3 +2728,35 @@ and llamaindex are ahead under page.
 and 0.892 on unseen ones. On unseen pages the lead is clear over unstructured (+0.078) and
 docling (+0.089), not over pymupdf4llm (+0.032 [-0.007, +0.069]) or the PDF's own order (+0.043
 [-0.006, +0.095]).
+
+## Stage 48 -- pymupdf4llm's own section chunker (2026-12-25)
+
+**Problem.** Every comparison scored pymupdf4llm as one chunk per page. Version 2.1, the one
+benchmarked, already had `to_chunks()`: layout-aware chunks with section path, pages and boxes.
+An outside review pointed at it. The adapter `pymupdf4llm_chunks` uses its defaults (at most 400
+tokens) with OCR off, like the other tools. On two documents it keeps over 99% of the words.
+
+**Result** (run 51669060321, 95 documents, 3,558 questions, no failures; DocStruct and the page
+chunks reproduce Stage 47 exactly). Version 2.3; 2.1 is within 0.003 of it. Lead of DocStruct,
+95% interval by document:
+
+| | mode | DocStruct | to_chunks | lead |
+|---|---|---|---|---|
+| MRR | span | 0.715 | 0.650 | +0.065 [+0.050, +0.081] |
+| MRR | region | 0.664 | 0.603 | +0.061 [+0.036, +0.085] |
+| MRR | page | 0.747 | 0.755 | -0.008 [-0.028, +0.012] |
+| recall, 1,000 words | span | 0.746 | 0.747 | -0.001 [-0.019, +0.017] |
+| recall, 1,000 words | region | 0.699 | 0.706 | -0.007 [-0.042, +0.029] |
+| recall, 1,000 words | page | 0.793 | 0.903 | -0.109 [-0.133, -0.085] |
+| recall, 2,000 words | span | 0.802 | 0.773 | +0.029 [+0.011, +0.047] |
+| recall, 2,000 words | region | 0.783 | 0.734 | +0.049 [+0.013, +0.085] |
+| recall, 2,000 words | page | 0.891 | 0.950 | -0.059 [-0.076, -0.044] |
+
+Section boundaries, 122 PMC papers, version 2.1, WindowDiff / Pk (lower is better): DocStruct
+0.4315 / 0.3348, page chunks 0.4771 / 0.4447, `to_chunks()` 0.7671 / 0.5478. It makes 76 chunks a
+paper against our 30, and both scores punish extra boundaries.
+
+**Reading.** The span and region leads and the section result hold. The lead at equal words
+depends on the budget: gone at 1,000 words. An 18-document trial before this run showed a tie at
+2,000 words; the full set does not. Not rerun with `to_chunks()`: reading order, embedder sweep.
+**Kept.** Measurement only; no pipeline change.
