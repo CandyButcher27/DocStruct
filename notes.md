@@ -2328,8 +2328,30 @@ UDA-QA papers), region recall at 1,000 / 1,500 / 2,000 / 2,500 words changes by 
 Page recall changes by +0.051 / +0.016 / -0.001 / +0.009 on OHR and +0.085 / +0.072 / +0.041 /
 +0.022 on UDA-QA; the gains at 1,000 words, and at 1,500 on UDA-QA, are significant.
 
-**Kept**, for readable text in the right order, not for a retrieval gain. Chunk sizes were
-not raised to win the losses back at five chunks.
+**Equal words on all four corpora** (Actions runs 51494836150, bibliographies dropped, and
+51494846301, kept; base v0.5.0). Recall in 2,000 words; * marks an interval, resampled by
+document, that excludes zero.
+
+| | mode | 0.5.0 | columns, dropped | columns, kept |
+|---|---|---|---|---|
+| OHR-Bench (3,558) | region | 0.7721 | 0.7719 | 0.7858* |
+| OHR-Bench | page | 0.8670 | 0.8753 | 0.8898* |
+| OHR academic (631) | region | 0.5563 | 0.5293* | 0.6095* |
+| UDA-QA (745) | region | 0.6730 | 0.7283* | 0.7232* |
+| UDA-QA | page | 0.7353 | 0.8287* | 0.8265* |
+| MMLongBench-Doc (490) | page | 0.6594 | 0.6659 | 0.6677 |
+| FinanceBench (150) | region | 0.3400 | 0.3216 | 0.3216 |
+
+The UDA-QA gain comes from the column order. The OHR-Bench gain comes from keeping
+bibliographies: some of its academic questions ask about citations.
+
+**Loss.** FinanceBench span recall in 1,000 words falls from 0.3112 to 0.2672 (interval by
+document -0.088 to -0.004), and on its 35 multi-page questions from 0.197 to 0.082. Column
+splitting itself is not the cause: 4 of 168 evidence pages are split and none of their
+questions changed. Text order on unsplit pages changed; 23 evidence rows lose and 12 gain.
+
+**Kept**, with `KEEP_REFERENCES = True` as the new default. Chunk sizes were not raised to win
+back the losses at five chunks.
 
 **Limits added in review:** at most `GUTTER_MAX_SPLITS` splits per page, and no splitting when
 most words have zero height.

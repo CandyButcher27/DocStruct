@@ -224,7 +224,13 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
 - Columns are read one after the other when a clear gutter has prose on both sides. Still
   misread: columns of fewer than four lines, text beside a chart, and some unruled
   two-column text tables, which are read as columns.
-- The scores above were measured before columns were read separately (version 0.5.0).
+- The scores above were measured on 0.5.0, before columns were read separately. In the same
+  2,000 words of retrieved text, 0.6.0 finds more on OHR-Bench (region recall 0.772 to
+  0.786) and UDA-QA (0.673 to 0.723), and does not clearly change MMLongBench-Doc or
+  FinanceBench. In 1,000 words it finds less exact answer text on FinanceBench (0.311 to
+  0.267). The other tools have not been rerun.
+- Answers spread over several pages are often missed: the evidence is in the chunks but
+  ranks below the first five.
 - Text directly beside or below a table can be dropped when their areas overlap.
 - Tables without ruled lines are read as plain text, so row labels and values can
   separate.
