@@ -87,6 +87,10 @@ def test_centred_section_heading_does_not_cut_the_table():
     rows = [("Alpha", "10.5", "25.1", "31.0"), ("Beta", "12.1", "21.4", "36.9"), ("Gamma", "9.9", "7.0", "3.2")]
     words = _page([*rows, ("",), *rows]) + _write(250, 3 * 13.0, "Open models")
     assert _tables(words) == [(0, 6)]
+    header = ("Model", "ar", "bn", "en")
+    words = _page([header, ("",), *rows, ("",), *rows]) + _write(50, 13.0, "Baselines from prior work and more x")
+    words += _write(50, 5 * 13.0, "Our own models and their variants xx")
+    assert _tables(words) == [(0, 8)]
 
 
 def test_any_token_soup_is_read_without_error():

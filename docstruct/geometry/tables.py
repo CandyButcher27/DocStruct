@@ -187,14 +187,13 @@ def _is_table(rows: List[List[_Cell]], em: float) -> bool:
     )
 
 
-def _is_section(cells: List[_Cell], data: List[_Cell]) -> bool:
-    """A heading set in the middle of the table, unlike a line of prose or a new header."""
-    width = data[-1].x1 - data[0].x0
-    return (
-        len(cells) == 1
-        and cells[0].x1 - cells[0].x0 < width / 2
-        and data[0].x0 < cells[0].x0
-        and cells[0].x1 < data[-1].x1
+def _is_section(cells: List[_Cell], above: List[_Cell], below: List[_Cell]) -> bool:
+    """A heading between two rows, unlike a line of prose or the title of a new table."""
+    if len(cells) != 1:
+        return False
+    x0, x1 = below[0].x0, below[-1].x1
+    return cells[0].x1 - cells[0].x0 < (x1 - x0) / 2 and (
+        x0 < cells[0].x0 and cells[0].x1 < x1 or len(above) == len(below) > 2
     )
 
 
@@ -214,7 +213,7 @@ def _runs(rows: List[Row], cells: List[List[_Cell]], em: float) -> List[List[int
                 len(between) <= config.TABLE_MAX_LABEL_ROWS
                 and max(b - a for a, b in zip(tops, tops[1:])) <= config.TABLE_ROW_GAP * em
                 and all(
-                    c.x1 <= left or _is_value(c) or _is_section(cells[j], row)
+                    c.x1 <= left or _is_value(c) or _is_section(cells[j], cells[last], row)
                     for j in between
                     for c in cells[j]
                 )
@@ -242,7 +241,10 @@ def _header_start(
             if not all(c.x1 <= left or c.x0 >= left - em for c in row):
                 break
             start = i
-        elif not row or row[-1].x1 > left:
+        elif not row or (
+            row[-1].x1 > left
+            and not (i > floor and _is_section(row, cells[i - 1], cells[first]))
+        ):
             break
         i -= 1
     return start
