@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 from docstruct import config
+from docstruct.search import tokens
 from docstruct.indexing.vector_store import VectorStore, chroma_where
 
 
@@ -153,7 +154,7 @@ class Retriever:
         if self._corpus is None or self._corpus[:3] != (ids, docs, metas):
             from rank_bm25 import BM25Okapi
 
-            bm25 = BM25Okapi([(d or "").lower().split() for d in docs]) if ids else None
+            bm25 = BM25Okapi([tokens(d or "") or [""] for d in docs]) if ids else None
             self._corpus = (ids, docs, metas, bm25)
         return self._corpus
 
@@ -166,7 +167,7 @@ class Retriever:
         resp = self.store.query(query, top_k=min(pool, len(ids)), where=where)
         dense_ids = resp.get("ids", [[]])[0]
 
-        scores = bm25.get_scores(query.lower().split())
+        scores = bm25.get_scores(tokens(query))
         order = sorted(range(len(ids)), key=lambda i: scores[i], reverse=True)[:pool]
         bm_ids = [ids[i] for i in order]
 
