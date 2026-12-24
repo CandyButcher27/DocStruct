@@ -1,0 +1,15 @@
+{
+  "base": "feat/column-layout",
+  "candidate": "HEAD",
+  "limit": 20,
+  "doc_timeout": 3600,
+  "corpora": [
+    "ohrbench"
+  ],
+  "shards": {
+    "ohrbench": 2,
+    "financebench": 12,
+    "uda": 6,
+    "mmlongbench": 4
+  }
+}
