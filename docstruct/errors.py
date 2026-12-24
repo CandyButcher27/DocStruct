@@ -10,6 +10,7 @@ these classes.
 from __future__ import annotations
 
 import contextlib
+import math
 from typing import BinaryIO, Iterator, Optional
 
 import pdfplumber
@@ -96,8 +97,14 @@ def load_page(page) -> None:
     """Parse a page's content now, so a corrupt one raises InvalidPDFError here rather
     than a pdfminer error from whichever pdfplumber call touches the page first."""
     try:
-        page.objects
+        objects = page.objects
     except Exception as exc:  # content streams fail as widely as the file itself
         raise InvalidPDFError(
             f"{page.pdf.stream.name}: could not read page {page.page_number} ({exc})"
         ) from exc
+    # A number too large for a float makes a glyph's position infinite or NaN; it has no
+    # place on the page, and NaN breaks every comparison after this.
+    for kind in objects.values():
+        kind[:] = [
+            o for o in kind if math.isfinite(o["x0"] + o["x1"] + o["top"] + o["bottom"])
+        ]

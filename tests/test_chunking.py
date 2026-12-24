@@ -488,3 +488,16 @@ def test_reference_entry_detected_as_a_heading_does_not_end_the_references():
     ])
     assert [c.content for c in chunks] == [
         "Anton L, De Vine A, Polyak E\nAppendix\n12\nproof words"]
+
+
+def test_numbered_exhibits_end_the_references():
+    blocks = [_blk("h", "header", "References", 0, font_size=16)]
+    for page in range(3):
+        head = _blk(f"e{page}", "header", f"Exhibit {page + 1}", 1, font_size=16)
+        body = _blk(f"b{page}", "text", "R. Carla paid 3-4 May 2021 and 7-9 June 2022.", 2)
+        for block in (head, body):
+            block.page_num = page
+            block.reading_order += 2 * page
+        blocks += [head, body]
+    text = "\n".join(c.content for c in build_chunks(blocks))
+    assert text.count("Exhibit") == text.count("Carla") == 3
