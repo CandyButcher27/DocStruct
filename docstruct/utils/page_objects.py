@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from pdfminer.converter import PDFPageAggregator
 from pdfminer.layout import LTChar, LTCurve, LTLine, LTRect
 from pdfminer.pdffont import PDFType3Font
 from pdfminer.pdfinterp import PDFPageInterpreter
 from pdfminer.pdftypes import dict_value, resolve1, stream_value
 from pdfminer.psparser import LIT
-from pdfplumber.page import PDFPageAggregatorWithMarkedContent
 
 _GRAPHICS = {LTLine: "line", LTRect: "rect", LTCurve: "curve"}
 
@@ -78,7 +78,7 @@ def _turn_type3_upright(char: LTChar, font: PDFType3Font, fontsize: float, rise:
     char.upright = True
 
 
-class _Device(PDFPageAggregatorWithMarkedContent):
+class _Device(PDFPageAggregator):
     def render_char(self, matrix, font, fontsize, scaling, rise, *args, **kwargs) -> float:
         advance = super().render_char(matrix, font, fontsize, scaling, rise, *args, **kwargs)
         char = self.cur_item._objs[-1]
@@ -103,7 +103,7 @@ class _Interpreter(PDFPageInterpreter):
 
 
 def parse_layout(page) -> None:
-    """Do what ``page.layout`` does on first use, with DocStruct's interpreter."""
+    """Fill what ``page.layout`` returns, as pdfplumber does but without its tag ids."""
     device = _Device(page.pdf.rsrcmgr, pageno=page.page_number, laparams=page.pdf.laparams)
     _Interpreter(page.pdf.rsrcmgr, device).process_page(page.page_obj)
     page._layout = device.get_result()
