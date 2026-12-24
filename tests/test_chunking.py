@@ -174,6 +174,22 @@ def test_table_is_atomic_chunk():
     assert table_chunks[0].content.startswith("Data\n| a | b |")
 
 
+def test_table_chunk_opens_with_its_caption_wherever_it_stands():
+    blocks = [
+        _blk("p", "text", "unrelated words", 0),
+        _blk("t", "table", "a 1", 1),
+        _blk("c", "caption", "Table 1: scores", 2, caption_target="t"),
+        _blk("f", "figure", "", 3),
+        _blk("d", "caption", "Figure 1: a plot", 4, caption_target="f"),
+    ]
+    chunks = build_chunks(blocks)
+    assert [(c.chunk_type, c.content) for c in chunks] == [
+        ("text", "unrelated words"),
+        ("table", "Table 1: scores\na 1"),
+        ("figure_caption", "Figure 1: a plot"),
+    ]
+
+
 def test_table_context_stops_at_the_word_limit_and_the_page():
     blocks = [
         _blk("old", "text", "previous page", 0),

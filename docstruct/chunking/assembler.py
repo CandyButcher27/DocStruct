@@ -5,9 +5,9 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - header     -> updates the section path; its text opens the chunk it introduces
                 (``INLINE_HEADER_TEXT``), so headings stay retrievable
 - text       -> accumulated under the current section up to MAX_CHUNK_TOKENS
-- table      -> atomic chunk (plaintext rows), never split, opened by the last
-                ``TABLE_CONTEXT_TOKENS`` words before it on the page
-- caption    -> figure_caption chunk, linked to its target figure/table
+- table      -> atomic chunk (plaintext rows), never split, opened by its caption or,
+                without one, by the last ``TABLE_CONTEXT_TOKENS`` words before it
+- caption    -> part of its table's chunk, or a figure_caption chunk linked to its figure
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
 - references -> citation text under a references heading becomes "references" chunks
@@ -178,6 +178,11 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
+    tables = {b.block_id for b in ordered if b.label == "table" and (b.text or "").strip()}
+    captions: Dict[Optional[str], List[Block]] = defaultdict(list)
+    for block in ordered:
+        if block.label == "caption" and block.caption_target_id in tables:
+            captions[block.caption_target_id].append(block)
 
     def is_page_line(block: Block) -> bool:
         text = (block.text or "").strip()
@@ -296,15 +301,20 @@ def build_chunks(
         elif block.label == "table":
             if config.BREAK_TEXT_ON_TABLE:
                 boundary_flush()
-            context = _table_context(ordered, index) if refs_level is None else []
-            words = [w for b in context for w in (b.text or "").split()]
-            lead = " ".join(words[-config.TABLE_CONTEXT_TOKENS :])
+            context = captions.get(block.block_id, [])
+            lead = "\n".join(b.text or "" for b in context)
+            if not context and refs_level is None:
+                context = _table_context(ordered, index)
+                words = [w for b in context for w in (b.text or "").split()]
+                lead = " ".join(words[-config.TABLE_CONTEXT_TOKENS :])
             for segment in _table_segments(block):
                 emit("table", f"{lead}\n{segment}", [block, *context])
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:
                 boundary_flush()
+            if block.caption_target_id in captions:
+                continue  # it opens the chunk of its table
             ids = [block.block_id]
             if block.caption_target_id:
                 ids.append(block.caption_target_id)
