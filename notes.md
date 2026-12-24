@@ -2350,6 +2350,20 @@ document -0.088 to -0.004), and on its 35 multi-page questions from 0.197 to 0.0
 splitting itself is not the cause: 4 of 168 evidence pages are split and none of their
 questions changed. Text order on unsplit pages changed; 23 evidence rows lose and 12 gain.
 
+**Section boundaries** (PMC, 122 papers, error rates, 95% interval of 0.6.0 minus 0.5.0):
+
+| | published before | 0.5.0 | 0.6.0 | change |
+|---|---|---|---|---|
+| Pk | 0.3447 | 0.3551 | 0.3370 | -0.0181 [-0.0292, -0.0075] |
+| WindowDiff | 0.4240 | 0.4364 | 0.4326 | -0.0038 [-0.0152, +0.0073] |
+
+0.5.0 scores slightly worse than the published row. The likely cause is its rule that keeps
+text after a references heading, but this was not isolated. 0.6.0 wins it back on Pk and not
+on WindowDiff.
+
+**Hang found by CI.** `parse_many` forked its workers on Linux; with other threads running, a
+worker could deadlock and the pool never closed. Workers are now spawned.
+
 **Kept**, with `KEEP_REFERENCES = True` as the new default. Chunk sizes were not raised to win
 back the losses at five chunks.
 

@@ -186,6 +186,10 @@ scored later on the 122 papers with locatable gold (rows marked 122); docstruct 
 | langchain | 0.8787 | 0.6200 | 85.6 | 134 |
 | unstructured | 0.8933 | 0.6025 | 106.9 | **99** |
 
+The docstruct rows predate 0.5.0. On the same 122 papers, WindowDiff / Pk is 0.4364 / 0.3551
+for 0.5.0 and 0.4326 / 0.3370 for 0.6.0; docstruct stays first. The other tools have not been
+rerun.
+
 No embedder, no relevance rule, nothing of ours in the gold. Two caveats: WindowDiff
 punishes over-segmentation, so read it beside Pk; and unstructured's row covers 99 of
 134 documents because it hard-failed on 35 (26%). Also, 57% of the gold sections are
