@@ -133,3 +133,33 @@ def test_slim_objects_equal_pdfplumber_objects(tmp_path):
             assert a.extract_words(extra_attrs=["fontname", "size"]) == b.extract_words(
                 extra_attrs=["fontname", "size"])
             assert a.extract_tables() == b.extract_tables()
+
+
+def _type3_page(text_matrix, font_matrix, box):
+    font = (b"<</Type/Font/Subtype/Type3/FirstChar 65/LastChar 66/Widths[40 40]/CharProcs<<>>"
+            b"/Encoding<</Differences[65/A/B]>>/FontMatrix[%s]/FontBBox[%s]>>" % (font_matrix, box))
+    return (b"/MediaBox[0 0 612 792]/Resources<</Font<</F1 %s>>>>" % font,
+            b"BT /F1 1 Tf %s 72 700 Tm (ABBA) Tj ET\n" % text_matrix)
+
+
+@pytest.mark.parametrize("text_matrix, font_matrix, box, upright, size", [
+    (b".12 0 0 -.12", b"1 0 0 -1 0 0", b"0 -20 80 60", True, 9.6),   # dvips bitmap font
+    (b"10 0 0 -10", b".012 0 0 -.012 0 0", b"0 -20 80 60", True, 10),
+    (b"10 0 0 10", b".012 0 0 .012 0 0", b"0 -20 80 60", True, 10),  # an ordinary em
+    (b"10 0 0 -10", b".012 0 0 .012 0 0", b"0 -20 80 60", False, 10),  # mirrored
+    (b"0 .12 -.12 0", b"1 0 0 1 0 0", b"0 -20 80 60", False, None),  # sideways
+])
+def test_type3_direction_and_size(tmp_path, text_matrix, font_matrix, box, upright, size):
+    from docstruct.errors import load_page, open_pdf
+    from tests.raw_pdf import write_pdf
+
+    path = write_pdf(tmp_path / "t3.pdf", [_type3_page(text_matrix, font_matrix, box)])
+    with open_pdf(str(path)) as pdf:
+        load_page(pdf.pages[0])
+        chars = pdf.pages[0].chars
+    assert [c["upright"] for c in chars] == [upright] * 4
+    if size:
+        assert [c["size"] for c in chars] == pytest.approx([size] * 4)
+    if upright:
+        assert chars[0]["bottom"] == pytest.approx(792 - 700 + size * (0.24 if size == 10 else 0.25))
+    assert docstruct.parse(str(path)).text.strip() == ("ABBA" if upright else "")
