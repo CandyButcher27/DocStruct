@@ -88,7 +88,7 @@ from `--dump-scores` runs, no GPU.
 
 ### 3.1 The 14-flag gated sweep
 Every gated feature in `config.py` is shipped, unit-tested and default-OFF because
-nothing measured it. `scripts/_sweep.sh`. Outstanding for three sessions.
+nothing measured it. Run each with `scripts/ablate.py --set FLAG=True`.
 
 ### 3.3 FinanceBench for borderless tables only
 Not a retrieval leaderboard (`notes.md` Stage 19). The removed vision detector found
