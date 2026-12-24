@@ -35,7 +35,7 @@ Question: {question}
 Answer:"""
 
 
-def _tokens(text: str) -> List[str]:
+def tokens(text: str) -> List[str]:
     words = (w for w in _TOKEN_RE.findall(text.lower()) if w not in _STOP_WORDS)
     return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words]
 
@@ -68,9 +68,15 @@ class Passage:
 
 
 class Rag:
-    """Parsed documents with a word index over their chunks."""
+    """Parsed documents with a word index over their chunks.
 
-    def __init__(self, documents: Sequence[Document]):
+    ``rerank`` reads the best matches again with a small local model
+    (``config.RERANK_MODEL``), downloaded on first use. It finds more and takes seconds
+    instead of milliseconds on a CPU.
+    """
+
+    def __init__(self, documents: Sequence[Document], rerank: bool = False):
+        self._reranker = _load_reranker() if rerank else None
         self.documents = list(documents)
         self._chunks = [(d.path, c) for d in self.documents for c in d.chunks if c.content.strip()]
         if not self._chunks:
@@ -79,7 +85,7 @@ class Rag:
                 "A scanned PDF needs OCR first, for example with ocrmypdf."
             )
         self._words = [len(c.content.split()) for _, c in self._chunks]
-        counts = [Counter(_tokens(c.content)) for _, c in self._chunks]
+        counts = [Counter(tokens(c.content)) for _, c in self._chunks]
         lengths = [sum(c.values()) for c in counts]
         average = sum(lengths) / len(lengths) or 1.0
         self._weights: Dict[str, Dict[int, float]] = defaultdict(dict)
@@ -93,12 +99,18 @@ class Rag:
 
     def _rank(self, question: str) -> Dict[int, float]:
         scores: Dict[int, float] = defaultdict(float)
-        for word in _tokens(question):
+        for word in tokens(question):
             found = self._weights.get(word, {})
             rarity = math.log(1 + (len(self._chunks) - len(found) + 0.5) / (len(found) + 0.5))
             for i, weight in found.items():
                 scores[i] += rarity * weight
-        return dict(sorted(scores.items(), key=lambda item: (-item[1], item[0])))
+        ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+        if self._reranker is not None and ranked:
+            top = [i for i, _ in ranked[: config.BM25_CANDIDATES]]
+            pairs = [(question, self._chunks[i][1].content) for i in top]
+            relevance = self._reranker.predict(pairs, show_progress_bar=False)
+            return dict(sorted(zip(top, map(float, relevance)), key=lambda item: (-item[1], item[0])))
+        return dict(ranked)
 
     def search(self, question: str, max_words: int = config.RAG_MAX_WORDS) -> List[Passage]:
         """Best passages first, ``max_words`` words in total.
@@ -131,10 +143,19 @@ class Rag:
         return llm(self.prompt(question, max_words))
 
 
-def rag(pdf: Union[str, Path, Sequence[Union[str, Path]]], **options) -> Rag:
+def _load_reranker():
+    try:
+        from sentence_transformers import CrossEncoder
+    except ImportError as exc:
+        raise ImportError('rerank=True needs: pip install "docstruct-rag[retrieval]"') from exc
+    return CrossEncoder(config.RERANK_MODEL, max_length=512)
+
+
+def rag(pdf: Union[str, Path, Sequence[Union[str, Path]]], *, rerank: bool = False, **options) -> Rag:
     """Parse one PDF, or a list of them, and make it searchable.
 
-    ``options`` are those of :func:`docstruct.parse`.
+    ``rerank`` is explained at :class:`Rag`; other ``options`` are those of
+    :func:`docstruct.parse`.
     """
     paths = [pdf] if isinstance(pdf, (str, os.PathLike)) else pdf
-    return Rag([parse(path, **options) for path in paths])
+    return Rag([parse(path, **options) for path in paths], rerank)

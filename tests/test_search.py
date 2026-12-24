@@ -61,3 +61,20 @@ def test_rag_needs_no_optional_package():
     code = ("import sys\nfor m in ('chromadb', 'sentence_transformers', 'rank_bm25'): sys.modules[m] = None\n"
             "import docstruct.search, docstruct; assert callable(docstruct.rag)")
     subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
+
+
+def test_rerank_reorders_the_matches(monkeypatch):
+    class Model:
+        def predict(self, pairs, **kwargs):
+            return ["second" in passage for _, passage in pairs]
+
+    monkeypatch.setattr("docstruct.search._load_reranker", Model)
+    doc = _doc("sales sales first " + FILLER, "sales second " + FILLER, FILLER)
+    assert "first" in docstruct.Rag([doc]).search("sales", 50)[0].text
+    assert "second" in docstruct.Rag([doc], rerank=True).search("sales", 50)[0].text
+
+
+def test_rerank_without_its_package_names_the_extra(monkeypatch):
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    with pytest.raises(ImportError, match=r"docstruct-rag\[retrieval\]"):
+        docstruct.Rag([_doc("text")], rerank=True)
