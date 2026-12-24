@@ -166,6 +166,13 @@ def build_chunks(
     if levels is None:
         levels = assign_header_levels(blocks)
 
+    from dataclasses import replace
+    blocks = [
+        replace(b, label="text")
+        if b.label == "table" and len((b.text or "").split()) < config.MIN_CHUNK_TOKENS
+        else b
+        for b in blocks
+    ]
     ordered = sorted(blocks, key=lambda b: b.reading_order)
     section = SectionPath()
     chunks: List[Chunk] = []
