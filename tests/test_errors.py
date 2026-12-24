@@ -175,3 +175,12 @@ def test_parse_many_does_not_fork(tmp_path, monkeypatch):
     path = str(write_pdf(tmp_path / "a.pdf", [page]))
     ((_, doc),) = docstruct.parse_many([path], workers=1)
     assert doc.chunks
+
+
+@pytest.mark.parametrize("profile", [b"4 0 R", b"99 0 R"])  # a stream without /N; no such object
+def test_colour_profile_without_component_count_is_ignored(tmp_path, profile):
+    attrs = (b"/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R>>"
+             b"/ColorSpace<</C0[/ICCBased " + profile + b"]>>>>")
+    content = b"/C0 cs 1 0 0 scn " + text(72, 700, "Visible body text.")
+    path = write_pdf(tmp_path / "icc.pdf", [(attrs, content)])
+    assert [c.content for c in docstruct.parse(str(path)).chunks] == ["Visible body text."]

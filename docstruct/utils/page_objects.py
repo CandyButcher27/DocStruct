@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from pdfminer.layout import LTChar, LTCurve, LTLine, LTRect
+from pdfminer.pdfinterp import PDFPageInterpreter
+from pdfminer.pdftypes import dict_value, resolve1, stream_value
+from pdfminer.psparser import LIT
+from pdfplumber.page import PDFPageAggregatorWithMarkedContent
 
 _GRAPHICS = {LTLine: "line", LTRect: "rect", LTCurve: "curve"}
 
@@ -46,3 +50,27 @@ def use_slim_objects(page) -> None:
         return slim
 
     page.process_object = process_object
+
+
+class _Interpreter(PDFPageInterpreter):
+    def init_resources(self, resources) -> None:
+        """Read a colour profile without its component count (/N) as plain RGB.
+
+        pdfminer rejects the whole document over it. Colour is never used here.
+        """
+        spaces = dict_value(dict_value(resources or {}).get("ColorSpace", {}))
+        for name, spec in spaces.items():
+            spec = resolve1(spec)
+            if isinstance(spec, list) and len(spec) > 1 and resolve1(spec[0]) is LIT("ICCBased"):
+                if "N" not in stream_value(spec[1]):
+                    spaces[name] = LIT("DeviceRGB")
+        super().init_resources(resources)
+
+
+def parse_layout(page) -> None:
+    """Do what ``page.layout`` does on first use, with DocStruct's interpreter."""
+    device = PDFPageAggregatorWithMarkedContent(
+        page.pdf.rsrcmgr, pageno=page.page_number, laparams=page.pdf.laparams
+    )
+    _Interpreter(page.pdf.rsrcmgr, device).process_page(page.page_obj)
+    page._layout = device.get_result()
