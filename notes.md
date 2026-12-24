@@ -2680,3 +2680,21 @@ every page a chunk touches, which can favour many small chunks; region scores ga
 human-written. OHR-Bench (arXiv:2412.02592, section 3.2) says GPT-4o wrote them from
 the page content, and that models and then the authors checked them. No score changes. The
 README is corrected; the paper is not.
+
+## Stage 46 -- Do the answers get better? (2026-12-24)
+
+An LLM (codex CLI) answered questions from `rag()` prompts and from the same prompts built on
+plain PyMuPDF text, 400-word windows, with the same search and 2,000 words. Held-out documents
+of OHR-Bench and MMLongBench-Doc, no question used twice. A second pass of the same model graded
+all answers to a question together, without names and in random order, twice.
+
+| test | questions | DocStruct | PyMuPDF | |
+|---|---|---|---|---|
+| 0.7.0 without tables, 200/500 | 40 | 26 | 29 | older grading, each answer alone |
+| with tables, 200/500 | 100 | 58, 58 | 60, 61 | interval includes zero |
+| with tables, 50/150 (`rag()` now) | 135 | 96, 103 | 96, 97 | +0.022 [-0.019, +0.063] |
+| with tables, 100/250 | 135 | 98, 98 | 96, 97 | +0.011 [-0.037, +0.059] |
+
+Without the document the model answered 0 of 40. **Reading:** no measured difference in answers
+on these corpora, so none is claimed. On OHR-Bench both are near 87%. DocStruct prompts are
+about 5% longer, because more passages carry a citation line.
