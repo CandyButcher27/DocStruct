@@ -241,6 +241,10 @@ FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition b
 # this setting for +0.027 MRR. 200/500 sits on the Pareto front: it beats every
 # larger setting except 600/800 on MRR while staying cheaper to feed to an LLM.
 # See notes.md "Stage 4" for the full grid.
+# 100/250 (overlap 40) suits a retriever that fills a word budget instead of taking five
+# chunks. Held-out questions with evidence on 2+ pages, 2,000 words: page recall 0.813 ->
+# 0.889 on UDA-QA (n=127), region recall unchanged. At five chunks it loses 0.10 to 0.13
+# all-evidence recall there, so it is not the default (notes.md Stage 40).
 MAX_CHUNK_TOKENS = 500
 CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
@@ -269,18 +273,18 @@ BREAK_TEXT_ON_CAPTION = False
 # section-path metadata. Without this, text that is laid out as a heading (titles,
 # author lines, run-in headers) exists in no chunk and can never be retrieved.
 INLINE_HEADER_TEXT = True
-# Text after a references heading is dropped only if it reads like citations: at least
+# Text after a references heading is a citation only if it reads like one: at least
 # this many citation marks (year, initial, "[3]", page range, doi, venue word) per word.
-# Text that reads otherwise is kept, because reading order can put a body after the
+# Text that reads otherwise stays in its section, because reading order can put a body after the
 # heading. Measured 2026-12-24 on the text blocks of 5+ words under a references heading
 # in 31 OHR-Bench/FinanceBench and 28 PMC page slices: citation blocks score 0.076 and
 # up, body text 0.049 and down.
 REFERENCE_MIN_CITATION_DENSITY = 0.06
-# Emit reference/bibliography sections as chunk_type "references" instead of dropping
-# them (the default). Excluded from retrieval indexing by default; useful for
-# citation-analysis users. Makes the dead "references" enum value real. [MEASURE that
-# the False default stays best for retrieval]
-KEEP_REFERENCES = False
+# Emit bibliographies as chunk_type "references"; False drops them. Measured 2026-12-24
+# (Actions run 51494846301 against 51494836150), region recall in 2,000 words, kept against
+# dropped: OHR-Bench 0.786 / 0.772, its academic papers 0.610 / 0.529 (many of those
+# questions ask about citations), UDA-QA 0.723 / 0.728, FinanceBench equal.
+KEEP_REFERENCES = True
 # Carry CHUNK_OVERLAP_TOKENS across structural boundaries too, not only across
 # token-limit flushes. Measured (reports/ablations/08_overlap_on_boundary.json,
 # 48 docs / 298 questions): MRR 0.7432 vs 0.7457, NDCG 0.7658 vs 0.7708, Recall
@@ -289,6 +293,7 @@ KEEP_REFERENCES = False
 # opening loses the sentence before it) is real, but with MIN_CHUNK_TOKENS in place
 # most boundaries are already crossed rather than cut, so the overlap mostly adds
 # duplicated text that competes with its own source chunk. Off. See notes.md Stage 7.
+# Measured again on public gold (Stage 40): no effect on held-out documents.
 OVERLAP_ON_BOUNDARY = False
 
 # --- Indexing / retrieval ---

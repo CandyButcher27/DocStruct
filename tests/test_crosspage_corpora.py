@@ -116,7 +116,8 @@ def test_page_only_corpus_reports_page_mode_and_the_slices_by_evidence(tmp_path,
     ab.write(tmp_path / "plan.json", {"base": "x", "candidate": "x", "config": {"base": "m", "candidate": "m"},
                                       "corpora": {"mmlongbench": {"a.pdf": {"pages": 2, "shard": 0}}}})
     rows = [{"doc": "a.pdf", "source_id": g["source_chunk_id"], "question": g["question"], "page_num": g["page_num"],
-             "hyb_rr": 1.0, "hyb_recall": float(g["page_num"] == 0)} for g in gold]
+             "hyb_rr": 1.0, "hyb_recall": float(g["page_num"] == 0),
+             "hyb_recall_1000w": 0.0, "hyb_recall_2000w": 0.0} for g in gold]
     ok = {"seconds": 1.0, "error": None, "sha": "s"}
     ab.write(tmp_path / "shards/shard-mmlongbench-0.json", {
         "corpus": "mmlongbench", "shard": 0, "docs": {"a.pdf": {"pages": 2, "base": ok, "candidate": ok}},

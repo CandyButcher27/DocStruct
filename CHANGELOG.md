@@ -3,14 +3,21 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [0.6.0] - unreleased
+## [0.6.0] - 2026-12-24
 
 ### Changed
 - Pages with two or more columns are read column by column. Before, words at the same
   height were joined across the gutter and the columns came out mixed. On one-column
   pages, short headings no longer move ahead of their paragraphs. Chunks change on most
   PDFs, so rebuild existing indexes.
+- Bibliographies are kept as chunks of type `references`; before, they were dropped. Use
+  `config={"KEEP_REFERENCES": False}` for the old behaviour, or filter on `chunk_type`.
 - `MULTI_COLUMN`, `BAND_SPLIT` and `XY_CUT` are gone; column splitting replaces them.
+
+### Added
+- `Chunk.page_end`, the last page a chunk's text comes from. It is also in `to_json()`, in
+  `to_jsonl()`, LangChain and LlamaIndex metadata, and in retriever citations
+  ("pages 3-4"). Before, a chunk that crossed a page break named only its first page.
 
 ## [0.5.0] - 2026-12-24
 

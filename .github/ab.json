@@ -1,5 +1,5 @@
 {
-  "base": "feat/release-0.5.0",
+  "base": "main",
   "candidate": "HEAD",
   "limit": 0,
   "doc_timeout": 3600,

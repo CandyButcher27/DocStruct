@@ -18,6 +18,7 @@ boundaries near them.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import statistics
@@ -99,7 +100,7 @@ def main() -> int:
         key, _, value = item.partition("=")
         if not hasattr(config, key):
             raise SystemExit(f"unknown config key: {key}")
-        setattr(config, key, type(getattr(config, key))(value))
+        setattr(config, key, type(getattr(config, key))(ast.literal_eval(value)))
 
     with open(args.gold, encoding="utf-8") as f:
         gold = json.load(f)

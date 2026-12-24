@@ -33,7 +33,8 @@ REFS = ("base", "candidate")
 MODES = ("span", "region", "page")
 # Gold that names evidence pages and quotes no text cannot be scored by a text rule.
 PAGE_ONLY = {"mmlongbench"}
-METRICS = {"hyb_rr": "MRR", "hyb_recall": "Recall@5", "all_evidence": "All-evidence@5"}
+METRICS = {"hyb_rr": "MRR", "hyb_recall": "Recall@5", "all_evidence": "All-evidence@5",
+           "hyb_recall_1000w": "Recall, 1,000 words", "hyb_recall_2000w": "Recall, 2,000 words"}
 # Two documents at a time on a 4-vCPU runner: memory for 500-page filings, not CPU, is
 # the limit, and fuller machines make the parse times noisier.
 WORKERS = 2
@@ -234,7 +235,7 @@ def collect(plan_, shards, corpus, only=None):
     gold = [g for g in read(gold_path(corpus)) if g["source_doc"] in docs]
     for ref in REFS:
         zeros = [{"doc": g["source_doc"], "question": g["question"], "source_id": g["source_chunk_id"],
-                  "page_num": g["page_num"], "hyb_rr": 0.0, "hyb_recall": 0.0}
+                  "page_num": g["page_num"], "hyb_rr": 0.0, "hyb_recall": 0.0, "hyb_recall_1000w": 0.0, "hyb_recall_2000w": 0.0}
                  for g in gold if docs[g["source_doc"]][ref].get("error")]
         for mode in modes:
             rows[ref][mode] = sorted(rows[ref][mode] + zeros, key=lambda q: q["doc"])
@@ -298,9 +299,10 @@ def table(head, body):
 
 
 def paired_table(paired):
-    return table(["mode", "slice", "n", "metric", "base", "candidate", "diff", "95% CI", "p"],
+    return table(["mode", "slice", "n", "metric", "base", "candidate", "diff", "95% CI", "p", "95% CI by document"],
                  [[p["mode"], p["slice"], p["n"], p["metric"], p["base"], p["candidate"],
-                   f"{p['diff']:+.4f}", f"[{p['ci_low']:+.4f}, {p['ci_high']:+.4f}]", p["p_value"]]
+                   f"{p['diff']:+.4f}", f"[{p['ci_low']:+.4f}, {p['ci_high']:+.4f}]", p["p_value"],
+                   f"[{p['doc_ci_low']:+.4f}, {p['doc_ci_high']:+.4f}]"]
                   for p in paired])
 
 

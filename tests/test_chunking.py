@@ -1,9 +1,16 @@
 import pytest
 
+from docstruct import config
 from docstruct.schema import Block, ConfidenceBreakdown
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
 from tests.conftest import make_bbox
+
+
+@pytest.fixture(autouse=True)
+def drop_references(monkeypatch):
+    # Dropping shows which text was taken for citations; kept, both end up in chunks.
+    monkeypatch.setattr(config, "KEEP_REFERENCES", False)
 
 
 def _blk(bid, label, text, ro, font_size=None, height=12, caption_target=None):
@@ -36,8 +43,6 @@ def test_header_levels_ranked_by_font_size():
 
 
 def test_header_updates_section_path_and_clears_deeper(monkeypatch):
-    from docstruct import config
-
     # cut at every boundary so each section lands in its own chunk
     monkeypatch.setattr(config, "MIN_CHUNK_TOKENS", 0)
     monkeypatch.setattr(config, "INLINE_HEADER_TEXT", False)
@@ -69,8 +74,6 @@ def test_header_text_is_retrievable_in_chunk_body():
 
 
 def test_boundary_below_floor_does_not_split(monkeypatch):
-    from docstruct import config
-
     monkeypatch.setattr(config, "MIN_CHUNK_TOKENS", 50)
     monkeypatch.setattr(config, "INLINE_HEADER_TEXT", False)
     blocks = [
@@ -86,8 +89,6 @@ def test_boundary_below_floor_does_not_split(monkeypatch):
 
 
 def test_boundary_above_floor_splits(monkeypatch):
-    from docstruct import config
-
     monkeypatch.setattr(config, "MIN_CHUNK_TOKENS", 2)
     monkeypatch.setattr(config, "INLINE_HEADER_TEXT", False)
     blocks = [
@@ -101,7 +102,7 @@ def test_boundary_above_floor_splits(monkeypatch):
 
 def test_chunk_keeps_the_section_it_started_in(monkeypatch):
     """Crossing a header to reach the floor must not relabel the earlier text."""
-    from docstruct import config
+
 
     monkeypatch.setattr(config, "MIN_CHUNK_TOKENS", 50)
     monkeypatch.setattr(config, "INLINE_HEADER_TEXT", False)
@@ -117,8 +118,6 @@ def test_chunk_keeps_the_section_it_started_in(monkeypatch):
 
 
 def test_table_does_not_split_surrounding_prose(monkeypatch):
-    from docstruct import config
-
     monkeypatch.setattr(config, "MIN_CHUNK_TOKENS", 0)
     monkeypatch.setattr(config, "BREAK_TEXT_ON_TABLE", False)
     blocks = [
@@ -135,8 +134,6 @@ def test_table_does_not_split_surrounding_prose(monkeypatch):
 
 
 def test_text_accumulates_until_token_limit(monkeypatch):
-    from docstruct import config
-
     monkeypatch.setattr(config, "MAX_CHUNK_TOKENS", 5)
     monkeypatch.setattr(config, "CHUNK_OVERLAP_TOKENS", 0)
     blocks = [
@@ -149,8 +146,6 @@ def test_text_accumulates_until_token_limit(monkeypatch):
 
 
 def test_chunk_overlap_carries_tail_into_next(monkeypatch):
-    from docstruct import config
-
     monkeypatch.setattr(config, "MAX_CHUNK_TOKENS", 6)
     monkeypatch.setattr(config, "CHUNK_OVERLAP_TOKENS", 3)
     blocks = [
@@ -265,8 +260,6 @@ def test_numbering_depth_appendix_and_roman():
 
 
 def test_numbering_signal_can_be_switched_off(monkeypatch):
-    from docstruct import config
-
     monkeypatch.setattr(config, "HEADER_NUMBERING_LEVELS", False)
     blocks = [
         _blk("a", "header", "3 Method", 0, font_size=12),
@@ -277,7 +270,6 @@ def test_numbering_signal_can_be_switched_off(monkeypatch):
 
 
 def test_table_split_rows_emits_multiple_chunks_with_header(monkeypatch):
-    from docstruct import config
     from docstruct.extraction.table_extractor import serialize_table
     monkeypatch.setattr(config, "TABLE_SPLIT_ROWS", True)
     monkeypatch.setattr(config, "MAX_CHUNK_TOKENS", 6)
@@ -315,7 +307,6 @@ def test_table_not_split_when_disabled():
 
 
 def test_header_rank_by_weight_separates_bold_from_regular(monkeypatch):
-    from docstruct import config
     from docstruct.chunking.hierarchy_builder import assign_header_levels
     monkeypatch.setattr(config, "HEADER_RANK_BY_WEIGHT", True)
     monkeypatch.setattr(config, "HEADER_NUMBERING_LEVELS", False)
@@ -327,7 +318,6 @@ def test_header_rank_by_weight_separates_bold_from_regular(monkeypatch):
 
 
 def test_header_rank_by_weight_off_collapses_equal_size(monkeypatch):
-    from docstruct import config
     from docstruct.chunking.hierarchy_builder import assign_header_levels
     monkeypatch.setattr(config, "HEADER_NUMBERING_LEVELS", False)
     bold = _blk("b", "header", "Bold", 0, font_size=12)
@@ -338,7 +328,6 @@ def test_header_rank_by_weight_off_collapses_equal_size(monkeypatch):
 
 
 def test_references_kept_as_chunks_when_enabled(monkeypatch):
-    from docstruct import config
     monkeypatch.setattr(config, "KEEP_REFERENCES", True)
     blocks = [
         _blk("h", "header", "References", 0, font_size=14),
@@ -445,7 +434,6 @@ def test_tables_and_captions_after_references_are_kept():
 
 
 def test_keep_references_loses_no_words(monkeypatch):
-    from docstruct import config
     monkeypatch.setattr(config, "KEEP_REFERENCES", True)
     blocks = []
     for page in range(3):
@@ -464,7 +452,6 @@ def test_keep_references_loses_no_words(monkeypatch):
 
 
 def test_no_chunk_is_only_the_overlap_of_the_previous_one(monkeypatch):
-    from docstruct import config
     monkeypatch.setattr(config, "MAX_CHUNK_TOKENS", 20)
     monkeypatch.setattr(config, "CHUNK_OVERLAP_TOKENS", 5)
     blocks = [
@@ -501,3 +488,17 @@ def test_numbered_exhibits_end_the_references():
         blocks += [head, body]
     text = "\n".join(c.content for c in build_chunks(blocks))
     assert text.count("Exhibit") == text.count("Carla") == 3
+
+
+def test_chunk_over_a_page_break_names_both_pages():
+    from docstruct.document import Document
+    from docstruct.query.retriever import RetrievalResult
+
+    blocks = [_blk("a", "text", "the clause starts here and", 0), _blk("b", "text", "ends here", 1)]
+    blocks[0].page_num, blocks[1].page_num = 3, 4
+    (chunk,) = build_chunks(blocks)
+    assert (chunk.page_num, chunk.page_end) == (3, 4)
+    meta = Document("x.pdf", blocks, [chunk], {})._metadata(chunk)
+    assert (meta["page"], meta["page_end"]) == (3, 4)
+    assert "pages 3-4" in RetrievalResult("c", "", "text", 3, "", 0.5, 4).citation()
+    assert "(page 3," in RetrievalResult("c", "", "text", 3, "", 0.5, 3).citation()
