@@ -1,8 +1,9 @@
-"""Prompts for FinanceBench questions: docstruct.rag(), the same reranked, plain PyMuPDF text."""
+"""Prompts for FinanceBench questions: docstruct.rag() and plain PyMuPDF text, 2,000 and 6,000 words."""
 
 import argparse
-import copy
 import json
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -29,20 +30,18 @@ def plain(path, name):
 
 def build(item):
     import docstruct
-    from docstruct.search import _load_reranker
 
     path, rows = item
     rag = docstruct.rag(path)
-    ranked = copy.copy(rag)
-    ranked._reranker = _load_reranker()
-    arms = {"docstruct": rag, "rerank": ranked, "baseline": plain(path, Path(path).name)}
-    print(Path(path).name, {a: len(r._chunks) for a, r in arms.items()}, flush=True)
+    base = plain(path, Path(path).name)
+    arms = {"docstruct": (rag, 2000), "baseline": (base, 2000), "docstruct6k": (rag, 6000), "baseline6k": (base, 6000)}
+    print(Path(path).name, {a: len(r._chunks) for a, (r, _) in arms.items()}, flush=True)
     return [{"corpus": "financebench", "doc": Path(path).name, "q": r["question"], "gold": r["answer"],
              "type": r["question_type"], "pages": sorted({e["evidence_page_num"] for e in r["evidence"]}),
-             **{a: x.prompt(r["question"]) for a, x in arms.items()},
-             "found": {a: sorted({p for s in x.search(r["question"]) for p in range(
+             **{a: x.prompt(r["question"], w) for a, (x, w) in arms.items()},
+             "found": {a: sorted({p for s in x.search(r["question"], w) for p in range(
                  s.chunk.page_num, (s.chunk.page_num if s.chunk.page_end is None else s.chunk.page_end) + 1)})
-                 for a, x in arms.items()}} for r in rows]
+                 for a, (x, w) in arms.items()}} for r in rows]
 
 
 if __name__ == "__main__":
@@ -61,7 +60,14 @@ if __name__ == "__main__":
     Path(args.pdfs).mkdir(parents=True, exist_ok=True)
     for path, _ in todo:
         if not Path(path).exists():
-            urllib.request.urlretrieve(f"{RAW}/pdfs/{Path(path).name}", path)
+            for wait in (10, 40, 90, 0):
+                try:
+                    urllib.request.urlretrieve(f"{RAW}/pdfs/{Path(path).name}", path)
+                    break
+                except urllib.error.HTTPError:
+                    if not wait:
+                        raise
+                    time.sleep(wait)
     with ProcessPoolExecutor(2) as pool:
         result = [q for part in pool.map(build, todo) for q in part]
     Path(args.out).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
