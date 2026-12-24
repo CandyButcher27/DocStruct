@@ -249,7 +249,7 @@ REFERENCE_MIN_CITATION_DENSITY = 0.06
 # them (the default). Excluded from retrieval indexing by default; useful for
 # citation-analysis users. Makes the dead "references" enum value real. [MEASURE that
 # the False default stays best for retrieval]
-KEEP_REFERENCES = False
+KEEP_REFERENCES = True
 # Carry CHUNK_OVERLAP_TOKENS across structural boundaries too, not only across
 # token-limit flushes. Measured (reports/ablations/08_overlap_on_boundary.json,
 # 48 docs / 298 questions): MRR 0.7432 vs 0.7457, NDCG 0.7658 vs 0.7708, Recall
