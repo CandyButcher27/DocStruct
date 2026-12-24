@@ -29,7 +29,8 @@ def _setup(tmp_path, monkeypatch, candidate_error=None, lose_shard=False):
         ok = {"seconds": 2.0, "error": None, "sha": "s", "n_chunks": 3, "coverage": 1.0, "duplication": 1.0}
         failed = i == 1 and candidate_error
         rows = [{"doc": doc, "source_id": doc, "question": "q", "page_num": p,
-                 "hyb_rr": 1.0, "hyb_recall": 1.0, "context_words": 10} for p in (1, 2)]
+                 "hyb_rr": 1.0, "hyb_recall": 1.0, "context_words": 10,
+                 "hyb_recall_1000w": 1.0, "hyb_recall_2000w": 1.0} for p in (1, 2)]
         ab.write(tmp_path / f"shards/shard-fb-{i}.json", {
             "corpus": "fb", "shard": i,
             "docs": {doc: {"pages": 9, "base": ok,

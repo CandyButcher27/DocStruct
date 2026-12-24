@@ -150,6 +150,18 @@ def question_records(rows: List[dict]) -> List[dict]:
     return records
 
 
+def _clustered_ci(diff: np.ndarray, clusters: Sequence[str], resamples: int = DEFAULT_RESAMPLES,
+                  ci: float = 0.95, seed: int = DEFAULT_SEED) -> Tuple[float, float]:
+    """CI of ``mean(diff)`` when whole clusters, not single values, are resampled."""
+    names, index = np.unique(np.asarray(clusters), return_inverse=True)
+    totals, sizes = np.bincount(index, weights=diff), np.bincount(index)
+    picks = np.random.default_rng(seed).integers(0, len(names), size=(resamples, len(names)))
+    means = totals[picks].sum(axis=1) / sizes[picks].sum(axis=1)
+    tail = (1.0 - ci) / 2.0
+    lo, hi = np.percentile(means, [tail * 100.0, (1.0 - tail) * 100.0])
+    return round(float(lo), 4), round(float(hi), 4)
+
+
 def paired_by_question(
     treatment: List[dict], control: List[dict], metric: str, **kwargs
 ) -> Dict[str, float]:
@@ -157,11 +169,16 @@ def paired_by_question(
 
     Rows of one question share a retrieval, so resampling them as independent makes
     the interval too narrow. Questions missing from either side are left out.
+    ``doc_ci_low`` and ``doc_ci_high`` resample documents instead: questions about one
+    document share its parse, so that interval is the one that speaks for new documents.
     """
     other = {question_key(r): r for r in question_records(control)}
-    pairs = [(r[metric], other[question_key(r)][metric])
+    pairs = [(r[metric], other[question_key(r)][metric], r["doc"])
              for r in question_records(treatment) if question_key(r) in other]
-    return paired_bootstrap([a for a, _ in pairs], [b for _, b in pairs], **kwargs)
+    result = paired_bootstrap([a for a, _, _ in pairs], [b for _, b, _ in pairs], **kwargs)
+    low, high = (0.0, 0.0) if not pairs else _clustered_ci(
+        np.array([a - b for a, b, _ in pairs], dtype=float), [doc for _, _, doc in pairs])
+    return {**result, "doc_ci_low": low, "doc_ci_high": high}
 
 
 def demo() -> None:

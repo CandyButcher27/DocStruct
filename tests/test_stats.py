@@ -1,5 +1,6 @@
 import pytest
 
+from docstruct.eval.benchmark import recall_within
 from docstruct.eval.stats import (
     align_per_question,
     bootstrap_ci,
@@ -113,3 +114,18 @@ def test_question_bootstrap_does_not_count_duplicated_rows_as_evidence():
     once = paired_by_question(treat, control, "all_evidence")
     assert once["n"] == 30
     assert paired_by_question(treat * 4, control * 4, "all_evidence") == once
+
+
+def test_document_interval_is_wider_when_one_document_drives_the_effect():
+    docs = ["a"] * 50 + ["b"] * 50
+    treat = [{"doc": d, "question": str(i), "hyb_recall": float(d == "a")} for i, d in enumerate(docs)]
+    control = [{**r, "hyb_recall": 0.0} for r in treat]
+    stat = paired_by_question(treat, control, "hyb_recall")
+    assert stat["ci_low"] > 0.3
+    assert (stat["doc_ci_low"], stat["doc_ci_high"]) == (0.0, 1.0)
+
+
+def test_recall_within_a_word_budget_ignores_overrun():
+    assert recall_within([False, True], [400, 600], 1000) == 1.0
+    assert recall_within([False, True], [400, 1200], 1000) == 0.5
+    assert recall_within([False, True], [1000, 100], 1000) == 0.0

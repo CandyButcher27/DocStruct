@@ -125,6 +125,26 @@ def _score(retrieved_keys: List, gold, k: int, relevant=None):
     return metrics_from_flags([relevant(key, gold) for key in retrieved_keys[:k]])
 
 
+# Words of context at which recall is also reported: five short chunks and five long ones
+# are not the same offer to the reader.
+WORD_BUDGETS = (1000, 2000)
+
+
+def recall_within(relevant: List[bool], words: List[int], budget: int) -> float:
+    """Recall over ranked chunks read until ``budget`` words are used up.
+
+    The chunk that crosses the budget counts for the share of it that fits, so longer
+    chunks gain nothing by overrunning.
+    """
+    for hit, n in zip(relevant, words):
+        if budget <= 0:
+            break
+        if hit:
+            return min(1.0, budget / n)
+        budget -= n
+    return 0.0
+
+
 def _pages_of(chunk: EvalChunk) -> List[int]:
     """0-based pages a chunk drew from, from whichever key the adapter filled.
 
@@ -330,7 +350,7 @@ def benchmark_tool(
                 pairs = [(case.question, texts[i]) for i in hyb_order]
                 ce_scores = reranker.predict(pairs, show_progress_bar=False)
                 hyb_order = [hyb_order[i] for i in sorted(range(len(hyb_order)), key=lambda x: ce_scores[x], reverse=True)]
-            hyb_order = hyb_order[:top_k]
+            ranked, hyb_order = hyb_order, hyb_order[:top_k]
 
             retrieved = [texts[i] for i in hyb_order]
             total_context_words += sum(len(t.split()) for t in retrieved)
@@ -352,6 +372,10 @@ def benchmark_tool(
                    "vec_rr": round(vr[0], 4), "bm_rr": round(br[0], 4), "hyb_rr": round(hr[0], 4),
                    "hyb_hit1": hr[1], "hyb_recall": hr[2], "hyb_ndcg": round(hr[3], 4),
                    "context_words": sum(len(t.split()) for t in retrieved)}
+            flags = [relevant(keys[i], gold) for i in ranked]
+            lengths = [len(texts[i].split()) for i in ranked]
+            for budget in WORD_BUDGETS:
+                row[f"hyb_recall_{budget}w"] = recall_within(flags, lengths, budget)
             if scorer is not None:
                 # The continuous score behind the boolean, in rank order. Four floats
                 # a question is what makes the threshold sweepable without a second
