@@ -1,0 +1,11 @@
+{
+  "gold": "data/qa/mmlongbench.json",
+  "n_items": 880,
+  "n_docs": 81,
+  "skipped_missing_pdf": 0,
+  "skipped_bad_page": 0,
+  "page_only": true,
+  "reachable_pct": {
+    "page": 99.4
+  }
+}

@@ -270,7 +270,6 @@ def _split_evenly(total: int, parts: int) -> List[int]:
 def generate_for_pdf(
     pdf_path: str,
     client,
-    weights: Optional[str] = None,
     n: int = config.QA_PER_DOC,
     cache_dir: Optional[str] = None,
     max_chars: Optional[int] = None,

@@ -4,15 +4,17 @@ importing pdfminer/pdfplumber internals.
 Every entry point that opens a PDF routes through :func:`open_pdf`, which
 translates the ragged pdfminer exception surface (``PDFSyntaxError``,
 ``PDFPasswordIncorrect``, bare ``Exception`` from corrupt xref tables) into
-these three classes.
+these classes.
 """
 
 from __future__ import annotations
 
 import contextlib
-from typing import Iterator, Optional
+import math
+from typing import BinaryIO, Iterator, Optional
 
 import pdfplumber
+from pdfminer.pdfdocument import PDFEncryptionError
 
 
 class DocStructError(Exception):
@@ -20,7 +22,7 @@ class DocStructError(Exception):
 
 
 class InvalidPDFError(DocStructError):
-    """The file is not a readable PDF (corrupt, truncated, or not a PDF)."""
+    """The file is missing, unreadable, corrupt, or not a PDF."""
 
 
 class EncryptedPDFError(DocStructError):
@@ -28,28 +30,81 @@ class EncryptedPDFError(DocStructError):
 
 
 class EmptyDocumentError(DocStructError):
-    """The PDF parsed but yielded no extractable content (e.g. scanned/image-only)."""
+    """For callers that want to reject a document with no text.
+
+    DocStruct never raises this itself: a scan parses to a Document with
+    ``diagnostics["likely_scanned"]`` set, so a batch job can route it to OCR.
+    """
+
+
+def open_file(path: str) -> BinaryIO:
+    """Open a file for reading; a missing file or a directory is an InvalidPDFError."""
+    try:
+        return open(path, "rb")
+    except OSError as exc:
+        raise InvalidPDFError(f"{path}: could not read file ({exc.strerror})") from exc
+
+
+def _is_encryption_error(exc: Optional[BaseException]) -> bool:
+    # pdfplumber wraps the real cause in a generic PdfminerException.
+    while exc is not None:
+        if isinstance(exc, PDFEncryptionError):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
+def _move_origin_to_top_left(page) -> None:
+    """Make page coordinates run from (0, 0) at the top-left, whatever the MediaBox.
+
+    pdfminer reports positions relative to the MediaBox corner, and pdfplumber adds the
+    corner back, so a page whose box does not start at 0 has negative or shifted
+    coordinates. pdfminer also takes the corner as written: a MediaBox given by its
+    other diagonal ([612 792 0 0]) is legal but moves everything off the page.
+    Must run before the page's content is parsed.
+    """
+    x0, y0, x1, y1 = page.page_obj.mediabox
+    if x0 > x1 or y0 > y1:
+        page.page_obj.mediabox = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+    if page.bbox[0] or page.bbox[1]:
+        page.bbox = page.mediabox = (0, 0, page.width, page.height)
 
 
 @contextlib.contextmanager
 def open_pdf(pdf_path: str, *, password: Optional[str] = None) -> Iterator["pdfplumber.PDF"]:
     """Open a PDF, translating pdfminer/pdfplumber failures into DocStruct errors."""
+    with open_file(pdf_path) as stream:
+        try:
+            pdf = pdfplumber.open(stream, password=password or "")
+            # pdf.pages is built lazily; a malformed page tree or MediaBox raises here.
+            for page in pdf.pages:
+                _move_origin_to_top_left(page)
+        except Exception as exc:  # pdfminer raises a wide, undocumented surface
+            if _is_encryption_error(exc):
+                raise EncryptedPDFError(
+                    f"{pdf_path}: PDF is encrypted or password is wrong"
+                ) from exc
+            raise InvalidPDFError(f"{pdf_path}: could not open PDF ({exc})") from exc
+        if not pdf.pages:  # pdfminer recovers what it can from a truncated file
+            raise InvalidPDFError(f"{pdf_path}: no pages found (truncated or corrupt)")
+        try:
+            yield pdf
+        finally:
+            pdf.close()
+
+
+def load_page(page) -> None:
+    """Parse a page's content now, so a corrupt one raises InvalidPDFError here rather
+    than a pdfminer error from whichever pdfplumber call touches the page first."""
     try:
-        pdf = pdfplumber.open(pdf_path, password=password or "")
-    except Exception as exc:  # pdfminer raises a wide, undocumented surface
-        # pdfplumber wraps the real cause (e.g. PDFPasswordIncorrect, often with an
-        # empty message) as a generic PdfminerException, so inspect the whole chain's
-        # types and messages, not just the outermost exception.
-        signal = ""
-        cur: Optional[BaseException] = exc
-        while cur is not None:
-            signal += f" {cur} {type(cur).__name__}"
-            cur = cur.__cause__ or cur.__context__
-        signal = signal.lower()
-        if "password" in signal or "encrypt" in signal:
-            raise EncryptedPDFError(f"{pdf_path}: PDF is encrypted or password is wrong") from exc
-        raise InvalidPDFError(f"{pdf_path}: could not open PDF ({exc})") from exc
-    try:
-        yield pdf
-    finally:
-        pdf.close()
+        objects = page.objects
+    except Exception as exc:  # content streams fail as widely as the file itself
+        raise InvalidPDFError(
+            f"{page.pdf.stream.name}: could not read page {page.page_number} ({exc})"
+        ) from exc
+    # A number too large for a float makes a glyph's position infinite or NaN; it has no
+    # place on the page, and NaN breaks every comparison after this.
+    for kind in objects.values():
+        kind[:] = [
+            o for o in kind if math.isfinite(o["x0"] + o["x1"] + o["top"] + o["bottom"])
+        ]

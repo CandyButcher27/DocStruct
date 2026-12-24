@@ -4,7 +4,6 @@ from docstruct.utils.geometry import (
     bbox_center,
     bbox_intersection_area,
     bbox_overlap,
-    merge_bboxes,
 )
 from tests.conftest import make_bbox
 
@@ -39,15 +38,6 @@ def test_iou_half_overlap():
     b = make_bbox(5, 0, 15, 10)
     # intersection 50, union 150 -> 1/3
     assert math.isclose(bbox_overlap(a, b), 1 / 3, rel_tol=1e-9)
-
-
-def test_merge_preserves_page_dims():
-    a = make_bbox(0, 0, 10, 10, page_width=595, page_height=842)
-    b = make_bbox(5, 5, 20, 30, page_width=595, page_height=842)
-    merged = merge_bboxes([a, b])
-    assert (merged.x0, merged.y0, merged.x1, merged.y1) == (0, 0, 20, 30)
-    assert merged.page_width == 595
-    assert merged.page_height == 842
 
 
 def test_center():

@@ -15,28 +15,15 @@ def _section(chunk) -> str:
 class DocStructAdapter(ChunkAdapter):
     name = "docstruct"
 
-    def __init__(
-        self,
-        weights: Optional[str] = None,
-        cache_dir: Optional[str] = None,
-        pipeline_mode: Optional[str] = None,
-        name: Optional[str] = None,
-    ) -> None:
-        self.weights = weights
+    def __init__(self, cache_dir: Optional[str] = None, name: Optional[str] = None) -> None:
         self.cache_dir = cache_dir
-        self.pipeline_mode = pipeline_mode
         if name:
             self.name = name
 
     def chunk(self, pdf_path: str) -> List[EvalChunk]:
         from docstruct.pipeline import run_pipeline
 
-        result = run_pipeline(
-            pdf_path,
-            weights=self.weights,
-            cache_dir=self.cache_dir,
-            pipeline_mode=self.pipeline_mode,
-        )
+        result = run_pipeline(pdf_path, cache_dir=self.cache_dir)
         # Chunk.page_num is the page a chunk *starts* on, but our units are
         # structural: a section body routinely flows across a page break, and
         # declaring only the first page makes the chunk unscoreable under

@@ -9,17 +9,19 @@ figure detection. Coordinates are top-left (pdfplumber ``top``/``bottom``).
 from __future__ import annotations
 
 import logging
+import math
 import re
 import statistics
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
+import numpy as np
+
 from docstruct import config
-from docstruct.errors import open_pdf
+from docstruct.extraction.table_extractor import find_tables
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
-_CAPTION_RE = re.compile(config.CAPTION_PREFIX_PATTERN, re.IGNORECASE)
 _log = logging.getLogger(__name__)
 
 
@@ -100,8 +102,12 @@ def _split_columns(lines: List[_Line], page_width: float) -> List[List[_Line]]:
         columns.append(ordered[start:idx])
         start = idx
     columns.append(ordered[start:])
-    columns.sort(key=lambda col: sum((l.x0 + l.x1) / 2 for l in col) / len(col))
+    columns.sort(key=lambda col: math.fsum((l.x0 + l.x1) / 2 for l in col) / len(col))
     return columns
+
+
+def _is_caption(text: str) -> bool:
+    return re.match(config.CAPTION_PREFIX_PATTERN, text, re.IGNORECASE) is not None
 
 
 def _line_kind(line: _Line, body_median: float) -> str:
@@ -154,31 +160,28 @@ def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:
     after both have absorbed other primitives never merge, so figure fragmentation
     would depend on primitive order in the PDF stream. The fixed point removes that.
     """
-    clusters: List[List[float]] = [[x0, top, x1, bottom] for x0, top, x1, bottom in boxes]
-
-    def _near(a: List[float], b: List[float]) -> bool:
-        return not (
-            a[2] < b[0] - gap or a[0] > b[2] + gap
-            or a[3] < b[1] - gap or a[1] > b[3] + gap
-        )
+    if not boxes:
+        return []
+    x0, top, x1, bottom = np.array(boxes, dtype=float).T
+    alive = np.ones(len(boxes), dtype=bool)
 
     merged = True
     while merged:
         merged = False
-        i = 0
-        while i < len(clusters):
-            j = i + 1
-            while j < len(clusters):
-                if _near(clusters[i], clusters[j]):
-                    a, b = clusters[i], clusters[j]
-                    a[0], a[1] = min(a[0], b[0]), min(a[1], b[1])
-                    a[2], a[3] = max(a[2], b[2]), max(a[3], b[3])
-                    clusters.pop(j)
-                    merged = True
-                else:
-                    j += 1
-            i += 1
-    return [tuple(c) for c in clusters]
+        for i in range(len(boxes)):
+            while alive[i]:
+                near = alive & ~(
+                    (x1[i] < x0 - gap) | (x0[i] > x1 + gap)
+                    | (bottom[i] < top - gap) | (top[i] > bottom + gap)
+                )
+                near[: i + 1] = False
+                if not near.any():
+                    break
+                x0[i], top[i] = min(x0[i], x0[near].min()), min(top[i], top[near].min())
+                x1[i], bottom[i] = max(x1[i], x1[near].max()), max(bottom[i], bottom[near].max())
+                alive[near] = False
+                merged = True
+    return [tuple(c) for c in np.stack([x0, top, x1, bottom], axis=1)[alive].tolist()]
 
 
 def detect_page(page, page_num: int) -> List[Proposal]:
@@ -194,7 +197,6 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 label=label,
                 confidence=round(min(conf, config.GEOMETRY_CONFIDENCE_CEIL), 4),
                 bbox=bbox,
-                source="geometry",
                 page_num=page_num,
                 proposal_id=f"geo_{page_num}_{counter}",
             )
@@ -203,7 +205,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
 
     # Tables first; their region masks out text and graphics.
     table_boxes: List[BoundingBox] = []
-    for table in page.find_tables(config.TABLE_SETTINGS or None):
+    for table in find_tables(page, config.TABLE_SETTINGS or None):
         if len(table.rows) < config.TABLE_MIN_ROWS:
             continue
         x0, top, x1, bottom = table.bbox
@@ -242,7 +244,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                     if any(l.bold for l in blines):
                         conf += config.HEADER_BOLD_BONUS
                     _add("header", bbox, conf)
-                elif _CAPTION_RE.match(text):
+                elif _is_caption(text):
                     _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"])
                 else:
                     _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"])
@@ -266,7 +268,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
             continue
         line_bboxes = [_to_bbox(l.x0, l.top, l.x1, l.bottom, page) for l in lines]
         if config.FIGURE_OVERLAP_BY_AREA:
-            covered = sum(bbox_intersection_area(bbox, lb) for lb in line_bboxes)
+            covered = math.fsum(bbox_intersection_area(bbox, lb) for lb in line_bboxes)
             if bbox.area > 0 and covered / bbox.area > config.FIGURE_MAX_TEXT_OVERLAP:
                 continue
         else:
@@ -275,13 +277,4 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 continue
         _add("figure", bbox, config.GEOMETRY_CONFIDENCE["figure"])
 
-    return proposals
-
-
-def detect(pdf_path: str, *, password: str | None = None) -> List[Proposal]:
-    """Detect layout proposals across every page of a PDF."""
-    proposals: List[Proposal] = []
-    with open_pdf(pdf_path, password=password) as pdf:
-        for page_num, page in enumerate(pdf.pages):
-            proposals.extend(detect_page(page, page_num))
     return proposals

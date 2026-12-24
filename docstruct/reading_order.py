@@ -1,4 +1,4 @@
-"""Reading-order resolution and caption attachment over fused blocks.
+"""Reading-order resolution and caption attachment over blocks.
 
 Top-left coordinates: smaller ``y0`` is higher on the page, so blocks sort
 ASCENDING by ``y0`` within a column. Captions attach one-directionally
@@ -8,6 +8,7 @@ ASCENDING by ``y0`` within a column. Captions attach one-directionally
 from __future__ import annotations
 
 import logging
+import math
 from typing import List, Optional
 
 from docstruct import config
@@ -48,7 +49,7 @@ def detect_columns(blocks: List[Block], page_width: float) -> List[List[int]]:
         start = idx
     columns.append([i for i, _ in positions[start:]])
     columns.sort(
-        key=lambda col: sum(bbox_center(blocks[i].bbox)[0] for i in col) / len(col)
+        key=lambda col: math.fsum(bbox_center(blocks[i].bbox)[0] for i in col) / len(col)
     )
     return columns
 

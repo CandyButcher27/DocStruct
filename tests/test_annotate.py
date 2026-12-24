@@ -18,7 +18,7 @@ def test_export_session_is_gt_compatible(tmp_path):
     from docstruct.eval.runner import load_ground_truth
 
     out = tmp_path / "session.json"
-    path, n_boxes, n_pages = export_annotation_session(_PDFS[0], str(out))  # geometry-only
+    path, n_boxes, n_pages = export_annotation_session(_PDFS[0], str(out))
 
     session = json.loads(out.read_text(encoding="utf-8"))
     assert set(session) >= {"doc", "dpi", "pages", "boxes"}

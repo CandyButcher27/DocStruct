@@ -3,17 +3,73 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [0.5.0] - 2026-08-16
+## [0.5.0] - 2026-12-24
 
-First release published to PyPI.
+First packaged release.
 
 ### Changed
+- `parse()` reads each page once and releases it, clips only the text inside a block and
+  builds only the fields it uses. A 197-page filing went from 143 s to 60 s on the same
+  laptop, and from 1,383 MB to 70 MB peak memory. Output is byte-identical.
+- `on_page` now fires for every page of the PDF as it is processed; before, it fired
+  after detection and skipped pages with no content.
 - **Distribution renamed to `docstruct-rag`.** The name `docstruct` was already taken
   on PyPI by an unrelated document-tree package (smrt-co, last released 2023-06-22).
   **The import name is unchanged**: `pip install docstruct-rag`, then `import docstruct`.
 - `__version__` now resolves against the new distribution name, with the old name kept
   as a fallback for pre-rename editable installs. Before this it reported
   `0.0.0.dev0` on a clean install.
+- `__version__` is single-sourced from installed package metadata.
+- Library logging: a `NullHandler` is installed on the `docstruct` logger.
+- Recognize appendix (`A.`, `A.1`) and Roman-numeral (`IV.`, `IX.1`) section
+  numbering when assigning header depth.
+
+### Removed
+- The optional YOLOv8/DocLayNet vision detector: the `weights=` argument, the
+  `--weights` flags and the `[model]` extra. It gave no measured retrieval gain, did
+  worse than geometry alone on section boundaries, and needed an AGPL dependency.
+  With it go `run_pipeline(pipeline_mode=, model_detector=)`, `Source`,
+  `Block.source`, `ConfidenceBreakdown.model_score`, and the `mode`, `matched` and
+  `unmatched_*` diagnostics. Chunks are unchanged.
+- The empty `[eval]` extra; `[all]` no longer installs pytest.
+
+### Fixed
+- Only DocStruct's own settings are read from `.env`. Before, a `.env` in the working folder
+  could set a proxy or a certificate file and so receive an API key.
+- A cached parse no longer returns a password-protected PDF without its password.
+  Passing `password` turns the cache off for that call. Entries from older versions are
+  ignored, and a damaged or busy cache file counts as a miss.
+- `config=` stays local to its call: other threads no longer see it, and nested calls no
+  longer deadlock.
+- Pages whose origin is not (0, 0), or whose MediaBox is inverted, are read in full.
+- Damaged PDFs raise `InvalidPDFError` instead of pdfminer or pdfplumber errors, and so do
+  missing files, folders and PDFs with no pages.
+- `pages` counts blank pages. Pages of sideways text, which is still not read, are listed
+  in the new `rotated_pages` diagnostic.
+- Table finding is skipped, with a warning, on pages above `TABLE_MAX_INTERSECTIONS` ruled
+  crossings; a 2 KB page could take 30 s or more.
+- `parse_many` cancels queued work after the first error.
+- Text after a references heading is dropped only if it reads like citations. Before,
+  appendices, conclusions placed there by reading order, and any section whose heading
+  began with "References" were lost. No chunk is a pure copy of the previous one's end.
+- Indexing a `doc_id` again replaces that document instead of keeping the old text. A
+  second document without a `doc_id` raises `ValueError`. `docstruct index` now stores
+  the full path, so rebuild indexes made with relative paths.
+- In-memory stores no longer share one collection, more than 5,461 chunks can be
+  indexed at once, and hybrid search sees documents added after its first query.
+- `run --out`, `visualize`, `export-annotations` and the `Document` export methods
+  refuse to write over the input PDF.
+- Exported ids in JSONL, LangChain and LlamaIndex are unique per document. An edited file
+  gets new ids, so delete its old entries by `source` first.
+- `to_langchain()` leaves out unset `section_h*` keys, which Chroma rejected as `None`.
+- Markdown and `Document.tables` keep the table text that an incomplete ruled grid
+  misses, and Markdown cells escape pipes, backslashes and newlines.
+- The CLI prints one error line and exits 1 for a bad PDF or path. `index` accepts
+  folders, `--db` defaults to `./chroma`, and `benchmark` no longer overwrites reports.
+- The evaluation LLM client refuses plain `http` to other machines and never resends its
+  key on a redirect.
+- `mean_confidence` rounds the same way on Python 3.11 and 3.12+.
+- Graphic clusters now merge to a fixed point (order-independent figure regions).
 
 ### Added
 - `parse_bytes(data, name=...)` — parse a PDF held in memory, for HTTP uploads and
@@ -35,18 +91,6 @@ First release published to PyPI.
 - `docs/API.md` — full API reference, including what determinism does and does not
   guarantee.
 - Optional extras: `[langchain]`, `[llamaindex]`.
-
-### Known limitations
-- Determinism is verified for the geometry-only path. The hybrid path runs a model
-  through CUDA, whose kernel selection is not guaranteed bit-reproducible, and is
-  **unverified**.
-- Dense financial filings are slow: three OHR-Bench 10-K/10-Q documents (120–217
-  pages) each needed over 30 minutes to parse.
-- Born-digital PDFs only. No OCR.
-
-## [Unreleased]
-
-### Added
 - Typed exception hierarchy (`DocStructError`, `InvalidPDFError`,
   `EncryptedPDFError`, `EmptyDocumentError`) and a shared `open_pdf` helper; every
   PDF-open site routes through it, so callers no longer catch pdfminer internals.
@@ -68,17 +112,17 @@ First release published to PyPI.
   `TABLE_SETTINGS`, `HEADER_RANK_BY_WEIGHT`, `KEEP_REFERENCES`,
   `LABEL_AWARE_CONTAINMENT`.
 
-### Changed
-- `__version__` is single-sourced from installed package metadata.
-- `pymupdf` moved into the `model` extra (the model detector needs `fitz`).
-- Library logging: a `NullHandler` is installed on the `docstruct` logger.
-- Recognize appendix (`A.`, `A.1`) and Roman-numeral (`IV.`, `IX.1`) section
-  numbering when assigning header depth.
-
-### Fixed
-- Graphic clusters now merge to a fixed point (order-independent figure regions).
-- Proposal matching is confidence-ordered, so a low-confidence model box can no
-  longer claim a geometry box a higher-confidence box needed.
-
 ### Performance
-- The PDF is opened once for both population passes instead of twice.
+- `parse()` reads each page once and then releases it: about 3 times faster on 179
+  benchmark documents, and 70 MB instead of 1.4 GB on a 197-page filing.
+  `on_page` now fires for every page.
+
+### Known limitations
+- Two-column pages are not read column by column: text is mixed across the gutter.
+- Full-width elements above a two-column body can sort after it.
+- Chunks can differ between `pdfplumber` versions. The minimum is now 0.11.7.
+- Output can differ between Python 3.11 and 3.12+ on some tables, because pdfplumber
+  averages table edges with the built-in `sum()`. See `docs/API.md`.
+- Long filings take minutes: the slowest of 179 benchmark documents, a 257-page 10-K,
+  took 62 s on a GitHub Actions runner.
+- Born-digital PDFs only. No OCR.

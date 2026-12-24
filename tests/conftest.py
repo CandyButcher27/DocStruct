@@ -10,8 +10,8 @@ def make_bbox(x0, y0, x1, y1, page_width=PAGE_W, page_height=PAGE_H):
     return BoundingBox(x0, y0, x1, y1, page_width, page_height)
 
 
-def make_proposal(label, conf, box, source, pid, page=0):
-    return Proposal(label, conf, box, source, page, pid)
+def make_proposal(label, conf, box, pid, page=0):
+    return Proposal(label, conf, box, page, pid)
 
 
 @pytest.fixture

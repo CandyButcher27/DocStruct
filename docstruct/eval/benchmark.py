@@ -24,12 +24,20 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+import numpy as np
+
 from docstruct import config
 from docstruct.eval.adapters.base import ChunkAdapter, EvalChunk
 from docstruct.eval.coverage import raw_document_text, text_coverage
 from docstruct.eval.qa_generator import QAItem
 from docstruct.eval.relevance import PAGE_MODES, get_relevance, get_score
-from docstruct.eval.stats import align_per_question, bootstrap_ci, paired_bootstrap
+from docstruct.eval.stats import (
+    align_per_question,
+    bootstrap_ci,
+    paired_bootstrap,
+    paired_by_question,
+    question_records,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +74,12 @@ class ToolResult:
     # A tool can buy MRR with bigger chunks; this is what that costs downstream.
     context_words: float = 0.0
     mrr_per_kword: float = 0.0
+    # Share of source questions whose evidence blocks are *all* covered by the top-k.
+    # Recall@k scores each block alone, so half of a cross-page answer looks like a hit.
+    all_evidence_recall: float = 0.0
+    all_evidence_recall_multipage: float = 0.0
+    n_source_questions: int = 0
+    n_multipage_questions: int = 0
     # Extraction fidelity, measured against raw pdfplumber text — no gold, no LLM.
     # The only quality signal here that is about extraction rather than retrieval.
     coverage: float = 0.0
@@ -196,11 +210,15 @@ def benchmark_tool(
     reranker=None,
     relevance: str = "span",
     dump_scores: bool = False,
+    exact: bool = False,
 ) -> ToolResult:
-    """Benchmark one tool across all documents that have questions."""
-    from rank_bm25 import BM25Okapi
+    """Benchmark one tool across all documents that have questions.
 
-    from docstruct.indexing.vector_store import VectorStore
+    ``exact`` ranks by brute-force cosine instead of Chroma. Chroma's HNSW build is
+    multi-threaded: from about 600 chunks, identical inputs can return different
+    neighbours, which a before/after comparison would report as an effect.
+    """
+    from rank_bm25 import BM25Okapi
 
     relevant = get_relevance(relevance)
     by_page = relevance in PAGE_MODES
@@ -280,21 +298,31 @@ def benchmark_tool(
         total_words += sum(len(t.split()) for t in texts)
         print(f"  [{adapter.name}] {doc_id}: {len(chunks)} chunks ({chunk_t:.1f}s), embedding...", flush=True)
 
-        store = VectorStore(collection_name=f"bench_{adapter.name}_{doc_idx}", embedder=embedder)
-        store.collection.add(
-            ids=[str(i) for i in range(len(index_texts))],
-            documents=index_texts,
-            embeddings=embedder.encode([d_prefix + t for t in index_texts], show_progress_bar=False).tolist(),
-        )
+        embeddings = embedder.encode([d_prefix + t for t in index_texts], show_progress_bar=False)
+        if exact:
+            embeddings = embeddings / np.linalg.norm(embeddings, axis=1, keepdims=True)
+        else:
+            from docstruct.indexing.vector_store import VectorStore
+
+            store = VectorStore(collection_name=f"bench_{adapter.name}_{doc_idx}", embedder=embedder)
+            store.collection.add(
+                ids=[str(i) for i in range(len(index_texts))],
+                documents=index_texts,
+                embeddings=embeddings.tolist(),
+            )
         bm25 = BM25Okapi([t.lower().split() for t in index_texts])
 
         t1 = time.perf_counter()
         doc_hits = 0
         doc_rr = 0.0; doc_recall = 0.0; doc_hit1 = 0.0
         for case in cases:
-            qv = embedder.encode([q_prefix + case.question], show_progress_bar=False).tolist()
-            res = store.collection.query(query_embeddings=qv, n_results=min(candidates, len(texts)))
-            vec_order = [int(i) for i in res.get("ids", [[]])[0]]
+            qv = embedder.encode([q_prefix + case.question], show_progress_bar=False)
+            if exact:
+                order = np.argsort(-(embeddings @ qv[0]), kind="stable")
+                vec_order = [int(i) for i in order[:candidates]]
+            else:
+                res = store.collection.query(query_embeddings=qv.tolist(), n_results=min(candidates, len(texts)))
+                vec_order = [int(i) for i in res.get("ids", [[]])[0]]
             scores = bm25.get_scores(case.question.lower().split())
             bm_order = sorted(range(len(texts)), key=lambda i: scores[i], reverse=True)[:candidates]
             hyb_order = _rrf([vec_order, bm_order], k=rrf_k)[:top_k * 4]
@@ -320,6 +348,7 @@ def benchmark_tool(
             # the paired test need the raw per-question vector, and it cannot be
             # recovered from an average after the fact.
             row = {"doc": doc_id, "question": case.question,
+                   "source_id": case.source_chunk_id, "page_num": case.page_num,
                    "vec_rr": round(vr[0], 4), "bm_rr": round(br[0], 4), "hyb_rr": round(hr[0], 4),
                    "hyb_hit1": hr[1], "hyb_recall": hr[2], "hyb_ndcg": round(hr[3], 4),
                    "context_words": sum(len(t.split()) for t in retrieved)}
@@ -389,6 +418,14 @@ def benchmark_tool(
         metric: list(bootstrap_ci([q[key] for q in result.per_question if key in q]))
         for metric, key in _METRIC_KEYS.items()
     }
+    questions = question_records(result.per_question)
+    covered_all = [q["all_evidence"] for q in questions]
+    multipage = [q["all_evidence"] for q in questions if q["n_pages"] > 1]
+    result.n_source_questions, result.n_multipage_questions = len(covered_all), len(multipage)
+    result.all_evidence_recall = round(sum(covered_all) / max(len(covered_all), 1), 4)
+    result.all_evidence_recall_multipage = round(sum(multipage) / max(len(multipage), 1), 4)
+    result.ci["all_evidence_recall"] = list(bootstrap_ci(covered_all))
+    result.ci["all_evidence_recall_multipage"] = list(bootstrap_ci(multipage))
 
     return result
 
@@ -413,6 +450,8 @@ def compare_to_reference(results: List[ToolResult], reference: str) -> None:
                 continue
             # Sign convention: positive means the reference tool is ahead.
             stats[metric] = paired_bootstrap(ref_scores, other_scores)
+        stats["all_evidence_recall"] = paired_by_question(
+            ref.per_question, result.per_question, "all_evidence")
         result.vs_reference = stats
 
 

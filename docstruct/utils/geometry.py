@@ -37,21 +37,6 @@ def bbox_intersection_area(bbox1: BoundingBox, bbox2: BoundingBox) -> float:
     return (x_right - x_left) * (y_bottom - y_top)
 
 
-def merge_bboxes(bboxes: List[BoundingBox]) -> BoundingBox:
-    """Smallest box enclosing all inputs; page dims taken from the first box."""
-    if not bboxes:
-        raise ValueError("Cannot merge empty list of bounding boxes")
-
-    return BoundingBox(
-        x0=min(b.x0 for b in bboxes),
-        y0=min(b.y0 for b in bboxes),
-        x1=max(b.x1 for b in bboxes),
-        y1=max(b.y1 for b in bboxes),
-        page_width=bboxes[0].page_width,
-        page_height=bboxes[0].page_height,
-    )
-
-
 def bbox_center(bbox: BoundingBox) -> Tuple[float, float]:
     """Return the (x, y) centroid of a box."""
     return ((bbox.x0 + bbox.x1) / 2, (bbox.y0 + bbox.y1) / 2)

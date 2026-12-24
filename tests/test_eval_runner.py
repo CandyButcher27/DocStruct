@@ -1,6 +1,6 @@
 import json
 
-from docstruct.schema import Block, ConfidenceBreakdown, Source
+from docstruct.schema import Block, ConfidenceBreakdown
 from docstruct.eval.baselines import naive_chunk
 from docstruct.eval.runner import evaluate_detection, load_ground_truth, GTBox
 from tests.conftest import make_bbox
@@ -10,8 +10,7 @@ def _blk(bid, label, text, ro, final=0.9):
     return Block(
         bbox=make_bbox(0, ro * 50, 100, ro * 50 + 20),
         label=label,
-        confidence=ConfidenceBreakdown(0.0, 0.0, final),
-        source=Source.CONFIRMED,
+        confidence=ConfidenceBreakdown(0.0, final),
         page_num=0,
         block_id=bid,
         reading_order=ro,

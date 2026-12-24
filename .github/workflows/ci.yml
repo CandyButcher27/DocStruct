@@ -21,8 +21,8 @@ jobs:
       - name: Install (core + light benchmark extras)
         run: |
           python -m pip install --upgrade pip
-          # Retrieval (chromadb, sentence-transformers) and model (ultralytics)
-          # extras are intentionally omitted; those tests self-skip via find_spec.
+          # The retrieval extra (chromadb, sentence-transformers) is intentionally
+          # omitted; those tests self-skip via find_spec.
           pip install -e ".[dev,benchmark]" pymupdf
       - name: Test
         run: pytest -q

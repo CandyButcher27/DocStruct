@@ -6,8 +6,7 @@ boundaries, so langchain, unstructured, llamaindex and pymupdf4llm are all score
 on the same gold, on the same spine, with only the chunker varying -- the same
 fair-comparison rule the retrieval leaderboard runs under.
 
-    python scripts/score_sections.py --tools docstruct_geo,langchain --limit 5
-    python scripts/score_sections.py --weights weights/yolov8m-doclaynet.pt
+    python scripts/score_sections.py --tools docstruct,langchain --limit 5
 
 Run `scripts/section_reachability.py` first. Gold boundaries that cannot be found
 in the PDF's own text are dropped from the reference here, so a document whose
@@ -86,8 +85,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--gold", default="data/qa/pmc_sections.json")
     ap.add_argument("--pdfs-dir", default="data/pmc")
-    ap.add_argument("--tools", default="docstruct,docstruct_geo,langchain,pymupdf4llm,unstructured")
-    ap.add_argument("--weights", default=None)
+    ap.add_argument("--tools", default="docstruct,langchain,pymupdf4llm,unstructured")
     ap.add_argument("--cache-dir", default=None)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--ckpt-dir", default=".cache/section_ckpt")
@@ -110,7 +108,7 @@ def main() -> int:
         docs = docs[: args.limit]
 
     names = [t.strip() for t in args.tools.split(",") if t.strip()]
-    adapters = get_adapters(names=names, weights=args.weights, cache_dir=args.cache_dir)
+    adapters = get_adapters(names=names, cache_dir=args.cache_dir)
     missing = [n for n in names if n not in adapters]
     print(f"tools: {list(adapters)}" + (f"  MISSING: {missing}" if missing else ""))
     if not adapters:

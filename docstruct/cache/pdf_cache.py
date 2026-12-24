@@ -9,27 +9,25 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
+import uuid
 from dataclasses import asdict
-from typing import List, Optional
+from typing import Callable, List, Optional
 
+import pdfminer
+import pdfplumber
+
+import docstruct
 from docstruct import config
+from docstruct.errors import open_file
 from docstruct.schema import BoundingBox, Proposal
 
-# Every config value that can change block output (detection, fusion, reading order,
+# Every config value that can change block output (detection, deduplication, reading order,
 # text/table extraction, furniture, containment). Chunking keys are deliberately
 # absent — they are what the block cache exists to let us vary cheaply.
 _LAYOUT_CONFIG_KEYS = (
-    "IOU_MATCH_THRESHOLD",
     "NMS_IOU_THRESHOLD",
-    "CONFIRMED_BASE",
-    "CONFIRMED_MODEL_BOOST",
-    "CONFIRMED_AGREEMENT_BOOST",
-    "CONFIRMED_BBOX_MODEL_CONF",
-    "CONFIRMED_BBOX_IOU",
-    "DISPUTED_MULTIPLIER",
-    "UNILATERAL_MODEL_SCALE",
-    "UNILATERAL_GEOMETRY_SCALE",
-    "CONFIDENCE_BOUNDS",
+    "BLOCK_CONFIDENCE_SCALE",
     "COLUMN_GAP_RATIO",
     "CAPTION_MAX_DISTANCE",
     "XY_CUT",
@@ -57,6 +55,7 @@ _LAYOUT_CONFIG_KEYS = (
     "TABLE_GRID_MIN_COVERAGE",
     "TABLE_TEXT_STRATEGY_FALLBACK",
     "TABLE_SETTINGS",
+    "TABLE_MAX_INTERSECTIONS",
     "TABLE_SERIALIZATION",
     "MERGE_MULTIPAGE_TABLES",
     "MULTIPAGE_TABLE_X_TOLERANCE",
@@ -70,16 +69,20 @@ _LAYOUT_CONFIG_KEYS = (
     "LABEL_AWARE_CONTAINMENT",
     "CONTAINMENT_MIN_RATIO",
     "CAPTION_PREFIX_PATTERN",
-    "MODEL_DPI",
-    "MODEL_CONF_THRESHOLD",
-    "DOCLAYNET_LABEL_MAP",
 )
 
 
 def layout_config_fingerprint() -> str:
-    """Short hash of every config value that can change block output."""
+    """Short hash of everything besides the PDF that can change block output: the
+    config values and the versions docs/API.md lists as limits of determinism."""
+    versions = (
+        docstruct.__version__,
+        pdfplumber.__version__,
+        pdfminer.__version__,
+        sys.version_info[:2],
+    )
     payload = json.dumps(
-        {k: getattr(config, k, None) for k in _LAYOUT_CONFIG_KEYS},
+        {"versions": versions, **{k: getattr(config, k) for k in _LAYOUT_CONFIG_KEYS}},
         sort_keys=True,
         default=str,
     )
@@ -89,10 +92,37 @@ def layout_config_fingerprint() -> str:
 def file_hash(path: str) -> str:
     """SHA-256 of a file's bytes."""
     digest = hashlib.sha256()
-    with open(path, "rb") as fh:
+    with open_file(path) as fh:
         for block in iter(lambda: fh.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def read_entry(path: str, decode: Callable):
+    """``decode`` of a cache file's text, or ``None`` (a miss: re-derive the entry) when
+    the file is absent, being replaced by another process, or corrupt."""
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return decode(fh.read())
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def write_atomic(path: str, text: str) -> None:
+    """Write ``text`` to ``path`` so readers and other writers never see half a file."""
+    tmp = f"{path}.{uuid.uuid4().hex[:8]}.tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+    except PermissionError:
+        # Windows refuses to replace a file another process has open. That file is the
+        # same entry (the name is a content hash), so losing this write costs nothing.
+        if not os.path.exists(path):
+            raise
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 def proposals_to_json(proposals: List[Proposal]) -> str:
@@ -106,7 +136,6 @@ def proposals_from_json(payload: str) -> List[Proposal]:
             label=d["label"],
             confidence=d["confidence"],
             bbox=BoundingBox(**d["bbox"]),
-            source=d["source"],
             page_num=d["page_num"],
             proposal_id=d["proposal_id"],
         )
@@ -115,32 +144,18 @@ def proposals_from_json(payload: str) -> List[Proposal]:
 
 
 class ProposalCache:
-    """JSON-on-disk cache of ``List[Proposal]`` keyed by file hash + namespace."""
-
-    namespace = "geometry"
-    # Geometry detection reads layout config (columns, headers, figures, tables), so
-    # its cache key must track it or a config change silently serves stale proposals.
-    config_aware = True
+    """JSON-on-disk cache of ``List[Proposal]`` keyed by file hash + layout config."""
 
     def __init__(self, cache_dir: str) -> None:
         self.cache_dir = cache_dir
         os.makedirs(cache_dir, exist_ok=True)
 
-    def _key(self, pdf_path: str) -> str:
-        if self.config_aware:
-            return f"{file_hash(pdf_path)}.{self.namespace}.{layout_config_fingerprint()}.json"
-        return f"{file_hash(pdf_path)}.{self.namespace}.json"
-
     def _path(self, pdf_path: str) -> str:
-        return os.path.join(self.cache_dir, self._key(pdf_path))
+        name = f"{file_hash(pdf_path)}.geometry.{layout_config_fingerprint()}.json"
+        return os.path.join(self.cache_dir, name)
 
     def get(self, pdf_path: str) -> Optional[List[Proposal]]:
-        path = self._path(pdf_path)
-        if not os.path.exists(path):
-            return None
-        with open(path, "r", encoding="utf-8") as fh:
-            return proposals_from_json(fh.read())
+        return read_entry(self._path(pdf_path), proposals_from_json)
 
     def set(self, pdf_path: str, proposals: List[Proposal]) -> None:
-        with open(self._path(pdf_path), "w", encoding="utf-8") as fh:
-            fh.write(proposals_to_json(proposals))
+        write_atomic(self._path(pdf_path), proposals_to_json(proposals))

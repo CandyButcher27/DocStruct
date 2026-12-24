@@ -21,20 +21,12 @@ from docstruct.eval.adapters.pymupdf4llm_adapter import PyMuPDF4LLMAdapter
 _ALL = ["docstruct", "langchain", "pymupdf4llm", "unstructured"]
 
 
-def build_adapter(
-    name: str, weights: Optional[str] = None, cache_dir: Optional[str] = None
-) -> ChunkAdapter:
-    if name == "docstruct":
-        return DocStructAdapter(weights=weights, cache_dir=cache_dir)
-    # Single-detector ablations: same chunker, one detector removed. Not in _ALL —
-    # they answer "what is each detector worth?", which is a different question from
-    # the cross-tool leaderboard and would clutter it.
-    if name == "docstruct_geo":
-        return DocStructAdapter(weights=None, cache_dir=cache_dir,
-                                pipeline_mode="geometry-only", name="docstruct_geo")
-    if name == "docstruct_model":
-        return DocStructAdapter(weights=weights, cache_dir=cache_dir,
-                                pipeline_mode="model-only", name="docstruct_model")
+def build_adapter(name: str, cache_dir: Optional[str] = None) -> ChunkAdapter:
+    # Same pipeline under both names. Published results label it `docstruct_geo`, and
+    # `docstruct` in runs before 0.5.0 means the removed geometry + vision pipeline, so
+    # runs meant to be compared with those files keep the old label.
+    if name in ("docstruct", "docstruct_geo"):
+        return DocStructAdapter(cache_dir=cache_dir, name=name)
     if name == "langchain":
         return LangChainAdapter()
     if name == "pymupdf4llm":
@@ -59,14 +51,13 @@ def build_adapter(
 
 def get_adapters(
     names: Optional[List[str]] = None,
-    weights: Optional[str] = None,
     cache_dir: Optional[str] = None,
 ) -> Dict[str, ChunkAdapter]:
     """Return {name: adapter} for requested adapters whose deps are available."""
     out: Dict[str, ChunkAdapter] = {}
     for name in names or _ALL:
         try:
-            adapter = build_adapter(name, weights=weights, cache_dir=cache_dir)
+            adapter = build_adapter(name, cache_dir=cache_dir)
         except Exception:  # noqa: BLE001 - missing optional adapter module
             continue
         if adapter.available():

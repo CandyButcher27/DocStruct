@@ -1,0 +1,27 @@
+{
+  "gold": "data/qa/uda.json",
+  "n_items": 1362,
+  "n_docs": 265,
+  "skipped_missing_pdf": 0,
+  "skipped_bad_page": 0,
+  "reachable_pct": {
+    "plain": 5.9,
+    "despaced": 16.9,
+    "token_fallback": 76.6,
+    "span": 82.0,
+    "region": 59.5
+  },
+  "region_median_overlap": 0.7568,
+  "gold_frac_of_page_median": 0.1164,
+  "circular": false,
+  "by_evidence_source": {
+    "papers": {
+      "n": 1294,
+      "span_pct": 81.7
+    },
+    "reports": {
+      "n": 68,
+      "span_pct": 88.2
+    }
+  }
+}

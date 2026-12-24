@@ -1,6 +1,6 @@
 """Evaluation harness tying the pipeline to the metrics.
 
-Layer 1 (detection) compares fused blocks against ground-truth boxes loaded from
+Layer 1 (detection) compares blocks against ground-truth boxes loaded from
 a simple JSON format. Layer 2 (retrieval) runs (question, relevant_ids) cases
 against a DocStruct index and reports MRR / NDCG@k. Cross-tool comparison lives
 in :mod:`docstruct.eval.benchmark` (tool-agnostic, answer-span relevance).
@@ -54,7 +54,7 @@ def _as_detection_item(item) -> GTBox:
 
 
 def evaluate_detection(blocks, ground_truth, iou_threshold: float = 0.5) -> Dict[str, object]:
-    """Per-class P/R/F1 and mAP of fused blocks against ground truth."""
+    """Per-class P/R/F1 and mAP of blocks against ground truth."""
     preds = [_as_detection_item(b) for b in blocks]
     return {
         "prf": metrics.detection_prf(preds, ground_truth, iou_threshold),

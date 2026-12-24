@@ -67,60 +67,34 @@ identical chunks, with everything else held constant. That finding became the pa
 ## 3. How it works — the pipeline
 
 ```
-PDF ─┬─> geometry detector ─┐
-     └─> model detector ────┴─> fusion ─> reading order ─> extraction ─> chunking ─> Chunk[]
+PDF ─> geometry detector ─> deduplication ─> reading order ─> extraction ─> chunking ─> Chunk[]
 ```
 
-Detection and fusion run **per page**; reading order is assigned per page then offset
+Detection and deduplication run **per page**; reading order is assigned per page then offset
 into one document-global sequence; extraction and chunking run once over all blocks.
 
-### 3.1 Two independent detectors
+### 3.1 Geometry detector
 
-The central design choice. Two layout detectors run **blind to each other** and never
-share state:
+Pure rules over pdfplumber primitives. Words group into lines by vertical proximity;
+lines group into blocks; a gap larger than `1.6 × line_height` breaks a block. Headers
+are font size above `1.15 ×` the body median, or a short all-bold line. Tables come from
+pdfplumber's `find_tables()`, which is **ruled-line based** — so borderless tables are
+invisible to it. Figures are clusters of graphic primitives covering ≥3% of the page and
+mostly text-free. Captions are matched by a regex on universal prose markers
+(figure/fig./table/… plus a number).
 
-1. **Geometry detector** — pure rules over pdfplumber primitives. Words group into
-   lines by vertical proximity; lines group into blocks; a gap larger than
-   `1.6 × line_height` breaks a block. Headers are font size above `1.15 ×` the body
-   median, or a short all-bold line. Tables come from pdfplumber's `find_tables()`,
-   which is **ruled-line based** — so borderless tables are invisible to it. Figures
-   are clusters of graphic primitives covering ≥3% of the page and mostly text-free.
-   Captions are matched by a regex on universal prose markers (figure/fig./table/…
-   plus a number).
+A second, YOLOv8/DocLayNet detector with a fusion step was tested and removed (§6.3).
 
-2. **Model detector (optional)** — YOLOv8 trained on DocLayNet, rendered at 150 DPI,
-   confidence threshold 0.25. Its 11 classes collapse to DocStruct's 5 (`text`,
-   `header`, `table`, `figure`, `caption`). The pixel→point coordinate transform lives
-   here, because every downstream stage assumes it has already happened.
+### 3.2 Deduplication
 
-Without model weights the pipeline runs geometry-only and degrades gracefully: every
-block becomes `unilateral_geometry`, nothing crashes, no network is touched.
+Proposals on a page are taken in confidence order; one that overlaps an already kept
+proposal above IoU 0.5 is dropped. The block's final confidence is the detector score
+× 0.60.
 
-**Why blind:** it is what makes the confidence scores mean something — agreement
-between two uncorrelated observers, rather than one model's softmax renamed. All
-reconciliation is quarantined in `fusion/`.
-
-### 3.2 Fusion
-
-Greedy IoU matching: for each model proposal, take the highest-IoU unused geometry
-proposal above 0.35. Then priority NMS over everything (matched > model-only >
-geometry-only, confidence breaking ties) at IoU 0.5, so nested duplicates from the two
-streams collapse to one region.
-
-| Case | Condition | Final confidence |
-|---|---|---|
-| Confirmed | both detect, same label, IoU ≥ 0.35 | `0.85 + 0.10·model_conf + 0.05·IoU` |
-| Disputed | both detect, different label | `winner_conf × 0.85` |
-| Unilateral model | model only | `conf × 0.75`, clamped [0.40, 0.85] |
-| Unilateral geometry | geometry only | `conf × 0.60`, clamped [0.25, 0.65] |
-
-For a matched pair, the model's box is taken outright when the model is confident
-*and* the boxes agree (`conf ≥ 0.8`, `IoU ≥ 0.6`); otherwise the union.
-
-**Honest caveat:** the unilateral scales and clamps are marked `# unvalidated` — they
-were inherited from the v0 prototype and never calibrated against annotated boxes.
-Nothing currently consumes them, but anything that starts to (confidence-weighted
-ranking) would be building on sand.
+**Honest caveat:** the detector scores and the scale are `# unvalidated` — inherited
+from the v0 prototype and never calibrated against annotated boxes. Nothing currently
+consumes them, but anything that starts to (confidence-weighted ranking) would be
+building on sand.
 
 ### 3.3 Reading order
 
@@ -205,9 +179,8 @@ A real tokenizer would tie chunk boundaries to a model version and break "same P
 
 ### 3.7 Caching — why the research was affordable
 
-Three content-hash-keyed caches: geometry proposals, model proposals, and fully
-populated blocks. The block cache's key covers the PDF, the weights identity and a
-**layout-config fingerprint** — but deliberately *excludes* chunking config, because
+Two content-hash-keyed caches: geometry proposals and fully populated blocks. The
+block cache's key covers the PDF and a **layout-config fingerprint** — but deliberately *excludes* chunking config, because
 varying that cheaply is the entire point. A chunking ablation therefore redoes zero
 detection work. Full suite 119s → 30s; a benchmark run ~18 min → ~10 min warm.
 
@@ -218,7 +191,7 @@ stale blocks and appears to measure nothing while looking like it worked.
 ### 3.8 Conventions that prevent whole classes of bug
 
 - **Top-left coordinates everywhere** (`y0` = top, y increases downward), matching
-  pdfplumber. Model output is transformed on the way in. Getting this wrong is the
+  pdfplumber. Getting this wrong is the
   single most common source of silently-wrong geometry.
 - **All thresholds live in `config.py`**, each with a comment naming the measurement
   that chose it. A bare number is a regression waiting to happen.
@@ -263,9 +236,9 @@ because all tools answer the same questions — comparing overlapping marginal C
 the classic way to call a real difference insignificant.
 
 **Baselines:** langchain (RecursiveCharacterTextSplitter), pymupdf4llm, unstructured,
-llamaindex, llamaindex_semantic, plus DocStruct's own single-detector ablations
-(`docstruct_geo`, `docstruct_model`). `docling` is implemented but excluded by default
-— 10× slower, OOMs on some pages, always last.
+llamaindex, llamaindex_semantic. In published results `docstruct_geo` is the current
+pipeline and `docstruct` is the older one with the removed vision detector. `docling` is
+implemented but excluded by default — 10× slower, OOMs on some pages, always last.
 
 ### 4.2 Relevance rules — the part that became the paper
 
@@ -322,10 +295,10 @@ chunk, which is the exact failure the retrieval benchmark exists to catch.
 
 ### 4.5 Detection quality
 
-Per-class precision/recall/F1 and mAP@0.5 of fused blocks against hand-corrected
+Per-class precision/recall/F1 and mAP@0.5 of blocks against hand-corrected
 boxes, produced by `docstruct export-annotations` → a browser correction UI. Only two
 documents are annotated, which is under-invested and is precisely why the
-`# unvalidated` fusion constants stay unvalidated.
+`# unvalidated` confidence constants stay unvalidated.
 
 ### 4.6 Gold generation, and the rule that governs it
 
@@ -421,8 +394,8 @@ exact margin is not yet printable.)
 
 ### 6.3 Results that go against us — reported in the main table, not an appendix
 
-- **The vision detector does not pay for itself outside arXiv.** On OHR-Bench it is
-  worth +0.0012 span (p=0.80) and +0.0090 region (p=0.12) — neither significant on
+- **The vision detector did not pay for itself outside arXiv, and was removed.** On
+  OHR-Bench it is worth +0.0012 span (p=0.80) and +0.0090 region (p=0.12) — neither significant on
   3,558 questions. Its apparent +0.1305 under `page` is an artefact of that rule
   rewarding chunk count. On PMC section boundaries, geometry-only *beats* the hybrid
   at 2.4× the speed. Three corpora, no effect. The one significant arXiv result was
@@ -511,7 +484,7 @@ Also queued:
 - Regenerate internal-corpus gold and restore the withdrawn ablations.
 - Parse fidelity on OmniDocBench/READoc — a real hole: the system is a structural
   parser with no direct parse measurement.
-- DocLayNet val split, to retire the `# unvalidated` fusion constants.
+- DocLayNet val split, to retire the `# unvalidated` confidence constants.
 - The two open extraction defects (gutter interleaving, full-width ordering).
 
 ---

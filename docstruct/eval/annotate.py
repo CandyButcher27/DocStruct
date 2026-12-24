@@ -1,6 +1,6 @@
-"""Model-assisted annotation: export a draft review session from the pipeline.
+"""Pre-filled annotation: export a draft review session from the pipeline.
 
-Runs the pipeline (hybrid if weights are given) and writes a single self-contained
+Runs the pipeline and writes a single self-contained
 JSON session: each page rasterized to a base64 PNG plus the predicted blocks as
 draft ground-truth boxes. ``tools/annotate.html`` loads this file, lets you
 correct boxes/labels, and exports the final ``data/annotations/<doc>.json`` in
@@ -32,18 +32,17 @@ def _block_to_box(block) -> dict:
 def export_annotation_session(
     pdf_path: str,
     out_path: str,
-    weights: str | None = None,
     dpi: int = 110,
 ) -> Tuple[str, int, int]:
     """Write a review session JSON. Returns (out_path, n_boxes, n_pages)."""
-    import fitz
+    import pymupdf
 
-    result = run_pipeline(pdf_path, weights=weights)
+    result = run_pipeline(pdf_path)
 
     zoom = dpi / 72.0
-    matrix = fitz.Matrix(zoom, zoom)
+    matrix = pymupdf.Matrix(zoom, zoom)
     pages = []
-    with fitz.open(pdf_path) as doc:
+    with pymupdf.open(pdf_path) as doc:
         for page in doc:
             pix = page.get_pixmap(matrix=matrix, alpha=False)
             uri = "data:image/png;base64," + base64.b64encode(pix.tobytes("png")).decode()
@@ -54,7 +53,6 @@ def export_annotation_session(
     session = {
         "doc": os.path.basename(pdf_path),
         "dpi": dpi,
-        "mode": result.diagnostics["mode"],
         "pages": pages,
         "boxes": [_block_to_box(b) for b in result.blocks],
     }

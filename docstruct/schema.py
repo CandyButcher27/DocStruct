@@ -9,20 +9,9 @@ downward (matching pdfplumber's ``top``/``bottom``).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 from typing import Literal
 
 Label = Literal["text", "header", "table", "figure", "caption"]
-DetectorSource = Literal["geometry", "model"]
-
-
-class Source(str, Enum):
-    """Provenance of a fused :class:`Block`."""
-
-    CONFIRMED = "confirmed"
-    DISPUTED = "disputed"
-    UNILATERAL_MODEL = "unilateral_model"
-    UNILATERAL_GEOMETRY = "unilateral_geometry"
 
 
 @dataclass
@@ -51,33 +40,30 @@ class BoundingBox:
 
 @dataclass
 class Proposal:
-    """A single-detector region candidate (from geometry or the model)."""
+    """A region candidate from the geometry detector."""
 
     label: Label
     confidence: float
     bbox: BoundingBox
-    source: DetectorSource
     page_num: int
     proposal_id: str
 
 
 @dataclass
 class ConfidenceBreakdown:
-    """Per-source confidence plus the fused final score."""
+    """Raw detector confidence plus the scaled final score."""
 
     geometry_score: float
-    model_score: float
     final: float
 
 
 @dataclass
 class Block:
-    """A fused, reading-ordered layout region."""
+    """A reading-ordered layout region."""
 
     bbox: BoundingBox
     label: Label
     confidence: ConfidenceBreakdown
-    source: Source
     page_num: int
     block_id: str
     reading_order: int = -1

@@ -12,8 +12,9 @@ name is unchanged. Distribution name and import name need not match — the same
 ## Install
 
 ```bash
-pip install docstruct-rag                    # core: geometry-only, no model, no network
-pip install "docstruct-rag[model]"           # + YOLOv8/DocLayNet vision detector
+pip install docstruct-rag                    # core: no model, no network
+pip install "docstruct-rag[retrieval]"       # + docstruct index / query
+pip install "docstruct-rag[viz]"             # + docstruct visualize
 pip install "docstruct-rag[langchain]"       # + Document.to_langchain()
 pip install "docstruct-rag[llamaindex]"      # + Document.to_llamaindex()
 pip install "docstruct-rag[all]"             # everything, including benchmark tooling
@@ -53,16 +54,19 @@ The main entry point.
 ```python
 doc = docstruct.parse(
     "paper.pdf",
-    weights="yolov8m-doclaynet.pt",   # enable the vision detector (optional)
-    cache_dir=".cache",               # cache detector output by content hash
-    password="secret",                # encrypted PDF
+    cache_dir=".cache",               # cache parsed blocks by content hash
+    password="secret",                # encrypted PDF (never cached)
     config={"MIN_CHUNK_TOKENS": 300}, # per-call config override, thread-safe
-    on_page=lambda i, n: print(i, n), # progress callback
+    on_page=lambda i, n: print(i, n), # progress callback, every page
 )
 ```
 
 `config` overrides anything in `docstruct/config.py` for this call only — no global
 mutation, so two threads can parse with different settings.
+
+Passing `password` turns `cache_dir` off for that call. Cache files are plain JSON, so
+the text of a protected document is never written there, and a cache hit can never stand
+in for the password check.
 
 ### `parse_bytes(data, *, name="<bytes>", **options) -> Document`
 
@@ -75,12 +79,11 @@ def handler(upload):
     return doc.to_jsonl()
 ```
 
-Raises `InvalidPDFError` immediately if the bytes lack a `%PDF` header, rather than
+Raises `InvalidPDFError` immediately if the first 1 KB has no `%PDF` header, rather than
 failing deeper in the pipeline with a less useful message.
 
 > **Honest note:** this writes one temporary file and deletes it. The pipeline is
-> path-oriented throughout — the cache keys on the file, the detector rasterises by
-> path — so it is not zero-copy. It saves you the temp-file dance, not the disk write.
+> path-oriented throughout, because the cache keys on the file, so it is not zero-copy. It saves you the temp-file dance, not the disk write.
 
 ### `parse_many(paths, *, workers=None, on_error="raise", **options)`
 
@@ -99,6 +102,12 @@ for path, doc in docstruct.parse_many(glob.glob("corpus/*.pdf"), workers=8,
 `on_error="return"` yields the exception in place of the Document. Use it for real
 corpora: one malformed PDF in 500 should not lose the other 499.
 
+Stopping early, whether by an error under `on_error="raise"` or a `break`, cancels the
+documents still queued and waits only for those already running.
+
+Options are pickled to the worker processes, so `on_page` must be a module-level function
+here, not a lambda, and it runs in the worker.
+
 Results arrive out of order. Each *document's* chunks are still deterministic; it is
 only the batch iteration order that varies.
 
@@ -113,13 +122,13 @@ only the batch iteration order that varies.
 | `.text` | `str` | Whole document, blocks in reading order |
 | `.markdown` | `str` | Headings as `#`, tables as pipe tables, captions kept |
 | `.chunks` | `list[Chunk]` | The retrieval units |
-| `.blocks` | `list[Block]` | Pre-chunking layout regions, with bboxes and provenance |
+| `.blocks` | `list[Block]` | Pre-chunking layout regions, with bboxes and confidence |
 | `.pages()` | `dict[int, str]` | Text keyed by page number |
 | `.sections()` | `list[str]` | Section paths in document order |
-| `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids |
+| `.tables` | `list[(rows, page, section)]` | Extracted tables as cell grids. When the ruled grid misses part of the table, each row is one text line in a single cell |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
 | `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
-| `.diagnostics` | `dict` | Fusion counts, timings, what each detector contributed |
+| `.diagnostics` | `dict` | `pages` (all pages, blank ones included), `n_blocks`, `n_chunks`, `likely_scanned`, and `rotated_pages` when there are any |
 
 `len(doc)` is the chunk count and `iter(doc)` iterates chunks, so `for c in doc:` works.
 
@@ -132,6 +141,9 @@ only the batch iteration order that varies.
 | `.to_jsonl(path=None)` | One `{id, text, metadata}` object per line |
 | `.to_markdown(path=None)` | Markdown string, optionally written |
 | `.stats()` | Counts: chunks, pages, word totals, chunks by type |
+
+A write to the input PDF itself is refused with `shutil.SameFileError`; any other existing
+file is overwritten.
 
 ### Framework hand-off
 
@@ -147,6 +159,13 @@ fixed-size splitter cannot tell it that, because it never knew.
 Neither framework is a hard dependency. Calling these without the package installed
 raises `ImportError` naming exactly what to `pip install`.
 
+### Exported ids
+
+`chunk.chunk_id` restarts at `chunk_0000` in every document. The ids in `.to_jsonl()`,
+`.to_langchain()` and `.to_llamaindex()` are `<digest>:chunk_0000`, where the digest covers
+the document path and its chunk text, so several documents can share one store. A changed
+file therefore gets new ids: delete its old entries by `source` before adding it again.
+
 ### Chunk metadata
 
 Every exported chunk carries this, flat:
@@ -159,13 +178,14 @@ Every exported chunk carries this, flat:
   "reading_order": 12,
   "section_h1":    "Method",
   "section_h2":    "Architecture Overview",
-  "section_h3":    None,
   "section_path":  "Method > Architecture Overview",
 }
 ```
 
+A section level that is not set (`section_h3` here) is left out.
+
 **Flat on purpose.** Chroma, Pinecone and most vector stores reject nested metadata
-values, and a nested dict here would fail at the user's ingest call rather than
+values and `None`, and either one here would fail at the user's ingest call rather than
 anywhere near our code. There is a test pinning this.
 
 ---
@@ -173,12 +193,21 @@ anywhere near our code. There is a test pinning this.
 ## CLI
 
 ```bash
-docstruct run paper.pdf                  # chunk and print
-docstruct index corpus/ --db ./chroma    # build a vector index
-docstruct query "how does X work?"       # retrieve
-docstruct visualize paper.pdf --out png  # render detected blocks
+docstruct run paper.pdf                            # chunk and print
+docstruct index corpus/ --db ./chroma              # build a vector index
+docstruct query "how does X work?" --db ./chroma   # retrieve
+docstruct visualize paper.pdf --out boxes.pdf      # copy of the PDF with blocks drawn on it
 docstruct benchmark --pdfs-dir data/ --qa gold.json   # leaderboard
 ```
+
+- `index` takes PDF files and folders; a folder is searched with its subfolders. A file is
+  stored under its full path, so indexing it again replaces its chunks. A PDF that cannot
+  be read is reported and skipped, and the exit code is then 1.
+- `--db` defaults to `./chroma` for both `index` and `query`.
+- A bad PDF or path prints one `error: ...` line on stderr and exits with code 1.
+- `benchmark` writes a new `reports/benchmark_<n>.md` and `.json` unless `--report-md` and
+  `--report-json` name other files.
+- No command writes over its input PDF.
 
 `python -m docstruct.cli` always works; the `docstruct` shim can go stale if the
 project directory moves.
@@ -191,20 +220,32 @@ All inherit `DocStructError`, so one `except` catches everything:
 
 | Exception | Raised when |
 |---|---|
-| `InvalidPDFError` | Not a PDF, or structurally corrupt |
+| `InvalidPDFError` | Not a PDF, structurally corrupt, or the path is missing, unreadable or a directory |
 | `EncryptedPDFError` | Password-protected and no/wrong password |
-| `EmptyDocumentError` | Parsed fine, no extractable text — usually a scan |
+| `EmptyDocumentError` | Never raised by DocStruct; there for your code to raise |
 
-`EmptyDocumentError` is the one to handle explicitly: DocStruct is **born-digital
-only**. A scanned page has no text layer, and we do not run OCR. Route those to an OCR
-pipeline and come back.
+**A scan is not an error.** DocStruct is **born-digital only**: a scanned page has no text
+layer, and we do not run OCR. Such a document parses normally, with a logged warning and
+`doc.diagnostics["likely_scanned"]` set to `True` when fewer than half of its pages have
+text. Check that flag, route those files to an OCR pipeline and come back. To treat it as
+an error instead:
+
+```python
+if doc.diagnostics["likely_scanned"]:
+    raise docstruct.EmptyDocumentError(doc.path)
+```
+
+**Sideways text is skipped.** Only upright text is extracted, which keeps margin stamps out
+of the chunks. A page whose text is mostly sideways therefore loses it; such pages are
+listed (0-based) in `doc.diagnostics["rotated_pages"]` and logged as a warning. The key is
+absent when there are none.
 
 ---
 
 ## Determinism, precisely
 
-The guarantee is: **the same PDF, the same version, the same config → the same chunks**,
-including chunk ids, boundaries, ordering and section paths.
+The guarantee is: **the same PDF, DocStruct version, config, Python version and
+dependency versions → the same chunks**, including chunk ids, boundaries, ordering and section paths.
 
 Verify it yourself:
 
@@ -219,18 +260,18 @@ boundaries.
 What the guarantee does *not* cover:
 - **Across versions.** A release that changes chunking changes chunk boundaries. Pin
   the version if you keep an index around.
-- **The vision path on GPU.** CUDA kernel selection is not guaranteed bit-reproducible.
-  Geometry-only (`weights=None`) is pure Python and NumPy and has no such caveat.
+- **Across dependency versions.** Text comes from pdfplumber and pdfminer.six. On one
+  14-page paper, pdfplumber 0.11.0 gave 52 chunks where 0.11.11 gave 53, so the minimum
+  is 0.11.7, the oldest version whose chunk text matched 0.11.11 on that paper.
+  Pin both packages if you keep an index around.
+- **Across Python 3.11 and 3.12+.** pdfplumber averages table edges with the built-in
+  `sum()`, which rounds floats differently from 3.12 on. A table box can move by less
+  than 1e-12 points, and a cell sitting exactly on an edge can gain or lose its text. Build
+  and refresh an index on one side of that line.
 
 ---
 
 ## Design notes
-
-**Why `weights` is a parameter and not a setting.** The vision detector is optional in
-the strong sense: with no weights the pipeline runs geometry-only and is still the
-system the paper measures (`docstruct_geo`). On three of four corpora the vision
-detector shows no significant gain, so geometry-only is a legitimate default, not a
-degraded mode.
 
 **Why config is a dict and not a `ParseConfig` object.** A typed config was designed and
 deliberately not built — see `gpt.md` §7. Threading a frozen dataclass through

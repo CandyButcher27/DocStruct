@@ -1,58 +1,51 @@
 """Central configuration: every numeric threshold the pipeline uses.
 
-No magic numbers live in detector or fusion code. Values marked ``# unvalidated``
+No magic numbers live in pipeline code. Values marked ``# unvalidated``
 are inherited from the v0 prototype and have not yet been tuned against the
 annotated evaluation set.
 
-Per-parse overrides go through :func:`override` (used by ``parse(config=...)``): it
-temporarily sets module globals under a lock and restores them afterwards, so a
-caller's overrides never permanently mutate process-global state and two threads
-cannot interleave different configs. This is deliberately lighter than threading a
-frozen config object through every function — overridden parses serialize on the
-lock rather than running fully in parallel, which is the accepted ceiling.
+Per-parse overrides go through :func:`override` (used by ``parse(config=...)``). They
+live in a context variable, not in the module globals: an overridden parse in one thread
+or asyncio task is invisible to every other one, and overrides nest, inner values
+winning. Pipeline code still just reads ``config.NAME``; the class swap at the bottom
+of this file makes that lookup check the context first. Assigning ``config.NAME = x``
+changes the process-wide default, which ``parse_many`` workers do not see.
 """
 
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import sys
-import threading
+import types
 
-_override_lock = threading.Lock()
+_overrides: contextvars.ContextVar[dict] = contextvars.ContextVar("docstruct_config", default={})
+
+
+def active_overrides() -> dict:
+    """The overrides in effect in this context, to hand to another process."""
+    return dict(_overrides.get())
 
 
 @contextlib.contextmanager
 def override(**values):
-    """Temporarily set config values for the duration of the block (thread-safe)."""
-    module = sys.modules[__name__]
-    unknown = [k for k in values if not hasattr(module, k)]
+    """Override config values in the calling context for the duration of the block."""
+    unknown = [k for k in values if k not in _NAMES]
     if unknown:
         raise AttributeError(f"unknown config keys: {unknown}")
-    with _override_lock:
-        saved = {k: getattr(module, k) for k in values}
-        for k, v in values.items():
-            setattr(module, k, v)
-        try:
-            yield
-        finally:
-            for k, v in saved.items():
-                setattr(module, k, v)
+    token = _overrides.set({**_overrides.get(), **values})
+    try:
+        yield
+    finally:
+        _overrides.reset(token)
 
-# --- Fusion: matching ---
-IOU_MATCH_THRESHOLD = 0.35
-NMS_IOU_THRESHOLD = 0.5
 
-# --- Fusion: confirmed confidence formula ---
-CONFIRMED_BASE = 0.85
-CONFIRMED_MODEL_BOOST = 0.10
-CONFIRMED_AGREEMENT_BOOST = 0.05
-CONFIRMED_BBOX_MODEL_CONF = 0.8
-CONFIRMED_BBOX_IOU = 0.6
+# --- Block deduplication ---
+# Of two proposals on a page overlapping above this IoU, the more confident one stays.
+NMS_IOU_THRESHOLD = 0.5  # unvalidated
+BLOCK_CONFIDENCE_SCALE = 0.60  # unvalidated; Block final confidence = detector score x this
 
-# --- Fusion: disputed ---
-DISPUTED_MULTIPLIER = 0.85
-
-# --- Fusion: label-aware containment (§5.2) ---
+# --- Label-aware containment ---
 # Suppress a text block only when >= CONTAINMENT_MIN_RATIO of its area is inside a
 # table block whose serialized text already covers its words. The one case where
 # content provably exists twice; naive containment suppression lost 28% of content
@@ -60,15 +53,6 @@ DISPUTED_MULTIPLIER = 0.85
 # 2.06x duplication. [MEASURE with duplication as primary readout, MRR as guard]
 LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
-
-# --- Fusion: unilateral scaling ---
-UNILATERAL_MODEL_SCALE = 0.75  # unvalidated
-UNILATERAL_GEOMETRY_SCALE = 0.60  # unvalidated
-
-CONFIDENCE_BOUNDS = {
-    "unilateral_model": {"floor": 0.40, "ceiling": 0.85},  # unvalidated
-    "unilateral_geometry": {"floor": 0.25, "ceiling": 0.65},  # unvalidated
-}
 
 # --- Reading order ---
 COLUMN_GAP_RATIO = 0.15         # legacy centre-gap column split (XY_CUT = False)
@@ -148,13 +132,19 @@ TABLE_MIN_ROWS = 2
 # the region, fall back to raw region text so no rows are silently dropped.
 TABLE_GRID_MIN_COVERAGE = 0.85
 # When ruled-line extraction finds no grid, retry with pdfplumber's text strategy so
-# borderless tables (the model detector finds them; ruled extraction can't structure
-# them) get a grid. The TABLE_GRID_MIN_COVERAGE guard still protects against a bad
+# borderless tables get a grid. The TABLE_GRID_MIN_COVERAGE guard still protects against a bad
 # grid replacing good raw text. [MEASURE + eyeball financial-domain PDFs]
 TABLE_TEXT_STRATEGY_FALLBACK = False
 # Extra settings forwarded to pdfplumber find_tables()/extract_tables() (snap/join
 # tolerance, etc.). Empty = pdfplumber defaults. A home for tuning the corpus reaches.
 TABLE_SETTINGS: dict = {}
+# Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
+# 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
+# gets no table detection: its text is kept as text blocks and a warning is logged.
+# The most measured on the 152 densest and random pages of OHR-Bench + FinanceBench
+# (ranked over all 14,067 pages) is 1,817 intersections and 451 merged lines, both on
+# 10-K tables, so 5,000 loses no table there.
+TABLE_MAX_INTERSECTIONS = 5000
 # Table chunk serialization: "plaintext" (space-joined rows, verbatim-substring
 # friendly, benchmark default) or "keyvalue" (header: cell pairs per row, answerable
 # for "what was X in Q3" lookups). [MEASURE — keyvalue likely needs table-targeted
@@ -184,8 +174,7 @@ GEOMETRY_CONFIDENCE = {
 # Drop running headers/footers and page numbers by cross-page repetition: a page's
 # top-most or bottom-most line whose digit-normalized text repeats at nearly the same
 # y on at least FURNITURE_MIN_PAGES pages is furniture, not content. Deterministic,
-# document-global, no model. Catches furniture whatever detector labelled it, so it
-# needs no DocLayNet page-header/footer remap. [MEASURE — noise removal, plausible
+# document-global, no model. [MEASURE — noise removal, plausible
 # retrieval gain and a definite doc.text/markdown quality gain]
 STRIP_PAGE_FURNITURE = False
 FURNITURE_MIN_PAGES = 3
@@ -227,6 +216,13 @@ BREAK_TEXT_ON_CAPTION = False
 # section-path metadata. Without this, text that is laid out as a heading (titles,
 # author lines, run-in headers) exists in no chunk and can never be retrieved.
 INLINE_HEADER_TEXT = True
+# Text after a references heading is dropped only if it reads like citations: at least
+# this many citation marks (year, initial, "[3]", page range, doi, venue word) per word.
+# Text that reads otherwise is kept, because reading order can put a body after the
+# heading. Measured 2026-12-24 on the text blocks of 5+ words under a references heading
+# in 31 OHR-Bench/FinanceBench and 28 PMC page slices: citation blocks score 0.076 and
+# up, body text 0.049 and down.
+REFERENCE_MIN_CITATION_DENSITY = 0.06
 # Emit reference/bibliography sections as chunk_type "references" instead of dropping
 # them (the default). Excluded from retrieval indexing by default; useful for
 # citation-analysis users. Makes the dead "references" enum value real. [MEASURE that
@@ -241,25 +237,6 @@ KEEP_REFERENCES = False
 # most boundaries are already crossed rather than cut, so the overlap mostly adds
 # duplicated text that competes with its own source chunk. Off. See notes.md Stage 7.
 OVERLAP_ON_BOUNDARY = False
-
-# --- Model detector (optional, YOLOv8 / DocLayNet) ---
-MODEL_WEIGHTS = None            # path or ultralytics-resolvable name; set to enable
-MODEL_DPI = 150                 # page render resolution for inference
-MODEL_CONF_THRESHOLD = 0.25
-# DocLayNet (11 classes) -> the 5 DocStruct labels. Keyed by lowercased class name.
-DOCLAYNET_LABEL_MAP = {
-    "caption": "caption",
-    "footnote": "text",
-    "formula": "text",
-    "list-item": "text",
-    "page-footer": "text",
-    "page-header": "text",
-    "section-header": "header",
-    "title": "header",
-    "table": "table",
-    "text": "text",
-    "picture": "figure",
-}
 
 # --- Indexing / retrieval ---
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
@@ -334,3 +311,23 @@ RELEVANCE_REGION_MIN_OVERLAP = 0.7
 # Hybrid retrieval (BM25 lexical + dense vector, fused by Reciprocal Rank Fusion)
 RRF_K = 60                      # standard RRF constant
 BM25_CANDIDATES = 20            # candidate pool per retriever before fusion
+
+
+# --- Context-local reads (see the module docstring) ---
+def _setting(name: str) -> property:
+    defaults = globals()
+
+    def read(_module):
+        overrides = _overrides.get()
+        return overrides[name] if name in overrides else defaults[name]
+
+    def write(_module, value):
+        defaults[name] = value
+
+    return property(read, write)
+
+
+_NAMES = frozenset(name for name in globals() if name.isupper() and not name.startswith("_"))
+sys.modules[__name__].__class__ = type(
+    "_Config", (types.ModuleType,), {name: _setting(name) for name in _NAMES}
+)

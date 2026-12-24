@@ -55,6 +55,7 @@ def main() -> int:
     ratios = []
     by_source = collections.defaultdict(collections.Counter)
     n = missing_pdf = bad_page = 0
+    page_only = not any(g["answer_span"].strip() for g in gold)
 
     for d, (doc, items) in enumerate(sorted(by_doc.items()), 1):
         path = os.path.join(args.pdfs_dir, doc)
@@ -74,6 +75,14 @@ def main() -> int:
                 continue
             text, span = pages[pn], g["answer_span"]
             n += 1
+            src = g.get("evidence_source") or g.get("domain", "?")
+            if page_only:
+                src = g.get("domain", src)
+                readable = bool(text.strip())
+                counts["page"] += readable
+                by_source[src]["n"] += 1
+                by_source[src]["span"] += readable
+                continue
             plain = normalize_text(span) in normalize_text(text)
             desp = _despaced(span) in _despaced(text)
             tok = _token_overlap(span, text) >= config.RELEVANCE_MIN_OVERLAP
@@ -86,7 +95,6 @@ def main() -> int:
             overlaps.append(_overlap_coefficient(span, text))
             page_tokens = len(set(normalize_text(text).split()))
             ratios.append(len(set(normalize_text(span).split())) / page_tokens if page_tokens else 0.0)
-            src = g.get("evidence_source", "?")
             by_source[src]["n"] += 1
             by_source[src]["span"] += plain or desp or tok
         if d % 20 == 0:
@@ -97,6 +105,17 @@ def main() -> int:
         return 1
 
     pct = {k: round(100 * v / n, 1) for k, v in counts.items()}
+    if page_only:
+        # An empty span is a substring of everything, so the text rules would all read 100%.
+        print(f"\n{n} gold items ({len(by_doc)} docs), page-level gold; {missing_pdf} skipped (pdf absent), "
+              f"{bad_page} bad page ids")
+        print(f"  evidence page exists and has text: {pct['page']:5.1f}%   <- ceiling of page mode")
+        for src, c in sorted(by_source.items(), key=lambda kv: -kv[1]["n"]):
+            print(f"    {src:16} n={c['n']:5}  {100 * c['span'] / c['n']:5.1f}%")
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump({"gold": args.gold, "n_items": n, "n_docs": len(by_doc), "skipped_missing_pdf": missing_pdf,
+                       "skipped_bad_page": bad_page, "page_only": True, "reachable_pct": pct}, f, indent=2)
+        return 0
     print(f"\n{n} gold items ({len(by_doc)} docs)"
           + (f"; {missing_pdf} skipped (pdf absent), {bad_page} bad page ids" if missing_pdf or bad_page else ""))
     print(f"  plain substring     : {pct['plain']:5.1f}%   <- the pessimistic reading")
