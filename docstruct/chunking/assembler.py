@@ -50,6 +50,8 @@ _CITATION_MARK_RE = re.compile(
     r"|\b(?:proceedings|conference|journal)\b)",
     re.MULTILINE,
 )
+# "Exhibit 1", "Exhibit 2" on consecutive pages are headings, not one running header.
+_NUMBERED_HEADING_RE = re.compile(r"(?!page\b)[a-z]+ #\W*")
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 
@@ -80,8 +82,11 @@ def _running_line_ids(blocks: List[Block]) -> Set[str]:
     lines: Dict[tuple, List[Block]] = defaultdict(list)
     for block in blocks:
         if block.label in ("header", "text"):
+            line = _normalize(block.text or "")
+            if _NUMBERED_HEADING_RE.fullmatch(line):
+                continue
             band = round(block.bbox.y0 / config.FURNITURE_Y_TOLERANCE)
-            lines[(_normalize(block.text or ""), band)].append(block)
+            lines[(line, band)].append(block)
     return {
         b.block_id
         for group in lines.values()

@@ -2252,7 +2252,29 @@ PDF stream object ... does not have attribute 'N'`) for both pdfplumber and DocS
 
 **Kept.** Measurement only; no pipeline change.
 
-## Stage 38 -- Columns split at real gutters (2026-12-24)
+## Stage 38 -- Pre-release review and fixes for 0.5.0 (2026-12-24)
+
+Two rounds of adversarial review of the whole package, each finding confirmed by a repro.
+Fixed: password check skipped on a cache hit, shifted page origins, config leaking between
+threads, undocumented errors on damaged PDFs, unbounded table finding, stale and mixed index
+entries, input files overwritten by an export, API keys redirected through `.env`.
+
+The vision detector and its fusion step are removed. Blocks and chunks on 95 OHR-Bench
+documents were identical without them (Actions run 51455199014).
+
+Text after a references heading is now dropped only when it reads like citations
+(`REFERENCE_MIN_CITATION_DENSITY`). OHR-Bench Recall@5: span +0.0014 (p=0.04), region +0.0020
+(p=0.03), page +0.0025 (p=0.009); MRR changes are not significant; FinanceBench has no change
+(run 51460105281). Kept.
+
+The remaining fixes change no chunk on OHR-Bench or FinanceBench, 179 documents (run
+51488275820, before the last three small fixes: `.env`, numbered exhibits, impossible glyphs).
+
+Still open: text beside a table can be dropped when their boxes overlap; parse time grows with
+the square of the number of blocks on a page (2,000 one-word paragraphs take about 13 s);
+pages rotated by 180 degrees come out with reversed characters.
+
+## Stage 39 -- Columns split at real gutters (2026-12-24)
 
 **Problem.** Lines were joined across the page before columns were looked for, so blocks
 crossed the gutter. Columns then came from gaps between block centres, which also moved
@@ -2284,4 +2306,30 @@ Weakest held-out layout: pages mixing one and more columns, 0.791 uninterrupted.
 **Tried and dropped.** Extending a found gutter into weaker neighbours cut tables whose one
 side is prose. Image edges as stop lines broke pages made of image tiles.
 
-**Kept.** Retrieval effect not measured yet; every earlier leaderboard used the old order.
+**Retrieval** (Actions run 51488075199, 525 documents, against the 0.5.0 branch). Mixed at a
+fixed five chunks:
+
+| | mode | before | after | p |
+|---|---|---|---|---|
+| OHR-Bench Recall@5 (3,558) | span / region / page | 0.7903 / 0.7861 / 0.8850 | 0.7912 / 0.7830 / 0.8884 | 0.84 / 0.47 / 0.43 |
+| OHR academic Recall@5 (631) | span / region / page | 0.5499 / 0.5721 / 0.8051 | 0.5277 / 0.5293 / 0.7971 | 0.04 / 0.0009 / 0.53 |
+| UDA-QA all-evidence@5 (745) | span / region / page | 0.8309 / 0.6765 / 0.7544 | 0.7973 / 0.6443 / 0.8040 | 0.03 / 0.09 / 0.003 |
+| FinanceBench MRR (150) | span / region / page | 0.2929 / 0.2071 / 0.2828 | 0.2626 / 0.2007 / 0.2578 | 0.19 / 0.72 / 0.26 |
+| MMLongBench-Doc all-evidence@5 (490) | page | 0.5796 | 0.5653 | 0.38 |
+
+Two causes explain the academic losses. Chunks no longer run past their size limit, so five
+of them hold less text (UDA-QA 2,593 to 2,082 words). And bibliographies are now recognised
+and dropped, as designed: all 12 OHR academic questions whose page disappeared from the
+chunks ask about citations. `KEEP_REFERENCES` keeps them.
+
+At an equal number of words (local, 631 OHR academic questions; 306 evidence rows from 60
+UDA-QA papers), region recall at 1,000 / 1,500 / 2,000 / 2,500 words changes by +0.001 / -0.017 /
+-0.027 / -0.020 on OHR (only -0.027 is significant) and by -0.004 to +0.014 on UDA-QA (none is).
+Page recall changes by +0.051 / +0.016 / -0.001 / +0.009 on OHR and +0.085 / +0.072 / +0.041 /
++0.022 on UDA-QA; the gains at 1,000 words, and at 1,500 on UDA-QA, are significant.
+
+**Kept**, for readable text in the right order, not for a retrieval gain. Chunk sizes were
+not raised to win the losses back at five chunks.
+
+**Limits added in review:** at most `GUTTER_MAX_SPLITS` splits per page, and no splitting when
+most words have zero height.

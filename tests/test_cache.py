@@ -17,7 +17,7 @@ from tests.conftest import make_bbox
 
 def _props():
     return [
-        Proposal("text", 0.7, make_bbox(0, 0, 10, 10), 0, "geo_0_0"),
+        Proposal("text", 0.7, make_bbox(0, 0, 10, 10), 0, "geo_0_0", reading_order=3),
         Proposal("table", 0.8, make_bbox(20, 20, 40, 40), 1, "geo_1_0"),
     ]
 
@@ -25,9 +25,7 @@ def _props():
 def test_proposal_json_roundtrip():
     props = _props()
     restored = proposals_from_json(proposals_to_json(props))
-    assert len(restored) == 2
-    assert restored[0].label == "text"
-    assert restored[1].bbox.x1 == 40
+    assert restored == props
 
 
 def test_file_hash_stable_and_content_sensitive(tmp_path):

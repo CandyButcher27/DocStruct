@@ -225,6 +225,7 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
   misread: columns of fewer than four lines, text beside a chart, and some unruled
   two-column text tables, which are read as columns.
 - The scores above were measured before columns were read separately (version 0.5.0).
+- Text directly beside or below a table can be dropped when their areas overlap.
 - Tables without ruled lines are read as plain text, so row labels and values can
   separate.
 - Long filings take minutes: across 179 benchmark documents, the slowest was a 257-page

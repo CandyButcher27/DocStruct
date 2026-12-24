@@ -2,6 +2,7 @@
 
 import random
 
+from docstruct import config
 from docstruct.geometry.columns import split_regions
 from docstruct.geometry.detector import detect_page
 
@@ -177,3 +178,23 @@ def test_subscript_rows_do_not_hide_a_gutter():
             page.write(x + 60, 104 + i * LINE, "k", size=5.0)
             page.write(x + 70, 108 + i * LINE, "n", size=5.0)
     assert len(texts(page)) == 2
+
+
+def test_hidden_zero_size_text_does_not_make_gutters():
+    page = Page()
+    for n in range(300):
+        page.write((n * 37) % 500, (n * 53) % 700, "hidden", size=0.0)
+    page.prose(50, 550, 100, 2)
+    assert split_regions(page.words) == [page.words]
+
+
+def test_many_stacked_sections_stay_bounded_and_lose_nothing(monkeypatch):
+    monkeypatch.setattr(config, "GUTTER_MAX_SPLITS", 5)
+    page = Page()
+    for n in range(12):
+        page.prose(50, 550, n * 100, 1, "M")
+        page.prose(50, 290, n * 100 + 20, 5, "L")
+        page.prose(310, 550, n * 100 + 20, 5, "R")
+    regions = split_regions(page.words)
+    assert 6 < len(regions) < 24
+    assert sorted(map(id, page.words)) == sorted(id(w) for r in regions for w in r)
