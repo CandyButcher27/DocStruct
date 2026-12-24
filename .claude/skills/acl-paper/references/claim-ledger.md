@@ -7,6 +7,10 @@ or does not ship. Verified against the artifacts on 2026-08-27.
 **Regenerate a row, never retype one.** If a rerun changes a value, update the row
 and `mimi/memory/results.md` together, then the prose.
 
+**Raw files.** Per-question output named below (`reports/ohr_results_*`, `reports/budget/ohr_*`, and the
+folders under `reports/review/`) is in tag `v0.7.0`, not on `main`. `git checkout v0.7.0 -- reports`
+brings it back for `scripts/review_summary.py`, `budget_compare.py` and `make_paper_figures.py`.
+
 ## OHR-Bench — the headline
 
 Source: `reports/ohr_results_{span,page,region}.json`, prose tables in

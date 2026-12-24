@@ -1,10 +1,6 @@
 # DocStruct — consolidated roadmap
 
-Written 2026-08-16. **This file supersedes `futureplans.md` and
-`implementation_plan.md` §1–§7 as the work queue.** Both are kept for their history;
-where they disagree with this file, this file is newer. `to-do.md` remains the short
-"where we are" scratchpad, `notes.md` remains the durable record, and
-`paper/IMPROVING-THIS-PAPER.md` remains the paper-specific plan.
+Written 2026-08-16. `notes.md` is the durable record of what was measured and kept.
 
 Every item below was checked against the code on 2026-08-16, not carried forward on
 faith. Several items in the older files were already done and are marked as such.
@@ -88,7 +84,7 @@ from `--dump-scores` runs, no GPU.
 
 ### 3.1 The 14-flag gated sweep
 Every gated feature in `config.py` is shipped, unit-tested and default-OFF because
-nothing measured it. `scripts/_sweep.sh`. Outstanding for three sessions.
+nothing measured it. Run each with `scripts/ablate.py --set FLAG=True`.
 
 ### 3.3 FinanceBench for borderless tables only
 Not a retrieval leaderboard (`notes.md` Stage 19). The removed vision detector found
