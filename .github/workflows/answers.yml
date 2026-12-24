@@ -1,0 +1,36 @@
+name: answer prompts
+
+on:
+  push:
+    branches: ["bench/answers"]
+
+permissions:
+  contents: read
+
+jobs:
+  prompts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      NLTK_DATA: /home/runner/nltk_data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bench-setup
+        with:
+          extra: pymupdf
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/ohrbench/*.pdf
+            data/financebench/*.pdf
+          key: ab-pdfs-v1
+          fail-on-cache-miss: true
+      - run: python scripts/answer_prompts.py --pdfs data/financebench --shard ${{ matrix.shard }} --of 12 --out prompts-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prompts-${{ matrix.shard }}
+          path: prompts-*.json
