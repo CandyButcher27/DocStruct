@@ -36,9 +36,9 @@ class RetrievalResult:
 
     def citation(self) -> str:
         location = self.section_path or "(root)"
-        pages = f"page {self.page_num}"
+        pages = f"page {self.page_num + 1}"
         if self.page_end is not None and self.page_end != self.page_num:
-            pages = f"pages {self.page_num}-{self.page_end}"
+            pages = f"pages {self.page_num + 1}-{self.page_end + 1}"
         return f"[{location}] ({pages}, score {self.score:.2f})"
 
 

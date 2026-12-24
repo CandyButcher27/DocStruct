@@ -64,6 +64,13 @@ CAPTION_MAX_DISTANCE = 100.0
 # run together ("IreneAmerini1,ElenaBalashova2"). Scaling the tolerance by font size
 # instead fixes small text without over-splitting large headings.
 TEXT_X_TOLERANCE_RATIO = 0.15
+# A subscript or superscript is this small next to the character it follows, and this
+# close to it (ems). The lower bound keeps the text beside a drop cap out. On the tuning
+# half of the olmOCR order tests the rule takes 0.853 to 0.875; 0.5, 0.75-0.95 and
+# 0.1-0.5 in place of the three values below give 0.869, 0.875 and 0.872-0.875.
+SCRIPT_MIN_SIZE = 0.4
+SCRIPT_MAX_SIZE = 0.85
+SCRIPT_MAX_GAP = 0.25
 # Collapse the duplicated offset glyphs that faux-bold rendering produces
 # ("Trannsfer hhave mmeanings") with pdfplumber's page.dedupe_chars before
 # extraction. Fixes the doubled-glyph bug on doc1. [MEASURE on doc1 + full ablation]
@@ -130,6 +137,7 @@ PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
+HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
 # Font-weight markers that signal emphasis (headers), beyond plain "bold".
 BOLD_FONT_MARKERS = ("bold", "black", "heavy", "semibold", "medium", "-medi")
 HEADER_BOLD_BONUS = 0.05        # confidence bump for bold headers
@@ -311,6 +319,11 @@ EMBEDDING_PREFIXES = {
 }
 COLLECTION_NAME = "docstruct"
 RETRIEVAL_TOP_K = 5
+
+# docstruct.rag(): BM25 with the usual constants, the ones the benchmark ran with.
+BM25_K1 = 1.5
+BM25_B = 0.75
+RAG_MAX_WORDS = 2000  # the larger of the two budgets the benchmark reports
 
 # --- LLM (eval-only: Q&A generation + optional judge; never in the pipeline) ---
 LLM_MODEL = "gpt-oss:120b"      # Ollama cloud, open-weights; override via DOCSTRUCT_LLM_MODEL

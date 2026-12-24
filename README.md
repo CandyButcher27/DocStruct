@@ -79,9 +79,21 @@ pip install "docstruct-rag[all]"          # everything incl. benchmark tooling
 
 ## Quickstart
 
+Ask questions about a PDF with any LLM. The plain install is enough; no model is downloaded.
+
 ```python
 import docstruct
 
+pdf = docstruct.rag("report.pdf")             # or a list of PDFs
+answer = pdf.ask("What was revenue in 2023?", llm=my_llm)   # my_llm: prompt in, answer out
+
+pdf.prompt("What was revenue in 2023?")       # the prompt itself, to send yourself
+pdf.search("What was revenue in 2023?")       # the passages, each with .text and .citation
+```
+
+Or work with the parsed document:
+
+```python
 doc = docstruct.parse("paper.pdf")
 doc = docstruct.parse("locked.pdf", password="secret")
 

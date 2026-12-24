@@ -27,6 +27,7 @@ from docstruct.errors import (
     InvalidPDFError,
 )
 from docstruct.pipeline import PipelineResult, run_pipeline
+from docstruct.search import Passage, Rag, rag
 from docstruct.schema import (
     Block,
     BoundingBox,
@@ -57,6 +58,9 @@ __all__ = [
     "parse",
     "parse_bytes",
     "parse_many",
+    "rag",
+    "Rag",
+    "Passage",
     "run_pipeline",
     "PipelineResult",
     "Document",

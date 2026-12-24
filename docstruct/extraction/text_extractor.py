@@ -29,6 +29,48 @@ def _clean_text(text: str) -> str:
     return text
 
 
+def attach_scripts(chars: List[dict]) -> None:
+    """Move subscripts and superscripts onto the row of the character they follow.
+
+    ``chars`` are in drawing order, which puts a script right after its base. A script
+    under or over another one (a small fraction, or both limits of a sum) is left alone,
+    together with its partner: on one row their characters would interleave.
+    """
+    base, run = None, []
+    for char in [*chars, None]:
+        if char is not None and base is not None and _is_small_beside(char, base):
+            end = (run[-1] if run else base)["x1"]
+            middle = (char["top"] + char["bottom"]) / 2
+            if (
+                base["top"] <= middle <= base["bottom"]
+                and abs(char["x0"] - end) <= config.SCRIPT_MAX_GAP * base["size"]
+            ):
+                run.append(char)
+                continue
+            if (
+                run and run[0]["x0"] < char["x1"] and char["x0"] < end
+                and abs(char["top"] - base["top"]) < base["size"]
+            ):
+                run, base = [], None
+                continue
+        for script in run:
+            for key in ("top", "bottom", "doctop"):
+                script[key] = base[key]
+        run = []
+        base = char
+
+
+def _is_small_beside(char: dict, base: dict) -> bool:
+    low, high = (r * base["size"] for r in (config.SCRIPT_MIN_SIZE, config.SCRIPT_MAX_SIZE))
+    return (
+        low <= char["size"] <= high
+        and char["upright"]
+        and base["upright"]
+        and not char["text"].isspace()
+        and not base["text"].isspace()
+    )
+
+
 def crop_objects(page, bbox: BoundingBox, kinds=("char",)):
     """``page.crop`` clamped to the page and holding only ``kinds``, or None if empty.
 

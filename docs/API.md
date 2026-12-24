@@ -47,6 +47,39 @@ Same PDF in, same chunks out. No LLM is called anywhere on this path.
 
 ## Entry points
 
+### `rag(pdf, **options) -> Rag`
+
+From a PDF, or a list of them, to a prompt for any LLM. `options` are those of `parse`.
+
+```python
+pdf = docstruct.rag("report.pdf")
+
+pdf.search(question, max_words=2000)   # list[Passage], best first
+pdf.prompt(question, max_words=2000)   # question + numbered passages, as one string
+pdf.ask(question, llm, max_words=2000) # llm(prompt); llm is any function str -> str
+pdf.documents                          # the parsed Documents
+```
+
+A `Passage` has `.text`, `.citation` ("report.pdf, page 4, Results"), `.score`, `.source` and
+`.chunk`. The last passage is cut to stay inside `max_words`; `.chunk.content` is the whole text.
+
+For example, with the Anthropic SDK:
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+
+def my_llm(prompt):
+    reply = client.messages.create(model="claude-opus-5-6", max_tokens=4000,
+                                   messages=[{"role": "user", "content": prompt}])
+    return "".join(b.text for b in reply.content if b.type == "text")
+```
+
+Search matches words (BM25), so ask with the words the document uses. Documents shorter than
+`max_words` are passed whole. If no word of the question occurs, you get the start of the text.
+A PDF without text raises `EmptyDocumentError`.
+
 ### `parse(pdf_path, **options) -> Document`
 
 The main entry point.
