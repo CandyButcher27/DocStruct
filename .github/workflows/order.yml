@@ -1,0 +1,37 @@
+name: reading order
+
+# Reading order of DocStruct, other tools and two controls on real multi-column pages
+# (olmOCR-bench). Push to a branch named bench/order-<name>. See scripts/score_order.py.
+
+on:
+  push:
+    branches: ["bench/order-**"]
+
+permissions:
+  contents: read
+
+env:
+  NLTK_DATA: /home/runner/nltk_data
+
+jobs:
+  order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [docstruct, rowwise, stream, pymupdf4llm, unstructured, docling]
+    name: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bench-setup
+        with:
+          extra: ${{ matrix.system == 'docling' && 'docling' || '' }}
+          constraints: ${{ matrix.system == 'docling' && ' ' || '-c .github/bench-constraints.txt' }}
+      - run: python scripts/fetch_olmocr_order.py
+      - run: python scripts/score_order.py --system ${{ matrix.system }} --out order-${{ matrix.system }}.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order-${{ matrix.system }}
+          path: order-*.json
+          retention-days: 90

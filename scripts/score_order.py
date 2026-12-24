@@ -8,6 +8,7 @@ hyphenation, spacing and punctuation never decide a test. A page that raises sco
     python scripts/score_order.py --out reports/order.json
     python scripts/score_order.py --set GUTTER_MIN_LINES=6
     python scripts/score_order.py --system rowwise     # control: ignores columns
+    python scripts/score_order.py --system pymupdf4llm # another tool
     python scripts/score_order.py --system stream      # control: order of the PDF's own text stream
 
 Not comparable with the olmOCR leaderboard: they keep punctuation, consider every fuzzy
@@ -27,6 +28,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+
+
+# Other tools, through the adapters of the retrieval benchmark: their chunks in order.
+TOOLS = ("pymupdf4llm", "unstructured", "docling")
 
 
 def squash(text):
@@ -85,6 +90,9 @@ def outcome(test, hay):
     return "pass" if min(before) < max(after) else "wrong order"
 
 
+_loaded = {}   # one per worker process: Docling loads models
+
+
 def page_text(path, system, overrides):
     if system == "rowwise":
         import pdfplumber
@@ -95,6 +103,12 @@ def page_text(path, system, overrides):
         import pypdfium2
 
         return "\n".join(p.get_textpage().get_text_range() for p in pypdfium2.PdfDocument(path))
+    if system in TOOLS:
+        if system not in _loaded:
+            from docstruct.eval.adapters import build_adapter
+
+            _loaded[system] = build_adapter(system)
+        return "\n".join(c.text for c in _loaded[system].chunk(path))
     import docstruct
 
     return docstruct.parse(path, config=overrides or None).text
@@ -112,7 +126,7 @@ def score_page(job):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=ROOT / "data" / "olmocr_order")
-    ap.add_argument("--system", choices=("docstruct", "rowwise", "stream"), default="docstruct")
+    ap.add_argument("--system", choices=("docstruct", "rowwise", "stream", *TOOLS), default="docstruct")
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="config override")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--limit", type=int, default=0, help="first N pages")
