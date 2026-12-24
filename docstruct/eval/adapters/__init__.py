@@ -12,7 +12,10 @@ from typing import Dict, List, Optional
 from docstruct.eval.adapters.base import ChunkAdapter, EvalChunk
 from docstruct.eval.adapters.docstruct_adapter import DocStructAdapter
 from docstruct.eval.adapters.langchain_adapter import LangChainAdapter
-from docstruct.eval.adapters.pymupdf4llm_adapter import PyMuPDF4LLMAdapter
+from docstruct.eval.adapters.pymupdf4llm_adapter import (
+    PyMuPDF4LLMAdapter,
+    PyMuPDF4LLMChunksAdapter,
+)
 
 # docling is intentionally out of the default set: it is by far the slowest tool
 # (60s+/doc, out-of-memory crashes on some pages) and consistently last, so it costs
@@ -31,6 +34,8 @@ def build_adapter(name: str, cache_dir: Optional[str] = None) -> ChunkAdapter:
         return LangChainAdapter()
     if name == "pymupdf4llm":
         return PyMuPDF4LLMAdapter()
+    if name == "pymupdf4llm_chunks":
+        return PyMuPDF4LLMChunksAdapter()
     if name == "unstructured":
         from docstruct.eval.adapters.unstructured_adapter import UnstructuredAdapter
         return UnstructuredAdapter()
