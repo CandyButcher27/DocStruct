@@ -362,11 +362,17 @@ def parse_many(
     guaranteed either way.
 
     Options are pickled to the workers, so ``on_page`` must be a module-level function
-    here, not a lambda; it runs in the worker process.
+    here, not a lambda; it runs in the worker process. Call this from a script only under
+    ``if __name__ == "__main__":``, because each worker imports the script.
     """
     import concurrent.futures as cf
+    import multiprocessing
 
     from docstruct import config as _config
+
+    # Not the Linux default, fork: a worker forked while another thread holds a lock can
+    # hang for ever, and the pool then never shuts down.
+    spawn = multiprocessing.get_context("spawn")
 
     # Worker processes do not inherit a surrounding config.override().
     if overrides := {**_config.active_overrides(), **(kwargs.get("config") or {})}:
@@ -377,7 +383,7 @@ def parse_many(
         raise ValueError("on_error must be 'raise' or 'return'")
 
     def results():
-        with cf.ProcessPoolExecutor(max_workers=workers) as ex:
+        with cf.ProcessPoolExecutor(max_workers=workers, mp_context=spawn) as ex:
             futures = {ex.submit(parse, p, **kwargs): p for p in paths}
             try:
                 for fut in cf.as_completed(futures):
