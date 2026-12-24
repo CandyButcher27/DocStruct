@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,7 +20,11 @@ from docstruct.document import Document, parse
 from docstruct.errors import EmptyDocumentError
 from docstruct.schema import Chunk
 
-_TOKEN_RE = re.compile(r"\d[\d,.]*\d|\w+")
+# ``\w`` leaves out the vowel signs of Indian scripts, which would cut every word at them.
+_MARKS = "".join(
+    chr(c) for c in range(0x300, 0x1100) if unicodedata.category(chr(c)) in ("Mn", "Mc")
+)
+_TOKEN_RE = re.compile(rf"\d[\d,.]*\d|[\w{_MARKS}]+")
 _STOP_WORDS = frozenset(
     "a an and are as at be by did do does for from how in is it its of on or that the this to "
     "was were what when where which who why will with".split()
@@ -36,7 +41,9 @@ Answer:"""
 
 
 def tokens(text: str) -> List[str]:
-    words = (w for w in _TOKEN_RE.findall(text.lower()) if w not in _STOP_WORDS)
+    # One spelling for letters that Unicode can write in two ways (\u0958 and \u0915\u093c).
+    text = unicodedata.normalize("NFC", text.lower()).replace("\u200c", "").replace("\u200d", "")
+    words = (w for w in _TOKEN_RE.findall(text) if w not in _STOP_WORDS)
     return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words]
 
 
@@ -82,7 +89,7 @@ class Rag:
         if not self._chunks:
             raise EmptyDocumentError(
                 f"no text in {', '.join(d.path for d in self.documents) or 'an empty list'}. "
-                "A scanned PDF needs OCR first, for example with ocrmypdf."
+                'A scanned PDF needs OCR: pass extraction_backend="paddleocr" or "tesseract".'
             )
         self._words = [len(c.content.split()) for _, c in self._chunks]
         counts = [Counter(tokens(c.content)) for _, c in self._chunks]
@@ -96,6 +103,11 @@ class Rag:
 
     def __repr__(self) -> str:
         return f"Rag({[d.path for d in self.documents]!r}, chunks={len(self._chunks)})"
+
+    @property
+    def chunks(self) -> List[Dict]:
+        """Every chunk as a dictionary, see :meth:`docstruct.document.Document.records`."""
+        return [record for document in self.documents for record in document.records()]
 
     def _rank(self, question: str) -> Dict[int, float]:
         scores: Dict[int, float] = defaultdict(float)

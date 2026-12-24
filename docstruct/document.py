@@ -29,6 +29,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, Un
 
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.extraction.table_extractor import table_to_markdown
+from docstruct.utils.geometry import turn_back
 from docstruct.schema import Block, BoundingBox, Chunk, SectionPath
 
 _MD_ESCAPE_RE = re.compile(r"([#|*_`])")
@@ -77,7 +78,10 @@ class Document:
 
     @property
     def _ordered_blocks(self) -> List[Block]:
-        return sorted(self.blocks, key=lambda b: b.reading_order)
+        """What there is to read, in order: every block but running headers and footers."""
+        return sorted(
+            (b for b in self.blocks if b.label != "furniture"), key=lambda b: b.reading_order
+        )
 
     @property
     def text(self) -> str:
@@ -153,6 +157,46 @@ class Document:
     def chunks_of_type(self, chunk_type: str) -> List[Chunk]:
         """Chunks of one kind: ``text``, ``table``, ``figure_caption``, ``abstract``."""
         return [c for c in self.chunks if c.chunk_type == chunk_type]
+
+    def records(self) -> List[Dict]:
+        """The chunks as plain dictionaries, each with the places it was read from.
+
+        Pages count from 1 here, as a reader counts them. ``source_regions`` are boxes in
+        points from the top left corner of the page.
+        """
+        by_id = {b.block_id: b for b in self.blocks}
+        ocr = self.diagnostics.get("ocr") or {}
+        out = []
+        for chunk in self.chunks:
+            path = chunk.section_path
+            last = chunk.page_num if chunk.page_end is None else chunk.page_end
+            regions = []
+            for block in (by_id[i] for i in chunk.source_block_ids if i in by_id):
+                box = block.bbox
+                parts = block.parts or [
+                    {"page": block.page_num, "bbox": [box.x0, box.y0, box.x1, box.y1]}
+                ]
+                for part in parts:
+                    if not chunk.page_num <= part["page"] <= last:
+                        continue
+                    skew = ocr.get(str(part["page"]), {}).get("skew", 0.0)
+                    regions.append({
+                        "page": part["page"] + 1,
+                        "bbox": [round(v, 1) for v in turn_back(part["bbox"], skew, box)],
+                        "type": block.label,
+                    })
+            metadata = {k: v for k, v in chunk.metadata.items() if k not in ("h1", "h2", "h3")}
+            out.append({
+                "id": chunk.chunk_id,
+                "text": chunk.content,
+                "type": chunk.chunk_type,
+                "section": [name for name in (path.h1, path.h2, path.h3) if name],
+                "page_start": chunk.page_num + 1,
+                "page_end": last + 1,
+                "metadata": {"source": self.path, **metadata},
+                "source_regions": regions,
+            })
+        return out
 
     def sections(self) -> List[str]:
         """Distinct section paths present, in first-appearance order."""
