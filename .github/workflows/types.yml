@@ -1,0 +1,81 @@
+name: document types
+
+# DocStruct on each kind of document, before (.github/types.json "base") and after (the
+# pushed commit). Push to a branch named bench/types-<name>. See scripts/score_types.py.
+
+on:
+  push:
+    branches: ["bench/types-**"]
+
+concurrency:
+  group: types-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.read.outputs.base }}
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          jq -r '"base=" + .base' .github/types.json >> "$GITHUB_OUTPUT"
+          jq -c '"matrix=" + (.jobs | tostring)' -r .github/types.json >> "$GITHUB_OUTPUT"
+
+  score:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.suite }} ${{ matrix.backend }}
+    env:
+      ARGS: ${{ matrix.suite }} --backend ${{ matrix.backend }} --limit ${{ matrix.limit }} --seed ${{ matrix.seed || 0 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: needs.plan.outputs.base != ''
+        with:
+          ref: ${{ needs.plan.outputs.base }}
+          path: ref-base
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: |
+          pip install -e ".[ocr]" pyarrow huggingface_hub rapidfuzz
+          if [ "${{ matrix.backend }}" = tesseract ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q tesseract-ocr tesseract-ocr-all
+          fi
+      # What a model read does not change with the code after it, so later runs reuse it.
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: types-${{ matrix.suite }}-${{ matrix.backend }}-${{ github.sha }}
+          restore-keys: types-${{ matrix.suite }}-${{ matrix.backend }}-
+      - name: After
+        run: python scripts/score_types.py $ARGS --out after.json | tee summary.md
+      - name: Before
+        if: needs.plan.outputs.base != ''
+        run: |
+          PYTHONPATH=ref-base python -c "import docstruct; print(docstruct.__file__)"
+          PYTHONPATH=ref-base python scripts/score_types.py $ARGS --out before.json
+          (echo; python scripts/score_types.py --compare before.json after.json) | tee -a summary.md
+      - run: (echo "## ${{ matrix.suite }}, ${{ matrix.backend }}"; echo; cat summary.md) >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: types-${{ matrix.suite }}-${{ matrix.backend }}-${{ matrix.seed || 0 }}
+          path: |
+            after.json
+            before.json
+            summary.md
+          retention-days: 90

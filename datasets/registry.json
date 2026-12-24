@@ -1,0 +1,53 @@
+{
+  "omnidocbench": {
+    "covers": ["scanned", "tables", "charts", "magazines", "presentations", "mixed"],
+    "gold": "blocks with labels, reading order, text, table HTML",
+    "repo": "opendatalab/OmniDocBench",
+    "revision": "aa1ee96d106dbe53d0ae59474d75c6e6d9b53fec",
+    "loader": "omnidocbench",
+    "license": "research only, not redistributable"
+  },
+  "doclaynet": {
+    "covers": ["manuals", "charts", "mixed"],
+    "gold": "digital PDF pages with layout boxes, by document category",
+    "repo": "docling-project/DocLayNet-v1.2",
+    "revision": "0daf93102e2efce76c3e11a274a5e0d0969391d3",
+    "files": "data/test-*.parquet",
+    "loader": "doclaynet",
+    "license": "CDLA-Permissive-1.0"
+  },
+  "funsd": {
+    "covers": ["scanned", "forms"],
+    "gold": "words, key-value links",
+    "url": "https://guillaumejaume.github.io/FUNSD/dataset.zip",
+    "loader": "funsd",
+    "license": "non-commercial research"
+  },
+  "pubtabnet": {
+    "covers": ["tables"],
+    "gold": "cell grid with spans",
+    "repo": "docling-project/PubTabNet_OTSL",
+    "revision": "c6b519724c09c81dc4797b742826681ebf5c7dde",
+    "files": "data/val-*.parquet",
+    "loader": "table_images",
+    "license": "CDLA-Permissive-1.0"
+  },
+  "fintabnet": {
+    "covers": ["tables"],
+    "gold": "cell grid with spans",
+    "repo": "docling-project/FinTabNet_OTSL",
+    "revision": "1fe37f0f9478b4c571c51c5c4d11e3ef357e75c4",
+    "files": "data/test-*.parquet",
+    "loader": "table_images",
+    "license": "CDLA-Permissive-1.0"
+  },
+  "indic_ocr_bench": {
+    "covers": ["scanned", "indic"],
+    "gold": "page text in 22 Indian languages and English",
+    "repo": "sarvamai/indic-ocr-bench",
+    "revision": "84ce7ce447456a92bcbf25f3c0a55d6a5a44a24b",
+    "files": "small_representative/*.parquet",
+    "loader": "indic_pages",
+    "license": "see dataset card"
+  }
+}
