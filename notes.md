@@ -2589,8 +2589,24 @@ before it. It keeps the FinanceBench design at the cost of a small loss on OHR-B
 span. **Not kept:** small tables in the text, repeated header rows in split tables (no gain),
 and merging over page breaks (about 1 true continuation in 27 candidate pairs, 501 pages).
 
-**Limits.** The exact code kept has no four-corpus run: 51540731410 predates three commits
-(malformed numbers, captions, section headings) and lost six documents to a crash fixed
-since. The choice of chunk design was made on OHR-Bench documents of both halves. Known
+**The exact combination.** Run 51566190118 compares 0.7.0 with and without this stage (headings
+and text fixes in both), four corpora, no failed document, parse time 1.01 to 1.03 times.
+Change in recall at 2,000 words, interval by document:
+
+| | n | without | with | change |
+|---|---|---|---|---|
+| OHR-Bench span | 3,558 | 0.808 | 0.802 | -0.006* [-0.011, -0.000] |
+| OHR-Bench region | 3,558 | 0.787 | 0.783 | -0.004 [-0.011, +0.005] |
+| OHR-Bench page | 3,558 | 0.887 | 0.891 | +0.004 [-0.005, +0.014] |
+| OHR academic region | 631 | 0.614 | 0.588 | -0.026* [-0.044, -0.007] |
+| OHR finance span | 736 | 0.629 | 0.613 | -0.016* [-0.027, -0.005] |
+| OHR manual page | 676 | 0.956 | 0.946 | -0.011* [-0.022, -0.000] |
+| FinanceBench span | 150 | 0.369 | 0.417 | +0.048 [-0.014, +0.113] |
+| FinanceBench region | 150 | 0.321 | 0.398 | +0.077* [+0.023, +0.138] |
+| FinanceBench page | 150 | 0.409 | 0.491 | +0.081* [+0.021, +0.145] |
+| UDA-QA region | 745 | 0.727 | 0.725 | -0.002 [-0.020, +0.016] |
+| MMLongBench-Doc page | 490 | 0.669 | 0.673 | +0.004 [-0.017, +0.025] |
+
+**Limits.** The choice of chunk design was made on OHR-Bench documents of both halves. Known
 misses: exhibit lists, tables of text without numbers, tables beside prose. Known false
 tables: chart axes on slides, and equations.
