@@ -12,7 +12,7 @@ from tests.raw_pdf import text, write_pdf
 
 def _doc(*contents, path="a.pdf"):
     return Document(path, [], [
-        Chunk(f"c{i}", "text", c, SectionPath("Results"), i, i, [], {}, i) for i, c in enumerate(contents)
+        Chunk(f"c{i}", "text", c, SectionPath("Main\nResults"), i, i, [], {}, i) for i, c in enumerate(contents)
     ], {})
 
 
@@ -24,7 +24,7 @@ def test_best_passage_comes_first_and_the_budget_holds():
     found = r.search("What were the revenues?", max_words=60)
     assert found[0].text.startswith("Revenue was 4,200")
     assert sum(len(p.text.split()) for p in found) == 60
-    assert found[0].citation == "a.pdf, page 2, Results"
+    assert found[0].citation == "a.pdf, page 2, Main Results"
 
 
 def test_a_cut_passage_keeps_its_line_breaks():

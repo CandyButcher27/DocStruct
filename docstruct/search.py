@@ -62,7 +62,7 @@ class Passage:
         first = self.chunk.page_num + 1
         last = first if self.chunk.page_end is None else self.chunk.page_end + 1
         path = self.chunk.section_path
-        section = " > ".join(p for p in (path.h1, path.h2, path.h3) if p)
+        section = " > ".join(" ".join(p.split()) for p in (path.h1, path.h2, path.h3) if p)
         pages = f"page {first}" if first == last else f"pages {first}-{last}"
         return ", ".join(p for p in (os.path.basename(self.source), pages, section) if p)
 
