@@ -50,3 +50,11 @@ def test_text_inside_a_ruled_table_is_not_repeated_as_a_block(tmp_path):
     assert _count(doc, "640x0") == _count(doc, "540x4") == 1
 
 
+def test_shaded_paragraph_is_not_a_table(tmp_path):
+    doc = _parse(
+        tmp_path,
+        _rules([72, 540], [710, 680, 650]),
+        text(76, 690, "A shaded box around a paragraph has one cell per row"),
+        text(76, 660, "so it says nothing about columns and stays in the text."),
+    )
+    assert "table" not in [b.label for b in doc.blocks]

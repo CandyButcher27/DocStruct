@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import defaultdict
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 from pdfplumber.table import (
     Table,
@@ -18,6 +18,7 @@ from pdfplumber.table import (
 
 from docstruct import config
 from docstruct.extraction.text_extractor import _text_kwargs, crop_objects
+from docstruct.geometry.tables import is_number, text_grid
 from docstruct.schema import Block
 
 
@@ -66,19 +67,49 @@ def _extract_tables(page, settings: dict | None) -> List[List[List[str | None]]]
 
 # Everything table finding reads: characters plus the three edge sources.
 _TABLE_KINDS = ("char", "line", "rect", "curve")
-_TEXT_STRATEGY = {"vertical_strategy": "text", "horizontal_strategy": "text"}
 
 
-def extract_table(region) -> List[List[str]] | None:
-    """Return the largest table grid found inside a cropped page region, or None."""
+def _ruled_grid(region) -> List[List[str]] | None:
     tables = _extract_tables(region, config.TABLE_SETTINGS or None)
-    if not tables and config.TABLE_TEXT_STRATEGY_FALLBACK:
-        # Borderless table: no ruled grid. Retry with the text-alignment strategy.
-        tables = _extract_tables(region, {**config.TABLE_SETTINGS, **_TEXT_STRATEGY})
     if not tables:
         return None
     best = max(tables, key=lambda t: len(t) * (len(t[0]) if t else 0))
     return [[(cell or "").strip() for cell in row] for row in best]
+
+
+def _word_grid(region) -> List[List[str]] | None:
+    upright = region.filter(lambda obj: obj.get("upright", True))
+    return text_grid(upright.extract_words(**_text_kwargs()))
+
+
+def _is_sound(ruled: List[List[str]], raw: str) -> bool:
+    """Whether the rules draw the whole grid: no words outside it, no rows inside a cell."""
+    stacked = any(
+        sum(is_number(line.strip()) for line in cell.splitlines()) >= config.TABLE_STACKED_NUMBERS
+        for row in ruled
+        for cell in row
+    )
+    return not stacked and _grid_covers_region(serialize_table(ruled), raw)
+
+
+def _best_grid(region, raw: str) -> Tuple[List[List[str]] | None, bool]:
+    """The region's grid, and whether it is the ruled one."""
+    ruled = _ruled_grid(region)
+    if ruled and _is_sound(ruled, raw):
+        return ruled, True
+    if grid := _word_grid(region):
+        return grid, False
+    # One cell per line: no columns, but nothing missing either.
+    return [[line] for line in raw.splitlines()] if ruled else None, False
+
+
+def extract_table(region) -> List[List[str]] | None:
+    """Return the cell grid of a cropped table region, or None.
+
+    The ruled grid is used when it is complete; otherwise the rules are only partial and
+    the grid is built from the word positions.
+    """
+    return _best_grid(region, region.extract_text(**_text_kwargs()) or "")[0]
 
 
 def _md_cell(cell: str) -> str:
@@ -220,14 +251,9 @@ def populate_tables(page, blocks: List[Block]) -> None:
         if region is None:
             continue
         raw = (region.extract_text(**_text_kwargs()) or "").strip()
-        grid = extract_table(region)
-        if grid:
-            rendered = serialize_table(grid)
-            # Prefer the structured render, but never at the cost of losing rows.
-            if _grid_covers_region(rendered, raw):
-                block.table_data, block.text = grid, rendered
-            else:
-                # One cell per line: no columns, but nothing missing either.
-                block.table_data, block.text = [[line] for line in raw.splitlines()], raw
-        elif raw:
-            block.text = raw
+        block.table_data, is_ruled = _best_grid(region, raw)
+        # Unless a ruled grid holds every character, the page's own lines stay the text:
+        # nothing is lost, and joining a wrapped cell cannot move words.
+        plain = table_to_plaintext(block.table_data) if is_ruled else ""
+        complete = sorted("".join(plain.split())) == sorted("".join(raw.split()))
+        block.text = serialize_table(block.table_data) if complete else raw or None

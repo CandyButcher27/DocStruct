@@ -151,15 +151,46 @@ FIGURE_OVERLAP_BY_AREA = False
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
-# the region, fall back to raw region text so no rows are silently dropped.
+# the region, build the grid from the words instead.
 TABLE_GRID_MIN_COVERAGE = 0.85
-# When ruled-line extraction finds no grid, retry with pdfplumber's text strategy so
-# borderless tables get a grid. The TABLE_GRID_MIN_COVERAGE guard still protects against a bad
-# grid replacing good raw text. [MEASURE + eyeball financial-domain PDFs]
-TABLE_TEXT_STRATEGY_FALLBACK = False
 # Extra settings forwarded to pdfplumber find_tables()/extract_tables() (snap/join
 # tolerance, etc.). Empty = pdfplumber defaults. A home for tuning the corpus reaches.
 TABLE_SETTINGS: dict = {}
+# --- Tables without a ruled grid (geometry/tables.py) ---
+# Lengths are in median word heights. Chosen on the tuning half of FinTabNet (96 pages,
+# 115 tables), ICDAR 2013 (146 pages, 101 tables) and 195 pages without a table. "F1" is
+# cell adjacency inside the gold box, FinTabNet / ICDAR.
+# A wider gap starts a new cell. F1 0.876 / 0.903; at 1.3 it is 0.872 / 0.889.
+TABLE_CELL_GAP = 1.0
+# Enough between two numbers, or on a column separator. At 0.25 F1 is 0.845 / 0.880.
+TABLE_NARROW_GAP = 0.35
+# Narrowest empty strip between two columns. At 0.5 F1 is 0.865 / 0.900.
+TABLE_COLUMN_GAP = 0.2
+# One cell per this many rows may cross a separator. With none, 0.874 / 0.892; with one
+# per 10 rows, 0.876 / 0.903; per 5 rows, 0.879 / 0.913.
+TABLE_ROWS_PER_CROSSING = 5
+# With 4, recall on FinTabNet falls from 0.870 to 0.757. Two rows pass only with two
+# full number columns.
+TABLE_MIN_DATA_ROWS = 3
+# Share of numbers that makes a column numeric. At 0.4 tables appear on 3 more of the
+# pages without one; 0.8 changes nothing.
+TABLE_NUMERIC_SHARE = 0.6
+# Share of rows a column must fill. At 0.3 there are 5 more false tables, 0.7 gains none.
+TABLE_COLUMN_FILL = 0.5
+# Longest text, in characters, that can stand as a value ("Yes", "Level 2"). At 20 ICDAR
+# precision falls from 0.897 to 0.882; at 6 FinTabNet precision falls from 0.662 to 0.649.
+TABLE_SHORT_CELL = 12
+# Rows without a value inside a table. At 1 tables break up: ICDAR recall 0.921, not 0.950.
+TABLE_MAX_LABEL_ROWS = 3
+# Largest step from row to row. ICDAR recall is 0.941 at 2.4, 0.950 at 3.2, 0.960 at 4.5.
+TABLE_ROW_GAP = 4.5
+# At 3 ICDAR recall is 0.941, not 0.950; 10 changes nothing.
+TABLE_MAX_HEADER_ROWS = 6
+# Largest step between the lines of one wrapped cell. At 1.2 F1 is 0.870 / 0.892.
+TABLE_WRAP_PITCH = 1.4
+# This many numbers on lines of their own in a ruled cell mean the rules miss the rows.
+# Without the check F1 end to end on ICDAR is 0.866, not 0.881.
+TABLE_STACKED_NUMBERS = 3
 # Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
 # 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
 # gets no table detection: its text is kept as text blocks and a warning is logged.

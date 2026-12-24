@@ -150,7 +150,8 @@ def test_partial_grid_loses_no_text_in_tables_or_markdown(monkeypatch):
             return raw
 
     monkeypatch.setattr(te, "crop_objects", lambda page, bbox, kinds: Region())
-    monkeypatch.setattr(te, "extract_table", lambda region: [["Model", "Score"]])
+    monkeypatch.setattr(te, "_ruled_grid", lambda region: [["Model", "Score"]])
+    monkeypatch.setattr(te, "_word_grid", lambda region: None)
     block = _tbl_block("t", 0, 0, None)
     te.populate_tables(None, [block])
     assert block.text == raw
