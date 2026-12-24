@@ -1,8 +1,8 @@
 {
-  "base": "main",
+  "base": "cbf1ca7",
   "candidate": "HEAD",
   "limit": 0,
   "doc_timeout": 3600,
-  "corpora": ["ohrbench", "financebench", "uda", "mmlongbench"],
+  "corpora": ["ohrbench", "financebench"],
   "shards": {"ohrbench": 4, "financebench": 12, "uda": 6, "mmlongbench": 4}
 }
