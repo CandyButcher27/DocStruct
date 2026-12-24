@@ -210,6 +210,10 @@ FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition b
 # this setting for +0.027 MRR. 200/500 sits on the Pareto front: it beats every
 # larger setting except 600/800 on MRR while staying cheaper to feed to an LLM.
 # See notes.md "Stage 4" for the full grid.
+# 100/250 (overlap 40) suits a retriever that fills a word budget instead of taking five
+# chunks. Held-out questions with evidence on 2+ pages, 2,000 words: page recall 0.813 ->
+# 0.889 on UDA-QA (n=127), region recall unchanged. At five chunks it loses 0.10 to 0.13
+# all-evidence recall there, so it is not the default (notes.md Stage 40).
 MAX_CHUNK_TOKENS = 500
 CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
@@ -258,6 +262,7 @@ KEEP_REFERENCES = True
 # opening loses the sentence before it) is real, but with MIN_CHUNK_TOKENS in place
 # most boundaries are already crossed rather than cut, so the overlap mostly adds
 # duplicated text that competes with its own source chunk. Off. See notes.md Stage 7.
+# Measured again on public gold (Stage 40): no effect on held-out documents.
 OVERLAP_ON_BOUNDARY = False
 
 # --- Indexing / retrieval ---

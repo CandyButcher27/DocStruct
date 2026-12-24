@@ -199,6 +199,7 @@ def build_chunks(
                 reading_order=blocks_in[0].reading_order,
                 source_block_ids=ids or [b.block_id for b in blocks_in],
                 metadata=_metadata(path, blocks_in),
+                page_end=max(b.page_num for b in blocks_in),
             )
         )
         counter += 1

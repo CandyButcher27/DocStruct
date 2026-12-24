@@ -32,10 +32,14 @@ class RetrievalResult:
     page_num: int
     section_path: str
     score: float
+    page_end: Optional[int] = None
 
     def citation(self) -> str:
         location = self.section_path or "(root)"
-        return f"[{location}] (page {self.page_num}, score {self.score:.2f})"
+        pages = f"page {self.page_num}"
+        if self.page_end is not None and self.page_end != self.page_num:
+            pages = f"pages {self.page_num}-{self.page_end}"
+        return f"[{location}] ({pages}, score {self.score:.2f})"
 
 
 def _section_label(metadata: dict) -> str:
@@ -124,6 +128,7 @@ class Retriever:
                     content=doc,
                     chunk_type=meta.get("chunk_type", "text"),
                     page_num=int(meta.get("page_num", -1)),
+                    page_end=meta.get("page_end"),
                     section_path=_section_label(meta),
                     score=round(1.0 - float(dist), 4),  # cosine distance -> similarity
                 )
@@ -178,6 +183,7 @@ class Retriever:
                     content=doc,
                     chunk_type=meta.get("chunk_type", "text"),
                     page_num=int(meta.get("page_num", -1)),
+                    page_end=meta.get("page_end"),
                     section_path=_section_label(meta),
                     score=round(rrf_score[cid], 4),
                 )

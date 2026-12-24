@@ -488,3 +488,17 @@ def test_numbered_exhibits_end_the_references():
         blocks += [head, body]
     text = "\n".join(c.content for c in build_chunks(blocks))
     assert text.count("Exhibit") == text.count("Carla") == 3
+
+
+def test_chunk_over_a_page_break_names_both_pages():
+    from docstruct.document import Document
+    from docstruct.query.retriever import RetrievalResult
+
+    blocks = [_blk("a", "text", "the clause starts here and", 0), _blk("b", "text", "ends here", 1)]
+    blocks[0].page_num, blocks[1].page_num = 3, 4
+    (chunk,) = build_chunks(blocks)
+    assert (chunk.page_num, chunk.page_end) == (3, 4)
+    meta = Document("x.pdf", blocks, [chunk], {})._metadata(chunk)
+    assert (meta["page"], meta["page_end"]) == (3, 4)
+    assert "pages 3-4" in RetrievalResult("c", "", "text", 3, "", 0.5, 4).citation()
+    assert "(page 3," in RetrievalResult("c", "", "text", 3, "", 0.5, 3).citation()

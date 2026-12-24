@@ -96,3 +96,4 @@ class Chunk:
     reading_order: int
     source_block_ids: list[str]
     metadata: dict
+    page_end: int | None = None  # last page the text comes from; page_num is the first
