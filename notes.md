@@ -2418,4 +2418,6 @@ else. 100/250 is the one real gain at equal words, but only by page, and it lose
 chunks; the setting is described in `config.py`.
 
 **Limits.** One embedder (MiniLM, which reads about 180 words of a chunk). FinanceBench has 35 such questions and was not diagnosed.
-Retriever options were scored on the tuning half only.
+Retriever options were scored on the
+tuning half only. Tuning blocks were parsed just before the 0.5.0 review fixes were merged;
+rebuilding the chunks changes one of the 138 UDA papers. Held-out runs use the merged code.
