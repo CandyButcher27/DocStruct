@@ -2635,9 +2635,9 @@ Documents were split in two halves by name. This is the half not used for choosi
 
 **Kept.** BM25 on whole words is the default: no method beats it on every corpus, it needs no
 model, and a search takes milliseconds. `rerank=True` is optional, because it helps on three
-corpora and loses 0.057 on OHR-Bench region against BM25. `HybridRetriever` now splits words
+corpora and loses 0.057 on OHR-Bench region against BM25. The keyword half of `Retriever` now splits words
 the same way.
 
 **Limits.** OHR-Bench questions were written by a model from the page text and share its words,
 which favours BM25. FinanceBench is still poor with every method. The published leaderboards use
-the split on spaces, so they understate every tool's hybrid scores.
+the split on spaces. The effect on other tools was not measured.
