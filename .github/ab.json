@@ -1,5 +1,5 @@
 {
-  "base": "main",
+  "base": "feat/column-layout",
   "candidate": "HEAD",
   "limit": 0,
   "doc_timeout": 3600,
