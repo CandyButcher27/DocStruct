@@ -268,6 +268,91 @@ def find_text_tables(rows: List[Row], em: float) -> List[Tuple[int, int]]:
     return found
 
 
+def _strips(rows: List[Row], width: float) -> List[Span]:
+    """Vertical strips at least ``width`` wide that no word of ``rows`` enters."""
+    strips: List[Span] = []
+    reach = None
+    for x0, x1 in sorted((w["x0"], w["x1"]) for row in rows for w in row):
+        if reach is not None and x0 - reach >= width:
+            strips.append((reach, x0))
+        reach = x1 if reach is None else max(reach, x1)
+    return strips
+
+
+def find_banded_tables(
+    rows: List[Row], rules: List[Tuple[float, float, float]], em: float
+) -> List[Tuple[int, int]]:
+    """Inclusive row ranges between horizontal rules that frame columns of any content.
+
+    The usual printed table has a rule above and below its header and one at its end.
+    Prose between two rules has no blank strip from top to bottom, and columns of prose
+    have no rule under their first line.
+    """
+    if em <= 0 or not rows:
+        return []
+    left = min(row[0]["x0"] for row in rows)
+    right = max(w["x1"] for row in rows for w in row)
+    play = config.TABLE_BAND_PLAY
+    groups: List[List[Tuple[float, float, float]]] = []
+    for rule in sorted(set(rules), key=lambda r: r[2]):
+        if rule[1] - rule[0] < 10 * em or rule[1] < left or rule[0] > right:
+            continue
+        for group in groups:
+            if abs(group[0][0] - rule[0]) <= play and abs(group[0][1] - rule[1]) <= play:
+                if rule[2] - group[-1][2] > 2:  # a double rule is one rule
+                    group.append(rule)
+                break
+        else:
+            groups.append([rule])
+    middle = [(row[0]["top"] + row[0]["bottom"]) / 2 for row in rows]
+    found: List[Tuple[int, int]] = []
+    for group in groups:
+        start = 0
+        while start + 2 < len(group):
+            # Header between the first two rules, then as far down as the columns hold.
+            best = None
+            for end in range(start + 2, len(group)):
+                inside = [i for i, y in enumerate(middle) if group[start][2] < y < group[end][2]]
+                if not inside or not _is_band(rows, inside, middle, group[start: end + 1], em):
+                    break
+                best = (inside[0], inside[-1], end)
+            if best:
+                found.append(best[:2])
+                start = best[2]
+            else:
+                start += 1
+    return found
+
+
+def _is_band(rows, inside, middle, rules, em) -> bool:
+    x0, x1 = rules[0][0] - em, rules[0][1] + em
+    if any(w["x0"] < x0 or w["x1"] > x1 for i in inside for w in rows[i]):
+        return False
+    header = [i for i in inside if middle[i] < rules[1][2]]
+    if not 0 < len(header) <= config.TABLE_MAX_HEADER_ROWS or len(inside) - len(header) < 1:
+        return False
+    return bool(_strips([rows[i] for i in inside], config.TABLE_BAND_GAP * em))
+
+
+def _band_grid(rows: List[Row], em: float) -> List[List[str]] | None:
+    """Grid of a table without numbers: its columns are the blank strips, and a line with
+    nothing in the first column goes on with the row above."""
+    strips = _strips(rows, config.TABLE_BAND_GAP * em)
+    if not strips:
+        return None
+    grid: List[List[str]] = []
+    for row in rows:
+        cells = [""] * (len(strips) + 1)
+        for w in row:
+            column = sum(hi <= w["x0"] + 0.01 for _, hi in strips)
+            cells[column] = f"{cells[column]} {w['text']}".strip()
+        if cells[0] or not grid:
+            grid.append(cells)
+        else:
+            grid[-1] = [f"{a}\n{b}".strip() for a, b in zip(grid[-1], cells)]
+    return grid
+
+
 def text_grid(words: List[Word]) -> List[List[str]] | None:
     """Cell grid of the words of one table: header rows, then one row per line.
 
@@ -287,11 +372,11 @@ def text_grid(words: List[Word]) -> List[List[str]] | None:
         i for i in data if not all(_YEAR_RE.fullmatch(c.text) for c in split[i] if c.number)
     ]
     body = next((rows for rows in (body, data, multi) if len(rows) > 1), multi)
-    if len(body) < 2:
-        return None
+    if len(body) < 2 or 2 * len(data) < len(multi):
+        return _band_grid(rows, em)
     separators = _separators([split[i] for i in sorted({*body, *data})], em)
     if not separators:
-        return None
+        return _band_grid(rows, em)
     lines = [
         _Line([(c, *_covers(c, separators, em)) for c in _cells(row, em, separators)], row)
         for row in rows

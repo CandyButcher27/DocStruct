@@ -20,9 +20,10 @@ from typing import Any, Dict, List
 import numpy as np
 
 from docstruct import config
+from docstruct.chunking.hierarchy_builder import numbering_depth
 from docstruct.extraction.table_extractor import find_tables
 from docstruct.geometry.columns import group_rows, split_regions
-from docstruct.geometry.tables import find_text_tables
+from docstruct.geometry.tables import find_banded_tables, find_text_tables
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -100,14 +101,34 @@ def _line_kind(line: _Line, body_median: float) -> str:
     return "body"
 
 
+def _is_title_line(line: _Line, column: _Line) -> bool:
+    """A heading set in the size and weight of the text: capitals or a section number on
+    a short line of its own."""
+    if len(line.words) > config.HEADER_MAX_WORDS or line.text.rstrip()[-1:] in ",;.:-":
+        return False
+    if line.x1 - line.x0 > config.HEADER_MAX_WIDTH * (column.x1 - column.x0):
+        return False
+    letters = [c for c in line.text if c.isalpha() and c.upper() != c.lower()]
+    if len(letters) < config.HEADER_MIN_CAPITALS or not all(c.isupper() for c in letters):
+        return False
+    # Capitals flush left may be a label or a code; centred ones are a heading, and so are
+    # numbered ones.
+    middle = abs((line.x0 + line.x1) - (column.x0 + column.x1)) / 2
+    centred = middle <= 2 * line.size and line.x0 - column.x0 > 2 * line.size
+    return centred or numbering_depth(line.text) is not None
+
+
 def _group_lines_into_blocks(
     lines: List[_Line], body_median: float, median_line_height: float
 ) -> List[Dict[str, Any]]:
     blocks: List[Dict[str, Any]] = []
     current: Dict[str, Any] | None = None
+    column = max(lines, key=lambda l: l.x1 - l.x0, default=None)
 
     for line in sorted(lines, key=lambda l: l.top):
         kind = _line_kind(line, body_median)
+        if _is_title_line(line, column):
+            kind = "title"  # apart from the lines below, whatever their size
         if current is None:
             current = {"kind": kind, "lines": [line]}
             continue
@@ -115,7 +136,7 @@ def _group_lines_into_blocks(
         gap = line.top - current["lines"][-1].bottom
         same_kind = kind == current["kind"]
         close_gap = gap <= config.PARAGRAPH_GAP_FACTOR * median_line_height
-        header_ok = current["kind"] != "header" or len(current["lines"]) < config.HEADER_MAX_LINES
+        header_ok = current["kind"] == "body" or len(current["lines"]) < config.HEADER_MAX_LINES
 
         if same_kind and close_gap and header_ok:
             current["lines"].append(line)
@@ -147,7 +168,9 @@ def _demote_paragraphs(blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         for l in lines:
             words[round(l.size), l.bold] += len(l.words)
         style, count = words.most_common(1)[0]
-        if run[0]["kind"] != "header" or count <= config.HEADER_RUN_MAX_WORDS:
+        sentence = lines[-1].text.rstrip().endswith(".") and len(lines) > 1
+        limit = config.HEADER_MAX_WORDS if sentence else config.HEADER_RUN_MAX_WORDS
+        if run[0]["kind"] != "header" or count <= limit:
             out += run
             continue
         start = next(i for i, l in enumerate(lines) if (round(l.size), l.bold) == style)
@@ -255,10 +278,13 @@ def _find_figures(
     page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox]
 ) -> List[BoundingBox]:
     """Raster images and clusters of vector graphics, with the labels drawn on them."""
-    boxes = [
-        (g["x0"], g["top"], g["x1"], g["bottom"])
-        for g in (page.images + page.curves + page.rects + page.lines)
+    page_area = page.width * page.height
+    graphics = [
+        g for g in page.images + page.curves + page.rects + page.lines
+        # The page's own background or border.
+        if (g["x1"] - g["x0"]) * (g["bottom"] - g["top"]) < config.FIGURE_BACKGROUND_RATIO * page_area
     ]
+    boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in graphics]
     if len(boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
         _log.warning(
             "page %d: %d graphic primitives exceeds cap %d; skipping figure clustering",
@@ -268,7 +294,7 @@ def _find_figures(
     found = []
     for x0, top, x1, bottom in _cluster_graphics(boxes, config.FIGURE_CLUSTER_GAP):
         box = _to_bbox(max(x0, 0), max(top, 0), min(x1, page.width), min(bottom, page.height), page)
-        if box.area < page.width * page.height * config.FIGURE_MIN_AREA_RATIO:
+        if box.area < page_area * config.FIGURE_MIN_AREA_RATIO:
             continue
         if any(bbox_overlap(box, t) > 0.5 or _inside(t, box) for t in tables):
             continue
@@ -278,12 +304,36 @@ def _find_figures(
         ]
         # Lines alone, with text between them, are the rules of a table or a form.
         drawn = any(
-            g["x1"] >= x0 and g["x0"] <= x1 and g["bottom"] >= top and g["top"] <= bottom
-            for g in page.images + page.curves + page.rects
+            g["object_type"] != "line"
+            and g["x1"] >= x0 and g["x0"] <= x1 and g["bottom"] >= top and g["top"] <= bottom
+            for g in graphics
         )
         if (drawn or not inside) and _is_drawing(inside, box, page):
-            found.append(box)
+            found.append(_with_axis_labels(box, words, page))
     return found
+
+
+def _with_axis_labels(box: BoundingBox, words: List[Dict[str, Any]], page) -> BoundingBox:
+    """The box of a plot with the numbers and the title beside its axes."""
+    near = []
+    for w in words:
+        reach = config.FIGURE_AXIS_REACH * (w["bottom"] - w["top"])
+        x, y = (w["x0"] + w["x1"]) / 2, (w["top"] + w["bottom"]) / 2
+        below = box.x0 - reach <= x <= box.x1 + reach and 0 <= y - box.y1 <= reach
+        left = box.y0 <= y <= box.y1 and 0 <= box.x0 - x <= reach
+        right = box.y0 <= y <= box.y1 and 0 <= x - box.x1 <= reach
+        if below or left or right:
+            near.append((below, w))
+    for side in (True, False):
+        row = [w for below, w in near if below is side]
+        # Ticks are numbers. Without at least two there is no axis on this side.
+        if sum(w["text"][-1:].isdigit() for w in row) < max(2, len(row) / 2):
+            continue
+        box = _to_bbox(
+            min(box.x0, *(w["x0"] for w in row)), min(box.y0, *(w["top"] for w in row)),
+            max(box.x1, *(w["x1"] for w in row)), max(box.y1, *(w["bottom"] for w in row)), page,
+        )
+    return box
 
 
 def detect_page(page, page_num: int) -> List[Proposal]:
@@ -341,7 +391,13 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         parts: List[Any] = []
         done = 0
         rows = group_rows(region)
-        for first, last in find_text_tables(rows, em):
+        found = find_text_tables(rows, em)
+        for first, last in find_banded_tables(rows, rules, em):
+            # The rules show the whole table, the numbers perhaps only a part of it.
+            if any(a < first <= b or a <= last < b for a, b in found):
+                continue
+            found = [(a, b) for a, b in found if b < first or a > last] + [(first, last)]
+        for first, last in sorted(found):
             box = _words_bbox([w for row in rows[first : last + 1] for w in row], page)
             if any(
                 _inside(box, tb) and not _misses_column(rows[first : last + 1], tb)
@@ -411,7 +467,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 page,
             )
             text = " ".join(l.text for l in blines)
-            if block["kind"] == "header":
+            if block["kind"] != "body":
                 conf = config.GEOMETRY_CONFIDENCE["header"]
                 if any(l.bold for l in blines):
                     conf += config.HEADER_BOLD_BONUS

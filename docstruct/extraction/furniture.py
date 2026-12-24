@@ -36,6 +36,8 @@ def _in_margin(block: Block) -> bool:
 
 def _set_apart(block: Block, page: List[Block]) -> bool:
     """Whether blank space at least as high as the line parts it from the page."""
+    if len(block.text.split()) > config.FURNITURE_MAX_WORDS:
+        return False
     others = [b for b in page if b is not block and not _in_margin(b)]
     if not others:
         return False

@@ -154,11 +154,14 @@ PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
+HEADER_MAX_WIDTH = 0.7          # unvalidated; of its column, for a heading in capitals of body size
+HEADER_MIN_CAPITALS = 4         # unvalidated
 HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
 # Font-weight markers that signal emphasis (headers), beyond plain "bold".
 BOLD_FONT_MARKERS = ("bold", "black", "heavy", "semibold", "medium", "-medi")
 HEADER_BOLD_BONUS = 0.05        # confidence bump for bold headers
 GEOMETRY_CONFIDENCE_CEIL = 0.95
+FIGURE_BACKGROUND_RATIO = 0.8   # unvalidated; share of the page above which a graphic is its background
 FIGURE_MIN_AREA_RATIO = 0.03    # graphic cluster must cover >= this of page area
 FIGURE_CLUSTER_GAP = 10.0       # merge graphic primitives within this gap
 # Fixed-point graphic clustering is O(n^2) in primitives; a pathological page (1M
@@ -169,6 +172,7 @@ FIGURE_CLUSTER_MAX_PRIMITIVES = 5000
 # LABEL_WORDS; otherwise the graphic is a coloured box behind prose.
 FIGURE_MAX_AREA_RATIO = 0.6  # unvalidated; a larger one with words on it is a background
 FIGURE_LABEL_GAP = 1.0  # unvalidated; word heights between two labels on one row
+FIGURE_AXIS_REACH = 2.5  # unvalidated; word heights from a plot to the numbers on its axes
 FIGURE_LABEL_WORDS = 5  # unvalidated
 FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
 FIGURE_MIN_CHUNK_WORDS = 5  # unvalidated; labels of a figure without a caption, to make a chunk
@@ -216,6 +220,10 @@ TABLE_WRAP_PITCH = 1.4
 # this many numbers stacked. With this many such cells the grid comes from the words.
 # End-to-end F1 on ICDAR: 0.902 at 3, 0.886 at 1, 0.872 without the check.
 TABLE_MISRULED_CELLS = 3
+# A table with horizontal rules only: rules of one width (points of play), and a blank strip
+# between columns at least this wide (word heights) from the first rule to the last.
+TABLE_BAND_PLAY = 5.0  # unvalidated
+TABLE_BAND_GAP = 1.0  # unvalidated
 # Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
 # 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
 # gets no table detection: its text is kept as text blocks and a warning is logged.
@@ -271,6 +279,7 @@ GEOMETRY_CONFIDENCE = {
 STRIP_PAGE_FURNITURE = True
 FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and the bottom
 FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
+FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
 FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
 FURNITURE_MIN_PAGES = 3
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
