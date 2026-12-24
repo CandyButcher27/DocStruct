@@ -204,9 +204,10 @@ TABLE_MAX_INTERSECTIONS = 5000
 # for "what was X in Q3" lookups). [MEASURE — keyvalue likely needs table-targeted
 # gold; the substring benchmark penalizes breaking cell adjacency]
 TABLE_SERIALIZATION = "plaintext"
-# Words before a table, up to its heading, that open its chunk. A table alone rarely says
-# what it shows. Five OHR-Bench filings, 365 questions, recall at 2,000 words against
-# tables without it: region 0.758 to 0.661, page 0.868 to 0.853, span 0.619 to 0.612.
+# Words before a table without a caption, up to its heading, that open its chunk: a table
+# alone rarely says what it shows. Five OHR-Bench filings, 365 questions, every table in a
+# chunk of its own, recall at 2,000 words with and without: region 0.758 and 0.661, page
+# 0.868 and 0.853, span 0.619 and 0.612.
 TABLE_CONTEXT_TOKENS = 40
 # Split an oversized table into multiple row-segment chunks (repeating the header
 # row) instead of emitting one chunk many times MAX_CHUNK_TOKENS. [MEASURE — ~neutral
