@@ -19,6 +19,7 @@ import csv
 import functools
 import io
 import logging
+import re
 import statistics
 import subprocess
 import unicodedata
@@ -165,11 +166,35 @@ def _is_unreadable(char: dict) -> bool:
     return text.startswith("(cid:") or any(unicodedata.category(c) in ("Co", "Cn", "Cc") or c == "\ufffd" for c in text)
 
 
+# Fonts that draw Indian letters at the codes of Latin ones: their text is "Hkkjr", not "\u092d\u093e\u0930\u0924".
+_LEGACY_FONTS = re.compile(
+    r"kruti|devlys|chanakya|shree-?(?:dev|lipi|tam|tel)|bamini|tscii|tab-|tam-|vanavil|anupama"
+    r"|ismcti|dv-?tt|yogesh|walkman|aps-|akruti|hemalatha|suchitra",
+    re.IGNORECASE,
+)
+
+
+def _is_garbled(chars: List[dict]) -> bool:
+    if sum(map(_is_unreadable, chars)) > config.OCR_GARBLED_SHARE * len(chars):
+        return True
+    fonts = {c["fontname"] for c in chars}
+    legacy = {f for f in fonts if _LEGACY_FONTS.search(f)}
+    if legacy and sum(c["fontname"] in legacy for c in chars) > config.OCR_GARBLED_SHARE * len(chars):
+        return True
+    # A vowel sign always follows its consonant in correct text. Many PDFs list signs where
+    # they are drawn, some of them before the consonant.
+    signs = strays = 0
+    for before, char in zip([{"text": " "}, *chars], chars):
+        if unicodedata.category(char["text"][0]) in ("Mn", "Mc") and ord(char["text"][0]) >= 0x900:
+            signs += 1
+            strays += not (before["text"][-1].isalpha() or unicodedata.category(before["text"][-1])[0] == "M")
+    return signs >= config.OCR_MIN_CHARS and strays > config.OCR_STRAY_SIGNS * signs
+
+
 def reason_to_read(page) -> str | None:
     """Why a page needs OCR: "scanned", "garbled", "images", or None when it does not."""
-    chars = [c for c in page.chars if not c["text"].isspace()]
-    if len(chars) >= config.OCR_MIN_CHARS:
-        if sum(map(_is_unreadable, chars)) > config.OCR_GARBLED_SHARE * len(chars):
+    if sum(not c["text"].isspace() for c in page.chars) >= config.OCR_MIN_CHARS:
+        if _is_garbled([c for c in page.chars if c["text"]]):
             return "garbled"
         return "images" if _pictures(page) else None
     return "scanned" if page.images or page.curves or page.rects or page.lines else None
@@ -342,13 +367,30 @@ def _measure(words: List[Word], ink) -> _Line:
     words = sorted(words, key=lambda w: w.x0)
     top, bottom = max(0, int(min(w.top for w in words))), int(max(w.bottom for w in words)) + 1
     crop = ink[top:bottom, max(0, int(words[0].x0)): int(max(w.x1 for w in words)) + 1]
-    amount = crop.sum(axis=1, dtype=np.float64)
-    if not amount.any():
+    if not crop.any():
         return _Line([replace(w, top=top, bottom=bottom) for w in words], bottom - top, 0.0)
-    body = np.flatnonzero(amount > 0.45 * np.quantile(amount, 0.9))
-    size = len(body) / _body_height("".join(w.text for w in words))
-    base = top + float(body[-1]) + 1
-    inside = cv2.distanceTransform(np.pad(crop[body[0]: body[-1] + 1], 1), cv2.DIST_L2, 3)
+
+    def body(ink):
+        amount = ink.sum(axis=1, dtype=np.float64)
+        rows = np.flatnonzero(amount > 0.45 * np.quantile(amount, 0.9))
+        return (int(rows[0]), int(rows[-1])) if len(rows) else (0, len(amount) - 1)
+
+    first, last = body(crop)
+    size = (last - first + 1) / _body_height("".join(w.text for w in words))
+    # Brackets, fractions and figures spoil the estimate of a whole line; its ordinary
+    # words agree with each other.
+    left = max(0, int(words[0].x0))
+    plain = []
+    for word in words:
+        part = crop[:, max(0, int(word.x0) - left): max(1, int(word.x1) - left)]
+        if len(word.text) > 2 and word.text.strip(".,;:").isalpha() and part.any():
+            start, end = body(part)
+            plain.append(((end - start + 1) / _body_height(word.text), end))
+    if len(plain) > 1:
+        size = statistics.median(p[0] for p in plain)
+        last = int(statistics.median(p[1] for p in plain))
+    base = top + last + 1
+    inside = cv2.distanceTransform(np.pad(crop[first: last + 1], 1), cv2.DIST_L2, 3)
     ridge = inside[(inside > 0) & (inside == cv2.dilate(inside, np.ones((3, 3))))]
     top, bottom = base - 0.75 * size, base + 0.2 * size
     return _Line(

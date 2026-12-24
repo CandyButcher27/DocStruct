@@ -10,7 +10,6 @@ detection. Coordinates are top-left (pdfplumber ``top``/``bottom``).
 from __future__ import annotations
 
 import logging
-import math
 import re
 import statistics
 from bisect import bisect_left, bisect_right
@@ -229,11 +228,68 @@ def _misses_column(rows: List[List[Dict[str, Any]]], ruled: BoundingBox) -> bool
     return beside > 0 and beside >= config.TABLE_COLUMN_FILL * covered
 
 
+def _is_drawing(words: List[Dict[str, Any]], box: BoundingBox, page) -> bool:
+    """Whether the words on a graphic are its labels, and not prose on a coloured box.
+
+    Labels, axis ticks and legends are short pieces; a sidebar or a slide has lines of
+    words that run on.
+    """
+    if not words:
+        return True
+    if box.area > config.FIGURE_MAX_AREA_RATIO * page.width * page.height:
+        return False
+    em = statistics.median(w["bottom"] - w["top"] for w in words)
+    pieces: List[int] = []
+    for row in group_rows(words):
+        reach = float("-inf")
+        for w in row:
+            if w["x0"] - reach > config.FIGURE_LABEL_GAP * em:
+                pieces.append(0)
+            pieces[-1] += 1
+            reach = max(reach, w["x1"])
+    running = sum(n for n in pieces if n > config.FIGURE_LABEL_WORDS)
+    return running <= config.FIGURE_MAX_PROSE_SHARE * len(words)
+
+
+def _find_figures(
+    page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox]
+) -> List[BoundingBox]:
+    """Raster images and clusters of vector graphics, with the labels drawn on them."""
+    boxes = [
+        (g["x0"], g["top"], g["x1"], g["bottom"])
+        for g in (page.images + page.curves + page.rects + page.lines)
+    ]
+    if len(boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
+        _log.warning(
+            "page %d: %d graphic primitives exceeds cap %d; skipping figure clustering",
+            page_num, len(boxes), config.FIGURE_CLUSTER_MAX_PRIMITIVES,
+        )
+        return []
+    found = []
+    for x0, top, x1, bottom in _cluster_graphics(boxes, config.FIGURE_CLUSTER_GAP):
+        box = _to_bbox(max(x0, 0), max(top, 0), min(x1, page.width), min(bottom, page.height), page)
+        if box.area < page.width * page.height * config.FIGURE_MIN_AREA_RATIO:
+            continue
+        if any(bbox_overlap(box, t) > 0.5 or _inside(t, box) for t in tables):
+            continue
+        inside = [
+            w for w in words
+            if x0 <= (w["x0"] + w["x1"]) / 2 <= x1 and top <= (w["top"] + w["bottom"]) / 2 <= bottom
+        ]
+        # Lines alone, with text between them, are the rules of a table or a form.
+        drawn = any(
+            g["x1"] >= x0 and g["x0"] <= x1 and g["bottom"] >= top and g["top"] <= bottom
+            for g in page.images + page.curves + page.rects
+        )
+        if (drawn or not inside) and _is_drawing(inside, box, page):
+            found.append(box)
+    return found
+
+
 def detect_page(page, page_num: int) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
     counter = 0
-    page_area = page.width * page.height
 
     def _add(label: str, bbox: BoundingBox, conf: float, order: int = -1) -> None:
         nonlocal counter
@@ -270,7 +326,9 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     words = upright_page.extract_words(extra_attrs=["fontname", "size"], return_chars=True)
     drawn = {id(c): n for n, c in enumerate(upright_page.chars)}
     for w in words:
-        w["drawn"] = drawn[id(w.pop("chars")[0])]
+        first = w.pop("chars")[0]
+        # OCR reads across the page, which says nothing about how it was drawn.
+        w["drawn"] = None if "confidence" in first else drawn[id(first)]
     rules = [
         (g["x0"], g["x1"], g["top"])
         for g in page.images + page.lines + page.rects
@@ -301,7 +359,8 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     for tb in sorted(table_boxes, key=lambda b: -b.area):
         if not any(_inside(tb, other) for other in kept + text_tables):
             kept.append(tb)
-    # A word is in the table around its centre or in the text flow, never in neither.
+    figures = _find_figures(page, page_num, words, kept + text_tables)
+    # A word is in the table or figure around its centre or in the text flow, never in neither.
     table_words: List[List[Dict[str, Any]]] = [[] for _ in kept]
 
     def _in_flow(word: Dict[str, Any]) -> bool:
@@ -310,7 +369,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
             if tb.x0 <= x <= tb.x1 and tb.y0 <= y <= tb.y1:
                 inside.append(word)
                 return False
-        return True
+        return not any(f.x0 <= x <= f.x1 and f.y0 <= y <= f.y1 for f in figures)
 
     regions = [
         [
@@ -363,32 +422,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"], order)
             order += 1
 
-    # Figures: raster images plus clustered vector graphics.
-    graphic_boxes = [
-        (g["x0"], g["top"], g["x1"], g["bottom"])
-        for g in (page.images + page.curves + page.rects + page.lines)
-    ]
-    if len(graphic_boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
-        _log.warning(
-            "page %d: %d graphic primitives exceeds cap %d; skipping figure clustering",
-            page_num, len(graphic_boxes), config.FIGURE_CLUSTER_MAX_PRIMITIVES,
-        )
-        graphic_boxes = []
-    for x0, top, x1, bottom in _cluster_graphics(graphic_boxes, config.FIGURE_CLUSTER_GAP):
-        bbox = _to_bbox(x0, top, x1, bottom, page)
-        if bbox.area < page_area * config.FIGURE_MIN_AREA_RATIO:
-            continue
-        if any(bbox_overlap(bbox, tb) > 0.5 for tb in table_boxes):
-            continue
-        line_bboxes = [_to_bbox(l.x0, l.top, l.x1, l.bottom, page) for l in lines]
-        if config.FIGURE_OVERLAP_BY_AREA:
-            covered = math.fsum(bbox_intersection_area(bbox, lb) for lb in line_bboxes)
-            if bbox.area > 0 and covered / bbox.area > config.FIGURE_MAX_TEXT_OVERLAP:
-                continue
-        else:
-            text_overlap = sum(1 for lb in line_bboxes if bbox_overlap(bbox, lb) > 0)
-            if lines and text_overlap / max(len(lines), 1) > config.FIGURE_MAX_TEXT_OVERLAP:
-                continue
-        _add("figure", bbox, config.GEOMETRY_CONFIDENCE["figure"])
+    for box in figures:
+        _add("figure", box, config.GEOMETRY_CONFIDENCE["figure"])
 
     return proposals

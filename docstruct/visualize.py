@@ -18,6 +18,7 @@ _LABEL_COLORS: Dict[str, Tuple[float, float, float]] = {
     "table": (0.17, 0.63, 0.17),
     "figure": (0.58, 0.40, 0.74),
     "caption": (1.00, 0.50, 0.05),
+    "furniture": (0.60, 0.60, 0.60),
 }
 _DEFAULT_COLOR = (0.4, 0.4, 0.4)
 

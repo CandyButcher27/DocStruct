@@ -146,7 +146,7 @@ def is_bold_region(page, bbox: BoundingBox) -> bool | None:
 def populate_text(page, blocks: List[Block]) -> None:
     """Set ``text`` on one page's text-bearing blocks and ``font_size`` on headers."""
     for block in blocks:
-        if block.label in ("text", "header", "caption"):
+        if block.label in ("text", "header", "caption", "figure"):
             block.text = extract_text(page, block.bbox)
         if block.label == "header":
             block.font_size = median_font_size(page, block.bbox)

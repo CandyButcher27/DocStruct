@@ -7,8 +7,8 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - text       -> accumulated under the current section up to MAX_CHUNK_TOKENS
 - table      -> atomic chunk (plaintext rows), never split, opened by its caption or,
                 without one, by the last ``TABLE_CONTEXT_TOKENS`` words before it
-- caption    -> part of its table's chunk, or a figure_caption chunk linked to its figure
-- figure     -> represented through its caption (standalone figures are skipped)
+- caption    -> part of the chunk of its table or figure, or a figure_caption chunk
+- figure     -> its caption with the labels drawn on it; without a caption, the labels
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
 - references -> citation text under a references heading becomes "references" chunks
                 (dropped with ``KEEP_REFERENCES = False``); anything there that does
@@ -33,12 +33,14 @@ import math
 import re
 from collections import defaultdict
 from dataclasses import replace
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
+from docstruct.chunking.references import link_references
 from docstruct.extraction.furniture import _normalize
+from docstruct.geometry.tables import is_number
 
 # The whole heading must match: "References to Prior Work" is an ordinary section.
 _REFERENCES_RE = re.compile(
@@ -119,31 +121,40 @@ def _pieces(block: Block) -> List[Block]:
     return [replace(block, text="\n".join(lines)) for lines in parts]
 
 
-def _table_segments(block: Block) -> List[str]:
-    """Rendered text for a table block: one string, or several when TABLE_SPLIT_ROWS
-    splits an oversized table by rows (repeating the header row per segment)."""
-    text = block.text or ""
-    grid = block.table_data
-    if not (config.TABLE_SPLIT_ROWS and grid and len(grid) > 2):
-        return [text] if text.strip() else []
-    if len(text.split()) <= config.MAX_CHUNK_TOKENS:
-        return [text]
+def _header_lines(block: Block) -> int:
+    """Lines of a table before its first row of figures, when a grid says which they are."""
+    grid = block.table_data or []
+    for n, row in enumerate(grid[: config.TABLE_MAX_HEADER_ROWS]):
+        if any(is_number(cell) for cell in row[1:]):
+            return n
+    return min(1, len(grid) - 1) if grid else 0
 
-    from docstruct.extraction.table_extractor import serialize_table
 
-    header, body = grid[0], grid[1:]
-    segments: List[str] = []
-    current: List[List[str]] = [header]
-    for row in body:
-        trial = current + [row]
-        if len(current) > 1 and len(serialize_table(trial).split()) > config.MAX_CHUNK_TOKENS:
-            segments.append(serialize_table(current))
-            current = [header, row]
-        else:
-            current = trial
-    if len(current) > 1:
-        segments.append(serialize_table(current))
-    return segments or ([text] if text.strip() else [])
+def _table_segments(block: Block) -> List[Tuple[str, int, int]]:
+    """A table's text with its first and last page: whole, or in parts of up to
+    ``MAX_CHUNK_TOKENS`` words that each repeat the header lines."""
+    lines = (block.text or "").splitlines()
+    if not any(line.strip() for line in lines):
+        return []
+    pages = [block.page_num] * len(lines)
+    if block.parts:
+        pages = [part["page"] for part in block.parts for _ in range(part["lines"])]
+        pages += [block.last_page] * (len(lines) - len(pages))
+    n = _header_lines(block)
+    header = lines[:n]
+    size = [len(line.split()) for line in lines]
+    limit = config.MAX_CHUNK_TOKENS
+    if not config.TABLE_SPLIT_ROWS or sum(size) <= config.TABLE_SPLIT_SLACK * limit or 2 * sum(size[:n]) > limit:
+        return [(block.text, block.page_num, block.last_page)]
+    segments: List[Tuple[str, int, int]] = []
+    start, words = n, sum(size[:n])
+    for i in range(n, len(lines) + 1):
+        if i == len(lines) or i > start and words + size[i] > limit:
+            segments.append(("\n".join(header + lines[start:i]), pages[start], pages[i - 1]))
+            start, words = i, sum(size[:n])
+        if i < len(lines):
+            words += size[i]
+    return segments
 
 
 def _table_context(ordered: List[Block], index: int) -> List[Block]:
@@ -184,7 +195,7 @@ def build_chunks(
     if levels is None:
         levels = assign_header_levels(blocks)
 
-    ordered = sorted(blocks, key=lambda b: b.reading_order)
+    ordered = sorted((b for b in blocks if b.label != "furniture"), key=lambda b: b.reading_order)
     section = SectionPath()
     chunks: List[Chunk] = []
     buffer: List[Block] = []
@@ -196,10 +207,11 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
-    tables = {b.block_id for b in ordered if b.label == "table" and (b.text or "").strip()}
+    # What a caption names and holds text itself: both go into one chunk.
+    named = {b.block_id for b in ordered if b.label in ("table", "figure") and (b.text or "").strip()}
     captions: Dict[Optional[str], List[Block]] = defaultdict(list)
     for block in ordered:
-        if block.label == "caption" and block.caption_target_id in tables:
+        if block.label == "caption" and block.caption_target_id in named:
             captions[block.caption_target_id].append(block)
 
     def is_page_line(block: Block) -> bool:
@@ -224,6 +236,7 @@ def build_chunks(
         blocks_in: List[Block],
         ids=None,
         section_path: Optional[SectionPath] = None,
+        pages: Optional[Tuple[int, int]] = None,
     ) -> None:
         nonlocal counter
         if not content.strip():
@@ -235,11 +248,11 @@ def build_chunks(
                 chunk_type=chunk_type,
                 content=content.strip(),
                 section_path=path,
-                page_num=blocks_in[0].page_num,
+                page_num=pages[0] if pages else blocks_in[0].page_num,
                 reading_order=blocks_in[0].reading_order,
                 source_block_ids=ids or list(dict.fromkeys(b.block_id for b in blocks_in)),
                 metadata=_metadata(path, blocks_in),
-                page_end=max(b.page_num for b in blocks_in),
+                page_end=pages[1] if pages else max(b.last_page for b in blocks_in),
             )
         )
         counter += 1
@@ -325,21 +338,26 @@ def build_chunks(
                 context = _table_context(ordered, index)
                 words = [w for b in context for w in (b.text or "").split()]
                 lead = " ".join(words[-config.TABLE_CONTEXT_TOKENS :])
-            for segment in _table_segments(block):
-                emit("table", f"{lead}\n{segment}", [block, *context])
+            for segment, first, last in _table_segments(block):
+                emit("table", f"{lead}\n{segment}", [block, *context], pages=(first, last))
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:
                 boundary_flush()
             if block.caption_target_id in captions:
-                continue  # it opens the chunk of its table
+                continue  # it opens the chunk of its table or figure
             ids = [block.block_id]
             if block.caption_target_id:
                 ids.append(block.caption_target_id)
             emit("figure_caption", block.text or "", [block], ids=ids)
 
         elif block.label == "figure":
-            continue
+            context = captions.get(block.block_id, [])
+            if context or len((block.text or "").split()) >= config.FIGURE_MIN_CHUNK_WORDS:
+                lead = "".join(f"{b.text}\n" for b in context)
+                emit("figure_caption" if context else "figure", f"{lead}{block.text or ''}", [block, *context])
+            else:
+                buffer_append(block)
 
         else:  # text
             if refs_level is not None and (
@@ -374,4 +392,5 @@ def build_chunks(
     chunks.sort(key=lambda c: c.reading_order)
     for index, chunk in enumerate(chunks):
         chunk.chunk_id = f"chunk_{index:04d}"
+    link_references(chunks, blocks)
     return chunks

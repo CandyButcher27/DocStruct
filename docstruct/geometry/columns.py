@@ -160,6 +160,9 @@ def _switches(left: List[Row], right: List[Row]) -> float:
 
     Columns are drawn one after the other (near 0); table rows are drawn across (near 1).
     """
+    if any(w["drawn"] is None for seg in left + right for w in seg):
+        # Unknown, on a scan: test for a table, but ask for no more prose than usual.
+        return (config.GUTTER_GRID_MIN_SWITCHES + config.GUTTER_MAX_SWITCHES) / 2
     drawn = sorted(
         [(w["drawn"], 0) for seg in left for w in seg]
         + [(w["drawn"], 1) for seg in right for w in seg]
