@@ -2457,3 +2457,59 @@ chunks; the setting is described in `config.py`.
 Retriever options were scored on the
 tuning half only. Tuning blocks were parsed just before the 0.5.0 review fixes were merged;
 rebuilding the chunks changes one of the 138 UDA papers. Held-out runs use the merged code.
+
+## Stage 41 -- Text that was in the PDF but lost or garbled (2026-12-24)
+
+**Changed.** Three separate causes, found on the olmOCR order pages.
+1. An ICC colour profile without `/N` made pdfminer reject the file. It now counts as RGB.
+   Only our own page interpreter does this; pdfminer itself is not patched.
+2. `attach_scripts`: a small character drawn right after a bigger one, and touching it, takes
+   that character's row. A script over or under another one (small fractions, `x_i^2`) is left
+   as it was, because on one row the two would interleave.
+3. Type 3 fonts whose own matrix flips the glyph back upright are no longer called mirrored,
+   and take their height from the font's glyph box.
+
+**Order tests** (tuned on "tune"; "held" scored once, at the end).
+
+| | tune (375) | held (372) |
+|---|---|---|
+| 0.6.0 | 0.792 | 0.871 |
+| with fixes 1 and 3 | 0.853 | not run |
+| with all three | 0.875 | 0.892 |
+| PyMuPDF4LLM | 0.832 | 0.860 |
+| the PDF's own text stream | 0.856 | 0.850 |
+
+Tune: +15 tests from the crash, +8 from Type 3, +8 from scripts, none lost. Held: +9, -1 (a
+physics page where some subscripts still fall off their row).
+
+**Other public sets**, 0.6.0 to now. OmniDocBench paragraphs intact 1,571 to 1,570 of 1,632;
+neighbours in order 1,565 both. Rows kept: FinTabNet 263 of 283 both, ICDAR 2,294 of 2,458 both.
+
+**Retrieval** (Actions run 51562755450, 0.6.0 against cd59b73, all questions, interval by document).
+
+| | recall, 1,000 words | recall, 2,000 words |
+|---|---|---|
+| OHR-Bench span (3,558) | +0.001 [-0.000, +0.003] | +0.002 [+0.000, +0.004] |
+| OHR-Bench region | +0.000 [-0.001, +0.002] | +0.001 [-0.002, +0.005] |
+| OHR-Bench page | +0.001 [-0.001, +0.004] | +0.000 [-0.002, +0.002] |
+| FinanceBench span and region (150) | 0 | 0 |
+| FinanceBench page | -0.005 [-0.021, +0.006] | 0 |
+| UDA span (745) | -0.005 [-0.015, +0.003] | -0.003 [-0.010, +0.004] |
+| UDA region | -0.006 [-0.016, +0.005] | +0.006 [-0.005, +0.017] |
+| UDA page | -0.009 [-0.019, +0.001] | +0.004 [-0.004, +0.013] |
+| MMLongBench page (490) | -0.006 [-0.015, +0.002] | -0.003 [-0.010, +0.002] |
+
+So retrieval does not move: this is a text-quality fix. Of many slices, a few exclude zero.
+UDA questions with evidence on 2+ pages gain (region +0.014, page +0.013 at 2,000 words);
+MMLongBench chart questions lose (-0.010 at 1,000 words). Not corrected for their number.
+
+UDA coverage falls from 0.842 to 0.833. The reference is raw pdfplumber text, which has "H"
+and "2" where we now have "H2". On 16 UDA papers the letters and digits in our blocks went
+from 580,963 to 581,274, so no text was dropped there.
+
+**Time.** Median per document 1.02 to 1.04 times 0.6.0 on the four corpora.
+
+**Kept**, all three.
+
+**Not solved.** Stacked scripts; Type 3 fonts without a character map (gibberish or empty);
+"(cid:12)" for "fi" in old TeX fonts; line numbers in the margin mixed into the text.

@@ -3,6 +3,17 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - unreleased
+
+### Fixed
+- A PDF with an incomplete ICC colour profile (no `/N`) was rejected as corrupt. It is
+  now read.
+- Subscripts and superscripts stay with the character they follow ("H2 supply"). Before,
+  many landed at the end of the line or inside another word. Text changes on most
+  scientific PDFs, so rebuild existing indexes.
+- Pages set in the bitmap (Type 3) fonts of old LaTeX files gave no text when the font
+  turned its glyphs upside down and the page turned them back.
+
 ## [0.6.0] - 2026-12-24
 
 ### Changed
