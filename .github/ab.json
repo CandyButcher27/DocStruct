@@ -3,5 +3,6 @@
   "candidate": "HEAD",
   "limit": 0,
   "doc_timeout": 3600,
-  "shards": {"ohrbench": 4, "financebench": 12}
+  "corpora": ["ohrbench", "financebench", "uda", "mmlongbench"],
+  "shards": {"ohrbench": 4, "financebench": 12, "uda": 6, "mmlongbench": 4}
 }

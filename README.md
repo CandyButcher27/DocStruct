@@ -381,4 +381,10 @@ two permissively licensed dependencies. Some optional extras are not permissive:
 ([Artifex](https://pymupdf.io/licensing)). Check those terms before you ship a product
 that includes them.
 
+The benchmark questions in `data/qa/` keep the licences of their sources, listed per
+document in `reports/*_manifest.json`. Two are stricter than MIT: `uda.json` is adapted
+from [UDA-QA](https://huggingface.co/datasets/qinchuanhui/UDA-QA) and stays CC-BY-SA-4.0,
+and `mmlongbench.json` is adapted from
+[MMLongBench-Doc](https://github.com/mayubo2333/MMLongBench-Doc) and stays CC-BY-NC-4.0.
+
 MIT — see [LICENSE](https://github.com/CandyButcher27/DocStruct/blob/main/LICENSE).

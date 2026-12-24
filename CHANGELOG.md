@@ -34,6 +34,19 @@ First packaged release.
 - The empty `[eval]` extra; `[all]` no longer installs pytest.
 
 ### Fixed
+- A cached parse no longer returns a password-protected PDF without its password.
+  Passing `password` turns the cache off for that call. Entries from older versions are
+  ignored, and a damaged or busy cache file counts as a miss.
+- `config=` stays local to its call: other threads no longer see it, and nested calls no
+  longer deadlock.
+- Pages whose origin is not (0, 0), or whose MediaBox is inverted, are read in full.
+- Damaged PDFs raise `InvalidPDFError` instead of pdfminer or pdfplumber errors, and so do
+  missing files, folders and PDFs with no pages.
+- `pages` counts blank pages. Pages of sideways text, which is still not read, are listed
+  in the new `rotated_pages` diagnostic.
+- Table finding is skipped, with a warning, on pages above `TABLE_MAX_INTERSECTIONS` ruled
+  crossings; a 2 KB page could take 30 s or more.
+- `parse_many` cancels queued work after the first error.
 - Text after a references heading is dropped only if it reads like citations. Before,
   appendices, conclusions placed there by reading order, and any section whose heading
   began with "References" were lost. No chunk is a pure copy of the previous one's end.

@@ -5,6 +5,7 @@ branch named bench/ab-<name>. Each ref is installed in its own venv and parses e
 document once; the harness checkout then scores both sets of chunks identically under
 span, region and page. The benchmark builds one index per document, so sharding by
 document cannot change a score, and both refs of a document always share a runner.
+"corpora" picks a subset of the corpora listed under "shards"; leave it out to run all.
 
     python scripts/ab.py plan --out plan.json
     python scripts/ab.py run --plan plan.json --corpus ohrbench --shard 0 \
@@ -30,6 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REFS = ("base", "candidate")
 MODES = ("span", "region", "page")
+# Gold that names evidence pages and quotes no text cannot be scored by a text rule.
+PAGE_ONLY = {"mmlongbench"}
 METRICS = {"hyb_rr": "MRR", "hyb_recall": "Recall@5", "all_evidence": "All-evidence@5"}
 # Two documents at a time on a 4-vCPU runner: memory for 500-page filings, not CPU, is
 # the limit, and fuller machines make the parse times noisier.
@@ -49,6 +52,21 @@ def gold_path(corpus):
     return ROOT / "data" / "qa" / f"{corpus}.json"
 
 
+def modes_of(corpus):
+    return ("page",) if corpus in PAGE_ONLY else MODES
+
+
+def page_counts(corpus, docs, data):
+    """From the committed manifest when it has them, so planning needs no PDFs."""
+    manifest = ROOT / "reports" / f"{corpus}_manifest.json"
+    known = {m["file"]: m.get("pages") for m in read(manifest)} if manifest.exists() else {}
+    if all(known.get(d) for d in docs):
+        return {d: known[d] for d in docs}
+    import pypdfium2
+
+    return {d: len(pypdfium2.PdfDocument(Path(data) / corpus / d)) for d in docs}
+
+
 def assign_shards(pages: dict, n: int) -> dict:
     """Largest document first onto the least-loaded shard. {doc: shard}"""
     load = [0] * n
@@ -61,16 +79,18 @@ def assign_shards(pages: dict, n: int) -> dict:
 
 
 def plan(args):
-    import pypdfium2
-
     cfg = read(args.config)
+    corpora = cfg.get("corpora") or list(cfg["shards"])
+    unknown = set(corpora) - set(cfg["shards"])
+    if unknown:
+        raise SystemExit(f"no shard count for {sorted(unknown)} in {args.config}")
     result = {"base": args.base_sha, "candidate": args.candidate_sha, "config": cfg, "corpora": {}}
     matrix = []
-    for corpus, n in cfg["shards"].items():
+    for corpus in corpora:
         docs = sorted({g["source_doc"] for g in read(gold_path(corpus))})
         docs = docs[: cfg["limit"] or None]
-        pages = {d: len(pypdfium2.PdfDocument(Path(args.data) / corpus / d)) for d in docs}
-        shards = assign_shards(pages, min(n, len(docs)))
+        pages = page_counts(corpus, docs, args.data)
+        shards = assign_shards(pages, min(cfg["shards"][corpus], len(docs)))
         result["corpora"][corpus] = {d: {"pages": pages[d], "shard": shards[d]} for d in docs}
         matrix += [{"corpus": corpus, "shard": s} for s in sorted(set(shards.values()))]
         print(corpus, len(docs), "docs", sum(pages.values()), "pages", len(set(shards.values())), "shards")
@@ -78,6 +98,11 @@ def plan(args):
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
             fh.write(f"matrix={json.dumps(matrix)}\n")
+
+
+def shard_docs(args):
+    docs = read(args.plan)["corpora"][args.corpus]
+    write(args.out, [d for d, v in docs.items() if v["shard"] == args.shard])
 
 
 def parse_one(args):
@@ -177,7 +202,7 @@ def run(args):
     for ref in REFS:
         pdfs = [str(pdf_dir / d) for d in order if not parsed[d][ref].get("error")]
         result["rows"][ref] = {}
-        for mode in MODES:
+        for mode in modes_of(args.corpus):
             scored = benchmark_tool(Replay(ref), pdfs, qa, embedder, relevance=mode, exact=True)
             if scored.errors:
                 raise RuntimeError(f"{ref} {mode}: {scored.errors} documents failed while scoring")
@@ -197,20 +222,21 @@ def collect(plan_, shards, corpus, only=None):
     wanted = [d for d in plan_["corpora"][corpus] if only is None or d in only]
     docs = {d: {"pages": plan_["corpora"][corpus][d]["pages"],
                 **{r: {"seconds": 0.0, "error": "no result: shard job lost"} for r in REFS}} for d in wanted}
-    rows = {r: {m: [] for m in MODES} for r in REFS}
+    modes = modes_of(corpus)
+    rows = {r: {m: [] for m in modes} for r in REFS}
     for shard in shards:
         if shard["corpus"] != corpus:
             continue
         docs.update({d: v for d, v in shard["docs"].items() if d in docs})
         for ref in REFS:
-            for mode in MODES:
+            for mode in modes:
                 rows[ref][mode] += [q for q in shard["rows"][ref][mode] if q["doc"] in docs]
     gold = [g for g in read(gold_path(corpus)) if g["source_doc"] in docs]
     for ref in REFS:
         zeros = [{"doc": g["source_doc"], "question": g["question"], "source_id": g["source_chunk_id"],
                   "page_num": g["page_num"], "hyb_rr": 0.0, "hyb_recall": 0.0}
                  for g in gold if docs[g["source_doc"]][ref].get("error")]
-        for mode in MODES:
+        for mode in modes:
             rows[ref][mode] = sorted(rows[ref][mode] + zeros, key=lambda q: q["doc"])
             assert len(rows[ref][mode]) == len(gold), (corpus, ref, mode)
     return docs, rows, gold
@@ -232,10 +258,13 @@ def evaluate(docs, rows, gold):
     slices = {"all": set(domain)}
     for name in sorted(set(domain.values())):
         slices[name] = {k for k, v in domain.items() if v == name}
-    slices["evidence on 2+ pages"] = {k for k, v in pages.items() if len(v) > 1}
+    multi = {k for k, v in pages.items() if len(v) > 1}
+    slices["evidence on 2+ pages"] = multi
+    for name in sorted(set(domain.values())):
+        slices[f"{name}, 2+ pages"] = slices[name] & multi
 
     out = {"metrics": {}, "paired": []}
-    for mode in MODES:
+    for mode in rows["base"]:
         for ref in REFS:
             r, info = rows[ref][mode], [d[ref] for d in docs.values()]
             q = question_records(r)
@@ -299,13 +328,17 @@ def summary(args):
         report["corpora"][corpus] = res
 
         m = res["metrics"]
+        modes = modes_of(corpus)
+        first = m[f"{modes[0]}/base"]
         md += [f"## {corpus}", "",
                f"{len(docs)} documents, {sum(d['pages'] for d in docs.values())} pages, "
-               f"{m['span/base']['rows']} evidence rows, {m['span/base']['questions']} questions. "
+               f"{first['rows']} evidence rows, {first['questions']} questions. "
                f"Chunks differ on {len(changed)} documents. "
                f"Median per-document parse time, candidate / base: {res['median_time_ratio']}.", "",
                "MRR and Recall@5 are per evidence row (the project's existing metrics). "
                "A failed document scores zero.", ""]
+        if modes != MODES:
+            md += ["Span and region are not applicable: this gold names pages and quotes no text.", ""]
         md += table(["mode", "ref", "MRR", "Recall@5", "All-evidence@5", "All-evidence@5, 2+ pages",
                      "context words", "coverage", "duplication", "chunks", "parse s", "failed docs"],
                     [[*key.split("/"), *(v[k] for k in ("mrr", "recall", "all_evidence", "all_evidence_multipage",
@@ -345,6 +378,11 @@ def main():
     p.add_argument("--candidate-sha", default="")
     p.add_argument("--data", default=ROOT / "data")
     p.add_argument("--out", required=True)
+    p = sub.add_parser("docs", help="write one shard's document names, for the fetch scripts")
+    p.add_argument("--plan", required=True)
+    p.add_argument("--corpus", required=True)
+    p.add_argument("--shard", type=int, required=True)
+    p.add_argument("--out", required=True)
     p = sub.add_parser("one")
     p.add_argument("pdf")
     p.add_argument("out")
@@ -361,7 +399,7 @@ def main():
     p.add_argument("--shards", required=True)
     p.add_argument("--out-dir", default=ROOT / "reports" / "ab")
     args = ap.parse_args()
-    return {"plan": plan, "one": parse_one, "run": run, "summary": summary}[args.cmd](args)
+    return {"plan": plan, "docs": shard_docs, "one": parse_one, "run": run, "summary": summary}[args.cmd](args)
 
 
 if __name__ == "__main__":
