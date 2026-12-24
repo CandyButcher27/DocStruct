@@ -5,9 +5,10 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - header     -> updates the section path; its text opens the chunk it introduces
                 (``INLINE_HEADER_TEXT``), so headings stay retrievable
 - text       -> accumulated under the current section up to MAX_CHUNK_TOKENS
-- table      -> with ``MIN_CHUNK_TOKENS`` words or more an atomic chunk (plaintext rows),
-                never split, opened by its caption or, without one, by the last
-                ``TABLE_CONTEXT_TOKENS`` words before it; a smaller one stays in the text
+- table      -> atomic chunk (plaintext rows), never split, opened by its caption or,
+                without one, by the last ``TABLE_CONTEXT_TOKENS`` words before it. One with
+                a caption and under ``MIN_CHUNK_TOKENS`` words stays in the text instead,
+                next to the prose that discusses it
 - caption    -> goes with its table, or a figure_caption chunk linked to its figure
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
@@ -179,10 +180,13 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
+    captioned = {b.caption_target_id for b in ordered if b.label == "caption"}
     small_tables = {
         b.block_id
         for b in ordered
-        if b.label == "table" and 0 < _token_count([b]) < config.MIN_CHUNK_TOKENS
+        if b.label == "table"
+        and b.block_id in captioned
+        and 0 < _token_count([b]) < config.MIN_CHUNK_TOKENS
     }
     large_tables = {
         b.block_id for b in ordered if b.label == "table" and _token_count([b])

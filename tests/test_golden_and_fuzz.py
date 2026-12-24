@@ -13,8 +13,8 @@ import docstruct
 from docstruct.errors import DocStructError
 
 # Recompute deliberately, in the commit that changes the output.
-_GOLDEN_N_CHUNKS = 3
-_GOLDEN_SHA = "baed2f2356b4ee59e7d02f103816c60a13046c833ecaaf35fb05dba946efdbd2"
+_GOLDEN_N_CHUNKS = 4
+_GOLDEN_SHA = "749b50eff42f0897256f97d1e55bde6c30149cb27a5ad0d7fc2d81b481f4a243"
 
 
 def _golden_pdf_bytes() -> bytes:

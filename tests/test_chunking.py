@@ -168,6 +168,11 @@ def tables_alone(monkeypatch):
     monkeypatch.setattr(config, "MIN_CHUNK_TOKENS", 1)
 
 
+def test_small_table_without_a_caption_is_its_own_chunk():
+    chunks = build_chunks([_blk("p", "text", "before", 0), _blk("t", "table", "a 1", 1)])
+    assert [(c.chunk_type, c.content) for c in chunks] == [("text", "before"), ("table", "before\na 1")]
+
+
 def test_small_table_and_its_caption_stay_in_the_text():
     chunks = build_chunks([
         _blk("p", "text", "before", 0),
