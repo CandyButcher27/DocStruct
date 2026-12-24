@@ -34,6 +34,8 @@ First packaged release.
 - The empty `[eval]` extra; `[all]` no longer installs pytest.
 
 ### Fixed
+- Only DocStruct's own settings are read from `.env`. Before, a `.env` in the working folder
+  could set a proxy or a certificate file and so receive an API key.
 - A cached parse no longer returns a password-protected PDF without its password.
   Passing `password` turns the cache off for that call. Entries from older versions are
   ignored, and a damaged or busy cache file counts as a miss.

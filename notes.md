@@ -2251,3 +2251,25 @@ PDF's own text order through PDFium 0.8527. Seven pages crash in pdfminer (`Pdfm
 PDF stream object ... does not have attribute 'N'`) for both pdfplumber and DocStruct.
 
 **Kept.** Measurement only; no pipeline change.
+
+## Stage 38 -- Pre-release review and fixes for 0.5.0 (2026-12-24)
+
+Two rounds of adversarial review of the whole package, each finding confirmed by a repro.
+Fixed: password check skipped on a cache hit, shifted page origins, config leaking between
+threads, undocumented errors on damaged PDFs, unbounded table finding, stale and mixed index
+entries, input files overwritten by an export, API keys redirected through `.env`.
+
+The vision detector and its fusion step are removed. Blocks and chunks on 95 OHR-Bench
+documents were identical without them (Actions run 51455199014).
+
+Text after a references heading is now dropped only when it reads like citations
+(`REFERENCE_MIN_CITATION_DENSITY`). OHR-Bench Recall@5: span +0.0014 (p=0.04), region +0.0020
+(p=0.03), page +0.0025 (p=0.009); MRR changes are not significant; FinanceBench has no change
+(run 51460105281). Kept.
+
+The remaining fixes change no chunk on OHR-Bench or FinanceBench, 179 documents (run
+51488275820, before the last three small fixes: `.env`, numbered exhibits, impossible glyphs).
+
+Still open: text beside a table can be dropped when their boxes overlap; parse time grows with
+the square of the number of blocks on a page (2,000 one-word paragraphs take about 13 s);
+pages rotated by 180 degrees come out with reversed characters.

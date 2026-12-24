@@ -226,6 +226,7 @@ fidelity and the config snapshot behind each: [`reports/`](https://github.com/Ca
   sometimes letter by letter. The scores above include this defect; it is the likely
   reason academic papers are our weakest domain. A fix is in progress.
 - Full-width elements above a two-column body, such as a title, can sort after it.
+- Text directly beside or below a table can be dropped when their areas overlap.
 - Tables without ruled lines are read as plain text, so row labels and values can
   separate.
 - Long filings take minutes: across 179 benchmark documents, the slowest was a 257-page
