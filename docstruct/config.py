@@ -210,8 +210,8 @@ FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition b
 # this setting for +0.027 MRR. 200/500 sits on the Pareto front: it beats every
 # larger setting except 600/800 on MRR while staying cheaper to feed to an LLM.
 # See notes.md "Stage 4" for the full grid.
-MAX_CHUNK_TOKENS = 500
-CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
+MAX_CHUNK_TOKENS = 250
+CHUNK_OVERLAP_TOKENS = 40  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
 # Rank header levels by (font size, bold) instead of font size alone, so a bold and a
 # regular heading at the same size become different levels (bold above). Weight is a
@@ -229,7 +229,7 @@ HEADER_NUMBERING_LEVELS = True
 # buffer keeps accumulating, so a page of prose broken up by figures stays one chunk
 # instead of becoming several stubs. 0 restores the pre-0.3 flush-on-every-boundary
 # behaviour.
-MIN_CHUNK_TOKENS = 200
+MIN_CHUNK_TOKENS = 100
 # Tables and captions always emit their own chunk. When False they no longer *also*
 # split the prose around them.
 BREAK_TEXT_ON_TABLE = False
