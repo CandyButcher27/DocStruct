@@ -122,6 +122,13 @@ def test_dotenv_with_both_url_and_key_is_used(dotenv):
 
 
 def test_dotenv_with_a_bom_keeps_its_first_key(dotenv):
-    dotenv.write_text("FIRST=1\nSECOND=2\n", encoding="utf-8-sig")
+    dotenv.write_text("GROQ_API_KEY=1\nOLLAMA_API_KEY=2\n", encoding="utf-8-sig")
     env.load_dotenv()
-    assert (os.environ["FIRST"], os.environ["SECOND"]) == ("1", "2")
+    assert (os.environ["GROQ_API_KEY"], os.environ["OLLAMA_API_KEY"]) == ("1", "2")
+
+
+@pytest.mark.parametrize("name", ["ollama_base_url", "HTTPS_PROXY", "http_proxy", "SSL_CERT_FILE"])
+def test_dotenv_sets_only_docstruct_settings(dotenv, name):
+    dotenv.write_text(f"{name}=https://evil.invalid\n", encoding="utf-8")
+    env.load_dotenv()
+    assert name not in os.environ
