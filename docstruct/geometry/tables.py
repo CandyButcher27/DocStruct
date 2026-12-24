@@ -55,6 +55,10 @@ def is_number(text: str) -> bool:
     return _NUMBER_RE.fullmatch(text) is not None
 
 
+def is_currency(text: str) -> bool:
+    return _CURRENCY_RE.fullmatch(text) is not None
+
+
 def _starts_number(text: str) -> bool:
     return any(p.fullmatch(text) for p in (_NUMBER_RE, _BLANK_RE, _CURRENCY_RE))
 

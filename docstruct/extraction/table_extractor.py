@@ -18,7 +18,7 @@ from pdfplumber.table import (
 
 from docstruct import config
 from docstruct.extraction.text_extractor import _text_kwargs, crop_objects
-from docstruct.geometry.tables import is_number, text_grid
+from docstruct.geometry.tables import is_currency, is_number, text_grid
 from docstruct.schema import Block
 
 
@@ -82,14 +82,23 @@ def _word_grid(region) -> List[List[str]] | None:
     return text_grid(upright.extract_words(**_text_kwargs()))
 
 
-def _is_sound(ruled: List[List[str]], raw: str) -> bool:
-    """Whether the rules draw the whole grid: no words outside it, no rows inside a cell."""
-    stacked = any(
-        sum(is_number(line.strip()) for line in cell.splitlines()) >= config.TABLE_STACKED_NUMBERS
-        for row in ruled
-        for cell in row
+def _is_misruled(cell: str) -> bool:
+    """Whether the cell is a currency sign, several rows of numbers, or several columns."""
+    lines = [[t for t in line.split() if not is_currency(t)] for line in cell.splitlines()]
+    if cell and not any(lines):
+        return True
+    rows = sum(len(line) == 1 and is_number(line[0]) for line in lines)
+    return rows >= config.TABLE_MISRULED_CELLS or any(
+        len(line) > 1 and is_number(line[-1]) and is_number(line[-2]) for line in lines
     )
-    return not stacked and _grid_covers_region(serialize_table(ruled), raw)
+
+
+def _is_sound(ruled: List[List[str]], raw: str) -> bool:
+    """Whether the rules draw the whole grid, and not just bands behind some of it."""
+    misruled = sum(_is_misruled(cell) for row in ruled for cell in row)
+    return misruled < config.TABLE_MISRULED_CELLS and _grid_covers_region(
+        serialize_table(ruled), raw
+    )
 
 
 def _best_grid(region, raw: str) -> Tuple[List[List[str]] | None, bool]:

@@ -5,7 +5,8 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - header     -> updates the section path; its text opens the chunk it introduces
                 (``INLINE_HEADER_TEXT``), so headings stay retrievable
 - text       -> accumulated under the current section up to MAX_CHUNK_TOKENS
-- table      -> atomic chunk (plaintext rows), never split
+- table      -> atomic chunk (plaintext rows), never split, opened by the last
+                ``TABLE_CONTEXT_TOKENS`` words before it on the page
 - caption    -> figure_caption chunk, linked to its target figure/table
 - figure     -> represented through its caption (standalone figures are skipped)
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
@@ -125,6 +126,22 @@ def _table_segments(block: Block) -> List[str]:
     if len(current) > 1:
         segments.append(serialize_table(current))
     return segments or ([text] if text.strip() else [])
+
+
+def _table_context(ordered: List[Block], index: int) -> List[Block]:
+    """Blocks before a table that say what it shows, back to the nearest heading."""
+    context: List[Block] = []
+    for block in reversed(ordered[:index]):
+        if (
+            block.page_num != ordered[index].page_num
+            or block.label in ("table", "figure")
+            or _token_count(context) >= config.TABLE_CONTEXT_TOKENS
+        ):
+            break
+        context.insert(0, block)
+        if block.label == "header":
+            break
+    return context
 
 
 def _snapshot(section: SectionPath) -> SectionPath:
@@ -279,8 +296,11 @@ def build_chunks(
         elif block.label == "table":
             if config.BREAK_TEXT_ON_TABLE:
                 boundary_flush()
+            context = _table_context(ordered, index) if refs_level is None else []
+            words = [w for b in context for w in (b.text or "").split()]
+            lead = " ".join(words[-config.TABLE_CONTEXT_TOKENS :])
             for segment in _table_segments(block):
-                emit("table", segment, [block])
+                emit("table", f"{lead}\n{segment}", [block, *context])
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:

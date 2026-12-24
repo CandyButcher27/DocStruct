@@ -188,9 +188,10 @@ TABLE_ROW_GAP = 4.5
 TABLE_MAX_HEADER_ROWS = 6
 # Largest step between the lines of one wrapped cell. At 1.2 F1 is 0.870 / 0.892.
 TABLE_WRAP_PITCH = 1.4
-# This many numbers on lines of their own in a ruled cell mean the rules miss the rows.
-# Without the check F1 end to end on ICDAR is 0.866, not 0.881.
-TABLE_STACKED_NUMBERS = 3
+# Rules that only shade bands leave cells with a bare "$", two numbers side by side, or
+# this many numbers stacked. With this many such cells the grid comes from the words.
+# End-to-end F1 on ICDAR: 0.899 at 3, 0.886 at 1, 0.872 without the check.
+TABLE_MISRULED_CELLS = 3
 # Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
 # 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
 # gets no table detection: its text is kept as text blocks and a warning is logged.
@@ -203,6 +204,10 @@ TABLE_MAX_INTERSECTIONS = 5000
 # for "what was X in Q3" lookups). [MEASURE — keyvalue likely needs table-targeted
 # gold; the substring benchmark penalizes breaking cell adjacency]
 TABLE_SERIALIZATION = "plaintext"
+# Words before a table, up to its heading, that open its chunk. A table alone rarely says
+# what it shows. Five OHR-Bench filings, 365 questions, recall at 2,000 words against
+# tables without it: region 0.758 to 0.661, page 0.868 to 0.853, span 0.619 to 0.612.
+TABLE_CONTEXT_TOKENS = 40
 # Split an oversized table into multiple row-segment chunks (repeating the header
 # row) instead of emitting one chunk many times MAX_CHUNK_TOKENS. [MEASURE — ~neutral
 # on arXiv, protective on financial docs]

@@ -13,13 +13,13 @@ def drop_references(monkeypatch):
     monkeypatch.setattr(config, "KEEP_REFERENCES", False)
 
 
-def _blk(bid, label, text, ro, font_size=None, height=12, caption_target=None):
+def _blk(bid, label, text, ro, font_size=None, height=12, caption_target=None, page=0):
     box = make_bbox(0, ro * 50, 100, ro * 50 + height)
     return Block(
         bbox=box,
         label=label,
         confidence=ConfidenceBreakdown(0.0, 0.8),
-        page_num=0,
+        page_num=page,
         block_id=bid,
         reading_order=ro,
         font_size=font_size,
@@ -170,7 +170,21 @@ def test_table_is_atomic_chunk():
     chunks = build_chunks(blocks)
     table_chunks = [c for c in chunks if c.chunk_type == "table"]
     assert len(table_chunks) == 1
-    assert table_chunks[0].source_block_ids == ["tb"]
+    assert table_chunks[0].source_block_ids == ["tb", "h"]
+    assert table_chunks[0].content.startswith("Data\n| a | b |")
+
+
+def test_table_context_stops_at_the_word_limit_and_the_page():
+    blocks = [
+        _blk("old", "text", "previous page", 0),
+        _blk("p", "text", " ".join(f"w{i}" for i in range(100)), 1, page=1),
+        _blk("t1", "table", "a 1", 2, page=1),
+        _blk("t2", "table", "b 2", 3, page=1),
+        _blk("t3", "table", "c 3", 4, page=2),
+    ]
+    tables = [c.content for c in build_chunks(blocks) if c.chunk_type == "table"]
+    n = config.TABLE_CONTEXT_TOKENS
+    assert tables == [" ".join(f"w{i}" for i in range(100 - n, 100)) + "\na 1", "b 2", "c 3"]
 
 
 def test_caption_becomes_figure_caption_linked_to_target():
