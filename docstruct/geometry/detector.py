@@ -143,6 +143,21 @@ def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:
     return [tuple(c) for c in np.stack([x0, top, x1, bottom], axis=1)[alive].tolist()]
 
 
+def _words_bbox(words: List[Dict[str, Any]], page) -> BoundingBox:
+    return _to_bbox(
+        min(w["x0"] for w in words),
+        min(w["top"] for w in words),
+        max(w["x1"] for w in words),
+        max(w["bottom"] for w in words),
+        page,
+    )
+
+
+def _inside(inner: BoundingBox, outer: BoundingBox) -> bool:
+    """Whether most of ``inner`` lies in ``outer``."""
+    return bbox_intersection_area(inner, outer) > 0.5 * inner.area
+
+
 def detect_page(page, page_num: int) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
@@ -179,10 +194,6 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         on_page = x0 >= px0 and top >= ptop and x1 <= px1 and bottom <= pbottom
         if columns >= config.GUTTER_TABLE_MIN_COLUMNS and on_page:
             grids.append(table.bbox)
-        _add("table", bbox, config.GEOMETRY_CONFIDENCE["table"])
-
-    def _in_table(bbox: BoundingBox) -> bool:
-        return any(bbox_overlap(bbox, tb) > 0.5 for tb in table_boxes)
 
     # Drop rotated/vertical text (e.g. arXiv sidebars); it is not reading flow.
     upright_page = page.filter(lambda obj: obj.get("upright", True))
@@ -195,11 +206,35 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         for g in page.images + page.lines + page.rects
         if g["bottom"] - g["top"] <= config.GUTTER_MAX_RULE_HEIGHT
     ]
+    # A ruled fragment inside a larger table says nothing more.
+    kept: List[BoundingBox] = []
+    for tb in sorted(table_boxes, key=lambda b: -b.area):
+        if not any(_inside(tb, other) for other in kept):
+            kept.append(tb)
+    table_boxes = kept
+    # A word is in the table around its centre or in the text flow, never in neither.
+    table_words: List[List[Dict[str, Any]]] = [[] for _ in table_boxes]
+
+    def _in_flow(word: Dict[str, Any]) -> bool:
+        x, y = (word["x0"] + word["x1"]) / 2, (word["top"] + word["bottom"]) / 2
+        for tb, inside in zip(table_boxes, table_words):
+            if tb.x0 <= x <= tb.x1 and tb.y0 <= y <= tb.y1:
+                inside.append(word)
+                return False
+        return True
+
     regions = [
-        [l for l in _group_words_into_lines(region)
-         if not _in_table(_to_bbox(l.x0, l.top, l.x1, l.bottom, page))]
+        _group_words_into_lines([w for w in region if _in_flow(w)])
         for region in split_regions(words, rules, grids)
     ]
+    for tb, inside in zip(table_boxes, table_words):
+        box = _words_bbox(inside, page) if inside else tb
+        _add(
+            "table",
+            _to_bbox(min(tb.x0, box.x0), min(tb.y0, box.y0),
+                     max(tb.x1, box.x1), max(tb.y1, box.y1), page),
+            config.GEOMETRY_CONFIDENCE["table"],
+        )
     lines = [l for region in regions for l in region]
 
     if lines:
@@ -246,7 +281,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         bbox = _to_bbox(x0, top, x1, bottom, page)
         if bbox.area < page_area * config.FIGURE_MIN_AREA_RATIO:
             continue
-        if _in_table(bbox):
+        if any(bbox_overlap(bbox, tb) > 0.5 for tb in table_boxes):
             continue
         line_bboxes = [_to_bbox(l.x0, l.top, l.x1, l.bottom, page) for l in lines]
         if config.FIGURE_OVERLAP_BY_AREA:
