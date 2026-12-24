@@ -16,6 +16,8 @@ from typing import BinaryIO, Iterator, Optional
 import pdfplumber
 from pdfminer.pdfdocument import PDFEncryptionError
 
+from docstruct.utils.page_objects import parse_layout
+
 
 class DocStructError(Exception):
     """Base class for every error DocStruct raises."""
@@ -97,6 +99,7 @@ def load_page(page) -> None:
     """Parse a page's content now, so a corrupt one raises InvalidPDFError here rather
     than a pdfminer error from whichever pdfplumber call touches the page first."""
     try:
+        parse_layout(page)
         objects = page.objects
     except Exception as exc:  # content streams fail as widely as the file itself
         raise InvalidPDFError(

@@ -17,7 +17,7 @@ from docstruct.schema import Block, Chunk, Proposal
 from docstruct.geometry import detector as geometry_detector
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
 from docstruct.reading_order import assign_reading_order
-from docstruct.extraction.text_extractor import is_mostly_rotated, populate_text
+from docstruct.extraction.text_extractor import attach_scripts, is_mostly_rotated, populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
 from docstruct.utils.page_objects import use_slim_objects
 from docstruct.extraction.furniture import strip_page_furniture
@@ -99,6 +99,7 @@ def run_pipeline(
                 on_page(page_num, n_pages)
             use_slim_objects(page)
             load_page(page)
+            attach_scripts(page.chars)
             if is_mostly_rotated(page):
                 rotated_pages.append(page_num)
             if cached is None:

@@ -64,6 +64,13 @@ CAPTION_MAX_DISTANCE = 100.0
 # run together ("IreneAmerini1,ElenaBalashova2"). Scaling the tolerance by font size
 # instead fixes small text without over-splitting large headings.
 TEXT_X_TOLERANCE_RATIO = 0.15
+# A subscript or superscript is this small next to the character it follows, and this
+# close to it (ems). The lower bound keeps the text beside a drop cap out. On the tuning
+# half of the olmOCR order tests the rule takes 0.853 to 0.875; 0.5, 0.75-0.95 and
+# 0.1-0.5 in place of the three values below give 0.869, 0.875 and 0.872-0.875.
+SCRIPT_MIN_SIZE = 0.4
+SCRIPT_MAX_SIZE = 0.85
+SCRIPT_MAX_GAP = 0.25
 # Collapse the duplicated offset glyphs that faux-bold rendering produces
 # ("Trannsfer hhave mmeanings") with pdfplumber's page.dedupe_chars before
 # extraction. Fixes the doubled-glyph bug on doc1. [MEASURE on doc1 + full ablation]

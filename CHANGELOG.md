@@ -14,6 +14,13 @@ All notable changes are documented here. This project adheres to
   carried a sentence as their section name.
 - Citations and `docstruct run` counted pages from 0. They now count from 1, like PDF viewers.
   `page_num`, `page_end` and exported metadata still count from 0.
+- A PDF with an incomplete ICC colour profile (no `/N`) was rejected as corrupt. It is
+  now read.
+- Subscripts and superscripts stay with the character they follow ("H2 supply"). Before,
+  many landed at the end of the line or inside another word. Text changes on most
+  scientific PDFs, so rebuild existing indexes.
+- Pages set in the bitmap (Type 3) fonts of old LaTeX files gave no text when the font
+  turned its glyphs upside down and the page turned them back.
 
 ## [0.6.0] - 2026-12-24
 
