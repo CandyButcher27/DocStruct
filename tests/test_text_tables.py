@@ -66,6 +66,25 @@ def test_borderless_table_with_header_and_wrapped_label():
     ]
 
 
+def test_centred_title_and_units_stop_above_value_headers():
+    words = _page([
+        ("",), ("",), ("",), ("Item", "East", "West", "North"),
+        ("Alpha", "10", "25", "31"), ("Beta", "12", "21", "36"), ("Gamma", "11", "29", "30"),
+    ], columns=(160, 280, 400))
+    words += _write(200, 0, "Production") + _write(205, 13, "(tonnes)")
+    words += _write(255, 26, "Forecast")
+    assert _tables(words) == [(2, 6)]
+
+
+def test_margin_text_does_not_turn_left_title_into_header():
+    words = _page([
+        ("Regional totals",), ("Item", "East", "West"),
+        ("Alpha", "10", "25"), ("Beta", "12", "21"), ("Gamma", "11", "29"),
+    ])
+    words += _write(0, 39, "x")
+    assert _tables(words) == [(1, 4)]
+
+
 def test_spanning_header_keeps_its_own_row():
     words = _write(290, 0, "Year ended December") + _page(
         [
@@ -288,3 +307,13 @@ def test_work_stays_near_linear_on_a_dense_page():
     assert _tables(words) == [(0, 149)]
     assert len(text_grid(words)) == 150
     assert time.process_time() - start < 10
+
+
+def test_centred_title_left_of_the_values_stays_outside():
+    title = [dict(w, x0=w["x0"] + 95, x1=w["x1"] + 95) for w in _page([("Store Update",)])]
+    table = _page([("", "Opened", "Closed", "Total"), ("First quarter", "10", "0", "1,318"),
+                   ("Second quarter", "7", "1", "1,325"), ("Third quarter", "18", "0", "1,343")])
+    for w in table:
+        w["top"] += 12
+        w["bottom"] += 12
+    assert [first for first, _ in _tables(title + table)] == [1]

@@ -242,19 +242,26 @@ def _runs(rows: List[Row], cells: List[List[_Cell]], em: float) -> List[List[int
 
 
 def _header_start(
-    rows: List[Row], cells: List[List[_Cell]], first: int, floor: int, labels: float, left: float, em: float
+    rows: List[Row], cells: List[List[_Cell]], first: int, floor: int, body: List[List[_Cell]], em: float
 ) -> int:
-    """Index of the first header row above ``first``, not before ``floor``.
-
-    The labels end at ``labels`` and the values start at ``left``.
-    """
+    """Index of the first header row above the data run, not before ``floor``."""
+    left = min(c.x0 for row in body for c in row[1:] if _is_value(c))
+    labels = max(row[0].x1 for row in body)
+    edge = statistics.median(row[0].x0 for row in body)
+    right = max(row[-1].x1 for row in body)
     start = first
     i = first - 1
     while i >= floor and first - i <= config.TABLE_MAX_HEADER_ROWS:
         if rows[i + 1][0]["top"] - rows[i][0]["top"] > config.TABLE_ROW_GAP * em:
             break
         row = cells[i]
+        if len(row) == 1 and not row[0].number and abs(_centre(row[0]) - (edge + right) / 2) <= em:
+            break
+        if row:
+            right = max(right, row[-1].x1)
         if any(c.x0 >= left - em for c in row):
+            if len(row) == 1 and not row[0].number and abs(row[0].x0 - edge) <= rows[i][0]["bottom"] - rows[i][0]["top"]:
+                break
             if not all(
                 c.x1 <= left or c.x0 >= left - em or len(row) > 1 and c.x0 >= labels for c in row
             ):
@@ -280,9 +287,7 @@ def find_text_tables(rows: List[Row], em: float) -> List[Tuple[int, int]]:
         body = [cells[i] for i in run]
         if not _is_table(body, em):
             continue
-        left = min(c.x0 for row in body for c in row[1:] if _is_value(c))
-        labels = max(row[0].x1 for row in body)
-        start = _header_start(rows, cells, run[0], floor, labels, left, em)
+        start = _header_start(rows, cells, run[0], floor, body, em)
         found.append((start, run[-1]))
         floor = run[-1] + 1
     return sorted(found + _word_tables(rows, em, found))
