@@ -3086,7 +3086,7 @@ sections, section rows over the whole width in PubTabNet (its gold is not of one
 **Relations.** `Document.structure()` and `docstruct run --format structure` give the elements (type, text, page, box,
 order, list items with depth, table cells and spans, form fields) and relations between them: `section_of`, `caption_of`,
 `refers_to`, `warns`, `next_step`. They are read from the finished blocks and change no parse. Checked by hand on one paper:
-8 of 8 caption links and 8 of 8 mentions are right. Not measured on labelled data: warnings and steps. False form fields
+8 of 8 caption links are right. Not measured on labelled data: mentions, warnings and steps. False form fields
 occur in papers ("Title: Subtitle").
 
 **Kept.**
