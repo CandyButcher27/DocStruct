@@ -2824,3 +2824,20 @@ Reading order on olmOCR-bench: 662 of 747 (0.886), run 51694821444.
 **Losses.** Forms: words kept in chunks 0.912 to 0.892, answer right after its question 0.474 to 0.460
 (not significant). Tesseract on Indian languages: characters 0.689 to 0.684. Parsing takes 5 to 20%
 longer. **Still weak:** words inside figures (0.129), captions on scans, forms without colons.
+
+**Retrieval against 0.7.1** on digital PDFs, run 51696899996 (one UDA shard rerun after a network
+error, no failed documents). Difference with 95% interval by question:
+
+| | questions | measure | 0.7.1 | now | difference |
+|---|---|---|---|---|---|
+| OHR-Bench | 3,558 | MRR, span | 0.715 | 0.714 | -0.001 [-0.008, +0.006] |
+| | | MRR, region | 0.664 | 0.677 | +0.013 [+0.005, +0.021] |
+| | | MRR, page | 0.747 | 0.753 | +0.006 [-0.003, +0.014] |
+| | | recall at 1,000 words, region | 0.699 | 0.723 | +0.024 [+0.015, +0.032] |
+| | | recall at 1,000 words, page | 0.793 | 0.812 | +0.019 [+0.009, +0.028] |
+| UDA | 745 | MRR, span | 0.591 | 0.580 | -0.010 [-0.028, +0.007] |
+| FinanceBench | 150 | MRR, page | 0.337 | 0.306 | -0.032 [-0.068, +0.003] |
+| MMLongBench | 490 | MRR, page | 0.458 | 0.450 | -0.008 [-0.030, +0.013] |
+
+**Reading.** OHR-Bench gains; the other three move down a little in MRR, none significantly. The
+FinanceBench figure is the one to watch.
