@@ -3055,6 +3055,10 @@ Most of the magazine gain is one publisher.
 Text lost: word F1 within 0.001 everywhere. Forms: 0.604 to 0.603 of the answers after their question. Headings of digital
 papers fell from 0.793 to 0.780 (49 pages); not explained.
 
+**Retrieval** (Actions 51856794620, digital PDFs, second attempt after a failed download): no clear change on OHR-Bench,
+FinanceBench, UDA-QA or MMLongBench-Doc in any mode. Largest drop: FinanceBench region, recall within 1,000 words, 0.255 to
+0.240 (-0.016 [-0.037, 0.000]).
+
 **Tried and dropped.** Splitting the top line of a scan (titles of forms became headers). Not splitting double-spaced text at
 the foot of a page: slides fell from 0.807 to 0.658 kept out. Such a paragraph can still break into blocks of one line.
 
