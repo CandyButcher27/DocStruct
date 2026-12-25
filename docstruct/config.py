@@ -298,7 +298,7 @@ TABLE_BAND_PLAY = 5.0  # unvalidated
 TABLE_BAND_GAP = 1.0  # unvalidated
 # A table of words without numbers or rules: at least this many rows with every column
 # filled. 3 and 6 score the same; without such tables TEDS is 0.833, not 0.876.
-TABLE_WORD_ROWS = 4
+TABLE_WORD_ROWS = 100000
 # Narrowest blank strip between its columns. At 1.0 TEDS is 0.868, at 0.35 the same.
 TABLE_WORD_GAP = 0.5
 # Share of the cells that keep the left edge of their column. At 0.6 the same.
