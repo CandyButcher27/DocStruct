@@ -80,7 +80,7 @@ def find_caption_target(caption: Block, blocks: List[Block]) -> Optional[str]:
     """
     wanted = "table" if _TABLE_WORD_RE.match(caption.text or "") else "figure"
     near = [
-        (block.label != wanted, space, i, block.block_id)
+        (block.label != wanted, space, -_x_iou(caption.bbox, block.bbox), i, block.block_id)
         for i, block in enumerate(blocks)
         if block.label in ("figure", "table")
         and (space := _space_between(caption.bbox, block.bbox)) <= config.CAPTION_MAX_DISTANCE

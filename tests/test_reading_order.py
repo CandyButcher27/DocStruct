@@ -75,6 +75,16 @@ def test_caption_too_far_not_attached():
     assert caption.caption_target_id is None
 
 
+def test_captions_above_and_beside_choose_the_aligned_picture():
+    left = _block("left", "figure", make_bbox(50, 100, 145, 250))
+    right = _block("right", "figure", make_bbox(155, 100, 250, 250))
+    above = _block("above", "caption", make_bbox(140, 80, 245, 95))
+    beside = _block("beside", "caption", make_bbox(255, 150, 315, 180))
+    attach_captions([left, right, above, beside])
+    assert above.caption_target_id == "right"
+    assert beside.caption_target_id == "right"
+
+
 def test_reading_order_assigned_sequentially():
     blocks = [
         _block("a", "text", make_bbox(50, 300, 250, 350), 7),

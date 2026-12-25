@@ -438,6 +438,128 @@ def _with_axis_labels(box: BoundingBox, words: List[Dict[str, Any]], page) -> Bo
     return box
 
 
+def _caption_runs(words: List[dict], em: float) -> List[List[_Line]]:
+    runs = []
+    active = []
+    for row in group_rows(words):
+        active = [r for r in active if row[0]["top"] <= r[-1].bottom + config.CAPTION_LINE_GAP * em]
+        pieces = []
+        for word in row:
+            if not pieces or word["x0"] - pieces[-1][-1]["x1"] > config.GUTTER_SEGMENT_GAP * em:
+                pieces.append([])
+            pieces[-1].append(word)
+        for line in _lines(pieces):
+            for run in reversed(active):
+                last = run[-1]
+                if line.x1 <= last.x0 or line.x0 >= last.x1:
+                    continue
+                if (
+                    last.top < line.top <= last.bottom + config.CAPTION_LINE_GAP * em
+                    and _WORD_RE.search(last.text) and _WORD_RE.search(line.text)
+                    and line.size <= config.HEADER_SIZE_RATIO * last.size
+                ):
+                    run.append(line)
+                    break
+            else:
+                active.append([line])
+                runs.append(active[-1])
+    return runs
+
+
+def _photo_caption(lines: List[_Line], box: BoundingBox, photo: BoundingBox, em: float, distinct: bool) -> bool:
+    size = statistics.median(l.size for l in lines)
+    count = sum(len(l.words) for l in lines)
+    if size >= config.OCR_SURE_HEADER * em or count > config.CAPTION_MAX_WORDS:
+        return False
+    short = count <= config.CAPTION_SHORT_WORDS
+    narrow = box.width <= config.CAPTION_COLUMN_WIDTH * em
+    aligned = abs(box.x0 - photo.x0) <= em and abs(box.x1 - photo.x1) <= em
+    if not short and not (size < config.CAPTION_MAX_SIZE * em or narrow or aligned):
+        return False
+    reach = min(config.CAPTION_MAX_DISTANCE, config.CAPTION_MAX_GAP * em)
+    overlap = min(box.x1, photo.x1) - max(box.x0, photo.x0)
+    if overlap >= (1 - config.CAPTION_OVERHANG) * box.width:
+        if -reach <= box.y0 - photo.y1 <= reach and box.y1 > photo.y1:
+            return True
+        centered = abs(box.x0 + box.x1 - photo.x0 - photo.x1) <= 2 * em
+        if 0 <= photo.y0 - box.y1 <= reach and (distinct or centered or len(lines) > 1):
+            return True
+    return (
+        0 <= -overlap <= config.CAPTION_MAX_DISTANCE
+        and photo.y0 <= box.y0 and box.y1 <= photo.y1
+        and box.y1 > config.FURNITURE_MARGIN * photo.page_height
+        and box.width <= config.CAPTION_SIDE_WIDTH * photo.width
+        and (distinct or narrow)
+        and (short or size < config.CAPTION_MAX_SIZE * em)
+    )
+
+
+def _photos(page, words: List[dict], tables: List[BoundingBox], em: float) -> List[BoundingBox]:
+    # A border can join several portraits into one cluster. Retain their individual edges.
+    photos = []
+    for g in page.images:
+        box = _to_bbox(max(g["x0"], 0), max(g["top"], 0),
+                       min(g["x1"], page.width), min(g["bottom"], page.height), page)
+        if box.area < config.CAPTION_IMAGE_AREA * page.width * page.height:
+            continue
+        if any(_inside(box, t) for t in tables):
+            continue
+        if any(
+            box.x0 < (w["x0"] + w["x1"]) / 2 < box.x1 and box.y0 + em < w["top"] < box.y1 - em
+            for w in words
+        ):
+            continue
+        photos.append(box)
+    return photos
+
+
+def _picture_captions(page, words, figures, tables, em):
+    photos = _photos(page, words, tables, em)
+    if not photos and not figures:
+        return {}
+    runs = _caption_runs(words, em)
+    # Numbered layouts already have a caption convention, including continuation lines.
+    if any(_is_caption(l.text) for run in runs for l in run):
+        return {}
+
+    charts = []
+    for f in figures:
+        ticks = [
+            w["top"] for w in words
+            if f.x0 - em <= w["x0"] <= f.x1 and f.y0 - em <= w["top"] <= f.y1
+            and any(c.isdigit() for c in w["text"])
+        ]
+        if len(ticks) >= config.CAPTION_CHART_TICKS:
+            charts.append((f, min(ticks)))
+    face = Counter(w.get("fontname") for w in words).most_common(1)[0][0]
+    reach = min(config.CAPTION_MAX_DISTANCE, config.CAPTION_MAX_GAP * em)
+    captions = {}
+    for run in runs:
+        if not _WORD_RE.search(run[0].text):
+            continue
+        group = [w for l in run for w in l.words]
+        box = _words_bbox(group, page)
+        if any(bbox_intersection_area(box, t) for t in tables):
+            continue
+        distinct = run[0].size < config.CAPTION_MAX_SIZE * em or group[0].get("fontname") != face
+        photo = next((p for p in photos if _photo_caption(run, box, p, em, distinct)), None)
+        if photo:
+            if not any(bbox_overlap(photo, f) > config.NMS_IOU_THRESHOLD for f in figures):
+                figures.append(photo)
+        elif not any(
+            len(group) <= config.CAPTION_SHORT_WORDS
+            and f.x0 - em <= box.x0 and box.x1 <= f.x1 + em
+            and f.y0 - reach <= box.y1 <= top + config.LINE_Y_TOLERANCE
+            and (box.y1 <= f.y0 or distinct or run[0].bold)
+            and box.y0 <= f.y0 + config.CAPTION_CHART_DEPTH * f.height
+            for f, top in charts
+        ):
+            continue
+        for w in group:
+            captions[id(w)] = box
+    return captions
+
+
 def detect_page(page, page_num: int) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
@@ -518,6 +640,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         if not any(_inside(tb, other) for other in kept + text_tables):
             kept.append(tb)
     figures = _find_figures(page, page_num, words, kept + text_tables)
+    captions = _picture_captions(page, words, figures, kept + text_tables, em) if em else {}
     # A word is in the table or figure around its centre or in the text flow, never in neither.
     table_words: List[List[Dict[str, Any]]] = [[] for _ in kept]
 
@@ -529,14 +652,29 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 return False
         return not any(f.x0 <= x <= f.x1 and f.y0 <= y <= f.y1 for f in figures)
 
-    regions = [
-        [
-            part if isinstance(part, BoundingBox)
-            else _lines([left for row in part if (left := [w for w in row if _in_flow(w)])])
-            for part in parts
-        ]
-        for parts in regions
-    ]
+    flow = []
+    emitted = set()
+    for parts in regions:
+        for part in parts:
+            if isinstance(part, BoundingBox):
+                flow.append(part)
+                continue
+            rows = []
+            for row in part:
+                left = []
+                for w in row:
+                    caption = captions.get(id(w))
+                    if caption is None:
+                        if _in_flow(w):
+                            left.append(w)
+                    elif id(caption) not in emitted:
+                        emitted.add(id(caption))
+                        flow.append(_lines(rows))
+                        rows = []
+                        flow.append(caption)
+                if left:
+                    rows.append(left)
+            flow.append(_lines(rows))
     for tb, inside in zip(kept, table_words):
         box = _words_bbox(inside, page) if inside else tb
         _add(
@@ -546,7 +684,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
             config.GEOMETRY_CONFIDENCE["table"],
         )
     table_boxes = kept + text_tables
-    lines = [l for parts in regions for part in parts if isinstance(part, list) for l in part]
+    lines = [l for part in flow if isinstance(part, list) for l in part]
 
     sizes = [l.size for l in lines if l.size]
     body_median = statistics.median(sizes) if sizes else 0.0
@@ -554,9 +692,10 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     median_line_height = statistics.median(heights) if heights else 12.0
 
     order = 0
-    for part in (part for parts in regions for part in parts):
+    for part in flow:
         if isinstance(part, BoundingBox):
-            _add("table", part, config.GEOMETRY_CONFIDENCE["table"], order)
+            label = "caption" if id(part) in emitted else "table"
+            _add(label, part, config.GEOMETRY_CONFIDENCE[label], order)
             order += 1
             continue
         for block in _group_lines_into_blocks(part, body_median, median_line_height):
