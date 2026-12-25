@@ -244,6 +244,44 @@ On unseen pages the lead over unstructured and docling is clear; the lead over p
 also fails when a tool changes or drops the sentence: only 7 of our 747 failed on order itself,
 against 22 for pymupdf4llm.
 
+### Against other tools, by kind of document
+
+Pages that were never used to tune DocStruct, with the measures and the rules for a verdict fixed
+before the run. Every tool ran on CPU, with OCR on and no LLM. DocStruct used PaddleOCR; in the row
+of languages, PaddleOCR for English, Tamil and Telugu and Tesseract for the rest. Higher is better. The word in brackets
+says where DocStruct stands against that tool.
+
+| Kind (deciding measure) | DocStruct | Docling | unstructured | PP-StructureV3 | pymupdf4llm |
+|---|---|---|---|---|---|
+| Scans (passages that can be read) | 0.710 | 0.741 (unclear) | 0.459 (ahead) | 0.663 (unclear) | 0.564 (ahead) |
+| Complex tables (TEDS) | 0.591 | 0.746 (**behind**) | 0.328 (ahead) | 0.563 (unclear) | 0.353 (ahead) |
+| Manuals (words of headings) | 0.720 | 0.890 (**behind**) | 0.790 (unclear) | 0.792 (unclear) | 0.862 (**behind**) |
+| Forms (answer after its question) | 0.617 | 0.542 (ahead) | 0.460 (ahead) | 0.555 (unclear) | 0.456 (ahead) |
+| Reports (words of captions) | 0.483 | 0.782 (**behind**) | 0.679 (**behind**) | 0.554 (unclear) | 0.609 (unclear) |
+| Magazines (passages in order) | 0.778 | 0.863 (**behind**) | 0.844 (unclear) | 0.826 (unclear) | 0.551 (ahead) |
+| Slides (words of titles) | 0.654 | 0.762 (unclear) | 0.574 (unclear) | 0.681 (unclear) | 0.460 (unclear) |
+| Mixed pages (passages in order) | 0.848 | 0.882 (unclear) | 0.887 (unclear) | 0.741 (ahead) | 0.793 (unclear) |
+| Indian languages (characters right) | 0.688 | 0.714 (unclear) | 0.729 (unclear) | 0.618 (unclear) | 0.655 (unclear) |
+
+- Ahead or behind: the whole 95% interval of the difference, corrected for the number of tools,
+  lies beyond 0.02. Unclear: these pages cannot settle it (42 to 160 pages a kind, 600 text
+  blocks for the languages).
+- **Docling is the strongest rival**: ahead of DocStruct on four of the eight kinds, behind it on forms.
+- **For Indian languages, EasyOCR gets more characters right** on the nine languages it could read
+  (by 0.080), and DocStruct more whole words (by 0.104). Tesseract alone also beats DocStruct (0.737):
+  DocStruct loses text that Tesseract had read.
+- **Headers and footers leak into the text of magazines**: 0.474 of them are kept out, against 0.859 for Docling.
+- On real pages with tables, DocStruct passes 0.583 of the cell tests, Docling 0.782, PP-StructureV3 0.723.
+- The language row has 15 languages, English and Nepali among them, and PP-StructureV3 reads 8 of them. Docling
+  ran with Tesseract there.
+- PP-StructureV3 did not finish 15 of the 87 mixed pages in 15 minutes each. Its row counts the pages
+  it finished. It took about 30 to 215 seconds a page, DocStruct 0.1 to 5.
+- Docling and unstructured use layout models trained on DocLayNet, the source of the manuals and
+  reports, which can favour them there.
+
+All measures, intervals and versions:
+[`reports/compare_tools.md`](https://github.com/CandyButcher27/DocStruct/blob/main/reports/compare_tools.md).
+
 ### Kinds of documents, measured
 
 Public labelled pages, first OCR version against now, on the same pages with the same OCR
@@ -338,6 +376,9 @@ exact margin is not yet quotable.
 
 ### What we lose
 
+- **Docling reads several kinds of documents better.** On held-out pages it is ahead on complex
+  tables, headings of manuals, captions of reports and reading order of magazines
+  ([table](#against-other-tools-by-kind-of-document)).
 - **An LLM chunker beats us.** LumberChunker leads under `region` and `page` and ties
   under `span`. Its price: ~9,500 model calls on OHR-Bench, a hosted-model dependency,
   and chunks that change between runs (52 vs 55 on one paper at temperature 0).
@@ -439,6 +480,7 @@ when the question is circular.
 python scripts/fetch_pmc.py --per-journal 2 && python scripts/score_sections.py
 python scripts/coverage_report.py                       # extraction fidelity only
 python scripts/ablate.py --name min300 --set MIN_CHUNK_TOKENS=300
+python scripts/compare.py run docling slides --limit 2 --out docling.json   # other tools, by kind
 ```
 
 `ablate.py` runs one adapter with `config` overrides applied, so a single chunking
