@@ -2886,3 +2886,44 @@ old scans run; its seconds per page there are not comparable.
 **Generated PDFs** cover what no dataset labels: tables over pages, warnings with their step,
 fillable forms, a chunk per slide, chart words. We wrote them, knowing what DocStruct does, so
 they are listed apart and decide nothing.
+
+**Results.** Score on the deciding measure, and where DocStruct stands against that tool. Full
+report: `reports/compare_tools.md`.
+
+| Kind | DocStruct | Docling | unstructured | PP-StructureV3 | pymupdf4llm |
+|---|---|---|---|---|---|
+| 1 Scanned | 0.710 | 0.741 unclear | 0.459 ahead | 0.663 unclear | 0.564 ahead |
+| 2 Tables | 0.591 | 0.746 **behind** | 0.328 ahead | 0.563 unclear | 0.353 ahead |
+| 3 Manuals | 0.720 | 0.890 **behind** | 0.790 unclear | 0.792 unclear | 0.862 **behind** |
+| 4 Forms | 0.617 | 0.542 ahead | 0.460 ahead | 0.555 unclear | 0.456 ahead |
+| 5 Reports with figures | 0.483 | 0.782 **behind** | 0.679 **behind** | 0.554 unclear | 0.609 unclear |
+| 6 Magazines | 0.778 | 0.863 **behind** | 0.844 unclear | 0.826 unclear | 0.551 ahead |
+| 7 Presentations | 0.654 | 0.762 unclear | 0.574 unclear | 0.681 unclear | 0.460 unclear |
+| 8 Mixed | 0.848 | 0.882 unclear | 0.887 unclear | 0.741 ahead | 0.793 unclear |
+| Indian languages | 0.688 | 0.714 unclear | 0.729 unclear | 0.618 unclear | 0.655 unclear |
+
+EasyOCR on Indian languages: behind on characters (-0.080 on its 360 blocks), ahead on whole words
+(+0.104). It has no model for 4 of the 15 languages and crashed on every Tamil and Sanskrit block.
+
+**Guards that disagree.** Cell tests on real table pages: behind Docling (0.583 against 0.782) and
+PP-StructureV3 (0.723). Headers and footers kept out of magazines: 0.474, behind Docling 0.859,
+PP-StructureV3 0.925 and unstructured 0.739. Words in figures: ahead of PP-StructureV3 and unstructured.
+
+**Reruns.** PP-StructureV3 ran out of time at 300 s on many pages, so those ran again at 900 s. 15 of 87
+mixed pages, 2 made scans and 1 table page still did not finish, and 1 old scan ran out of memory. The
+lead on mixed pages holds if the 15 lost pages score like its other pages; if all 15 were perfect it
+would be unclear. Before the reruns it read "unclear" too, with 43 pages lost. Its runs are split over
+Actions and Kaggle, so its seconds per page are rough (about 30 to 215, DocStruct 0.1 to 5).
+
+**What the bare engines show.** For Indian languages plain Tesseract gets 0.737 of the characters
+right and DocStruct with Tesseract 0.657 (all 15 languages). DocStruct drops text that the engine had
+read, worst in Bengali (0.848 to 0.690) and Sanskrit (0.451 to 0.243). On mixed pages the order of plain
+Tesseract is also better than ours (0.910 against 0.848). On old scans plain PaddleOCR and DocStruct
+are level.
+
+**Limits.** 42 slides are too few to settle anything. Paragraphs whole in one chunk favours large
+chunks, and ours are about twice as long as the others'. The Indian pages are text blocks, not whole
+pages. PP-StructureV3 reads 8 of the 15 languages; its row and difference cover those only.
+
+**Next.** The text lost in Indian languages first, since the engine already reads it; then headers and
+footers in magazines, captions, headings of manuals, tables with merged cells.
