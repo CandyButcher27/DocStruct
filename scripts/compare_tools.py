@@ -145,11 +145,27 @@ def _ppstructure(language):
     return PPStructureV3(lang=language, device="cpu", enable_mkldnn=False, **better)
 
 
+def _paddle_pages(path, most=2400):
+    """The PDF, or its pages as smaller pictures when the tool would run out of memory.
+
+    It renders at twice the page size, and 3600x4600 pixels took more than 31 GB."""
+    import numpy as np
+    import pypdfium2
+
+    with pypdfium2.PdfDocument(path) as pdf:
+        if all(2 * max(page.get_size()) <= most for page in pdf):
+            return path
+        return [
+            np.asarray(page.render(scale=min(2, most / max(page.get_size()))).to_pil().convert("RGB"))[:, :, ::-1]
+            for page in pdf
+        ]
+
+
 def ppstructure(path, languages):
     if languages[0] not in PADDLE_LANGUAGES:
         raise Unsupported(languages[0])
     elements = []
-    for page in _ppstructure(languages[0]).predict(path):
+    for page in _ppstructure(languages[0]).predict(_paddle_pages(path)):
         for block in page.json["res"]["parsing_res_list"]:
             kind, text = _PADDLE.get(block["block_label"], "text"), block["block_content"] or ""
             # A figure may come back as an image tag.

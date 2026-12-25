@@ -2877,8 +2877,9 @@ level when it lies within; else unclear. Failures are counted apart.
 out, though labelled English. Pages with a display formula get no word F1, since the gold has no
 plain text for it. Docling needs `onnxruntime`, PP-StructureV3 needs `tokenizers<1` and oneDNN off;
 without these both fail on every page. For Indian languages PP-StructureV3 gets its newer (v5) reader and
-no page flattening: its default garbled a Hindi test page. It needs over 16 GB on large scans, so
-the runner has swap; a page that still runs out counts as failed.
+no page flattening: its default garbled a Hindi test page. On scans with very
+large pages it ran out of memory even with 31 GB, so it gets those at 2400 pixels. A page that
+still runs out counts as failed.
 
 **Generated PDFs** cover what no dataset labels: tables over pages, warnings with their step,
 fillable forms, a chunk per slide, chart words. We wrote them, knowing what DocStruct does, so
