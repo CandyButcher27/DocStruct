@@ -53,3 +53,24 @@ def test_each_slide_is_one_chunk(tmp_path):
     doc = docstruct.parse(write_pdf(tmp_path / "a.pdf", slides))
     assert [(c.page_num, c.page_end, c.section_path.h1) for c in doc.chunks] == [
         (n, n, f"Slide title {n}") for n in range(3)]
+
+
+def test_annotations_that_point_to_each_other(tmp_path):
+    pdf = fitz.open()
+    page = pdf.new_page()
+    page.insert_text((72, 100), "Some text")
+    note = page.add_text_annot((300, 50), "A comment.")
+    other = page.add_text_annot((300, 90), "An answer.")
+    pdf.xref_set_key(note.xref, "IRT", f"{other.xref} 0 R")
+    pdf.xref_set_key(other.xref, "IRT", f"{note.xref} 0 R")
+    pdf.save(str(tmp_path / "a.pdf"))
+    assert "A comment.\n\nAn answer." in docstruct.parse(str(tmp_path / "a.pdf")).text
+
+
+def test_field_on_a_turned_page(tmp_path):
+    pdf = fitz.open()
+    page = pdf.new_page(width=300, height=500)
+    _widget(page, fitz.PDF_WIDGET_TYPE_TEXT, "name", (100, 50, 200, 70), "Asha")
+    page.set_rotation(90)
+    pdf.save(str(tmp_path / "a.pdf"))
+    assert docstruct.parse(str(tmp_path / "a.pdf")).fields[0]["bbox"] == [430, 100, 450, 200]

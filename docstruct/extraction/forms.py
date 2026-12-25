@@ -8,7 +8,7 @@ anywhere on a page. Both are put on the page here, at the place where a viewer s
 from __future__ import annotations
 
 import statistics
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Iterator, List, Optional, Tuple
 
 from pdfminer.pdftypes import resolve1
 from pdfminer.psparser import PSLiteral
@@ -78,12 +78,36 @@ def _write(page, text: str, annot: dict) -> None:
             x = x1
 
 
+def _annotations(page) -> Iterator[Tuple[dict, dict]]:
+    """Each annotation with its box. ``page.annots`` resolves everything an annotation
+    points to, and never returns when two of them point to each other."""
+    for ref in resolve1(page.page_obj.annots) or []:
+        data = resolve1(ref)
+        rect = resolve1(data.get("Rect")) if isinstance(data, dict) else None
+        if not isinstance(rect, list) or len(rect) != 4:
+            continue
+        rect = [resolve1(v) for v in rect]
+        if not all(isinstance(v, (int, float)) for v in rect):
+            continue
+        left, low, right, high = page.page_obj.mediabox
+        width, height = right - left, high - low
+        points = [(rect[0] - left, rect[1] - low), (rect[2] - left, rect[3] - low)]
+        for _ in range(page.page_obj.rotate // 90 % 4):
+            points = [(y, width - x) for x, y in points]
+            width, height = height, width
+        (ax, ay), (bx, by) = points
+        dx, dy = page.mediabox[0], page.mediabox[1]
+        yield data, {
+            "x0": min(ax, bx) + dx, "x1": max(ax, bx) + dx,
+            "top": height - max(ay, by) + dy, "bottom": height - min(ay, by) + dy,
+        }
+
+
 def read_annotations(page) -> Tuple[List[dict], List[str]]:
     """Write the fields of a page on it. Returns the fields, and the notes pinned to it."""
     fields: List[dict] = []
     notes: List[str] = []
-    for annot in page.annots:
-        data = annot.get("data") or {}
+    for data, annot in _annotations(page):
         if int(resolve1(data.get("F")) or 0) & _HIDDEN:
             continue
         kind = _string(data.get("Subtype"))
