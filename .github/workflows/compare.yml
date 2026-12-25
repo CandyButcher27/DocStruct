@@ -1,0 +1,157 @@
+name: compare tools
+
+# DocStruct against other parsers on held-out pages, see scripts/compare.py. Push to a branch
+# named bench/compare-<name>; .github/compare.json says what to run. Pages and tool output
+# stay in the Actions cache, since some datasets may not be redistributed. Only scores are
+# uploaded.
+
+on:
+  push:
+    branches: ["bench/compare-**"]
+
+concurrency:
+  group: compare-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      limit: ${{ steps.read.outputs.limit }}
+      suites: ${{ steps.read.outputs.suites }}
+      jobs: ${{ steps.read.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json
+          plan = json.load(open(".github/compare.json"))
+          jobs = [{"system": s, "suite": suite, "shard": n, "shards": count}
+                  for s, suites in plan["systems"].items() for suite in suites
+                  for count in [plan["shards"].get(s, {}).get(suite, 1)] for n in range(count)]
+          print("limit=" + (f"--limit {plan['limit']}" if plan["limit"] else ""))
+          print("suites=" + json.dumps(sorted({j["suite"] for j in jobs})))
+          print("jobs=" + json.dumps(jobs))
+          EOF
+
+  data:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
+    name: data ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: .cache/compare/data
+          key: cmpdata-${{ matrix.suite }}-${{ needs.plan.outputs.limit }}-${{ hashFiles('scripts/compare_data.py') }}
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.11"
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip install -q numpy pillow pyarrow huggingface_hub pypdfium2 pymupdf
+          python scripts/compare.py data ${{ matrix.suite }} ${{ needs.plan.outputs.limit }} | tee -a "$GITHUB_STEP_SUMMARY"
+
+  run:
+    needs: [plan, data]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: ${{ matrix.system }} ${{ matrix.suite }} ${{ matrix.shard }}
+    env:
+      NAME: ${{ matrix.system }}-${{ matrix.suite }}-${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install -q uv
+          export UV_SYSTEM_PYTHON=1 UV_TORCH_BACKEND=cpu
+          uv pip install -q numpy pillow pyarrow huggingface_hub pypdfium2 rapidfuzz apted
+          tesseract() { sudo apt-get update -q >/dev/null; sudo apt-get install -y -q tesseract-ocr tesseract-ocr-all poppler-utils libgl1 >/dev/null; }
+          case "${{ matrix.system }}" in
+            docstruct_paddle|bare_paddle) uv pip install -q -e ".[ocr]" ;;
+            docstruct_tesseract|bare_tesseract) tesseract; uv pip install -q -e ".[ocr]" ;;
+            docling) uv pip install -q docling ;;
+            docling_tesseract) tesseract; uv pip install -q docling ;;
+            unstructured) tesseract; uv pip install -q "unstructured[pdf]" ;;
+            ppstructure) sudo apt-get update -q >/dev/null; sudo apt-get install -y -q libgl1 >/dev/null
+                         uv pip install -q paddlepaddle "paddleocr[doc-parser]" ;;
+            pymupdf4llm) tesseract; uv pip install -q pymupdf4llm rapidocr onnxruntime ;;
+            easyocr) uv pip install -q easyocr ;;
+          esac
+          uv pip freeze | grep -iE "^(docling|docling-core|unstructured|unstructured-inference|paddleocr|paddlex|paddlepaddle|pymupdf|pymupdf4llm|easyocr|rapidocr|onnxruntime|torch|transformers|numpy)==" | tee versions.txt
+          (tesseract --version 2>/dev/null || true) | head -1
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/compare/data
+          key: cmpdata-${{ matrix.suite }}-${{ needs.plan.outputs.limit }}-${{ hashFiles('scripts/compare_data.py') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/compare/out
+          key: cmpout-${{ env.NAME }}-${{ needs.plan.outputs.limit }}-${{ hashFiles('scripts/compare_data.py', 'scripts/compare_tools.py', 'docstruct/**/*.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cmpout-${{ env.NAME }}-${{ needs.plan.outputs.limit }}-${{ hashFiles('scripts/compare_data.py', 'scripts/compare_tools.py', 'docstruct/**/*.py') }}-
+      - name: Parse and score
+        run: |
+          python scripts/compare.py run ${{ matrix.system }} ${{ matrix.suite }} ${{ needs.plan.outputs.limit }} \
+            --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --out "$NAME.json"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .cache/compare/out
+          key: cmpout-${{ env.NAME }}-${{ needs.plan.outputs.limit }}-${{ hashFiles('scripts/compare_data.py', 'scripts/compare_tools.py', 'docstruct/**/*.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cmp-${{ env.NAME }}
+          path: |
+            ${{ env.NAME }}.json
+            versions.txt
+          retention-days: 90
+
+  report:
+    needs: [plan, run]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - run: |
+          pip install -q numpy
+          python scripts/compare.py report parts/*/*.json > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          cat parts/*/versions.txt | sort -u > versions.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compare-report
+          path: |
+            report.md
+            versions.txt
+          retention-days: 90

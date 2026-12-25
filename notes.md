@@ -2841,3 +2841,38 @@ error, no failed documents). Difference with 95% interval by question:
 
 **Reading.** OHR-Bench gains; the other three move down a little in MRR, none significantly. The
 FinanceBench figure is the one to watch.
+
+## Stage 51 -- DocStruct against other tools, rules set before the run (2026-12-25)
+
+**Why.** Stage 50 compared DocStruct only with its own first version, on pages that its thresholds
+were chosen on. Two outside reviews of the plan (Antigravity, GPT) shaped the rules.
+
+**Pages.** None was used for tuning; no other page of a sampled document either, where the dataset
+names it. OmniDocBench gives most pages a random name, so for those only the page is excluded.
+Manuals come from the training split of DocLayNet, because the other splits hold 2 and 7 manuals.
+Docling and unstructured use layout models trained on DocLayNet, which can only help them.
+
+**Tools**, at their documented defaults with OCR on, no LLM: Docling, unstructured `hi_res`,
+PP-StructureV3, pymupdf4llm. For Indian languages Docling runs with Tesseract, and EasyOCR is
+added. The bare OCR engines are shown as a floor. MinerU and Marker are left out: too slow on 4
+CPU cores. DocStruct is the code of 2a0b613 and is not changed during the test.
+
+| Kind | Decides | Guard |
+|---|---|---|
+| 1 Scanned | how much of picked passages can be read, 98 old scans (olmOCR-bench) | word F1, pages made crooked and noisy |
+| 2 Tables | TEDS, 160 table crops, half with merged cells | cell tests of olmOCR-bench on real pages |
+| 3 Manuals | word F1 of headings | paragraphs whole in one chunk |
+| 4 Forms | answer right after its question (FUNSD) | word F1 |
+| 5 Reports with figures | word F1 of captions | words in figures kept |
+| 6 Magazines, newspapers | pairs of passages found in the right order | headers and footers left out |
+| 7 Presentations | word F1 of titles | ordered pairs |
+| 8 Mixed | ordered pairs | word F1 |
+| Indian languages | 1 - character error rate, 15 languages, 40 text blocks each | word F1 |
+
+**Verdict.** Paired difference on pages both tools finished, bootstrap over documents, 95% with
+Bonferroni for the number of tools. Ahead or behind only when the interval lies beyond 0.02;
+level when it lies within; else unclear. Failures are counted apart.
+
+**Generated PDFs** cover what no dataset labels: tables over pages, warnings with their step,
+fillable forms, a chunk per slide, chart words. We wrote them, knowing what DocStruct does, so
+they are listed apart and decide nothing.
