@@ -2816,3 +2816,11 @@ Actions against a base commit. The thresholds were chosen while looking at some 
 | caption distance 100 for 40 (51694433974) | mixed, small | 40 kept |
 
 Reading order on olmOCR-bench: 662 of 747 (0.886), run 51694821444.
+
+**Scores by kind**, first OCR version (9e638fb) against 94f1b91, run 51696899854. The table is in
+`README.md`. Tesseract on the 140 scans: order 0.683 to 0.697, headings 0.386 to 0.500, captions
+0.205 to 0.281 (not significant), table cells 0.368 to 0.388 (not significant).
+
+**Losses.** Forms: words kept in chunks 0.912 to 0.892, answer right after its question 0.474 to 0.460
+(not significant). Tesseract on Indian languages: characters 0.689 to 0.684. Parsing takes 5 to 20%
+longer. **Still weak:** words inside figures (0.129), captions on scans, forms without colons.
