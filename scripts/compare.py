@@ -98,6 +98,10 @@ def run(system, suite, limit, shard, shards):
             out = json.loads(kept.read_text(encoding="utf-8"))
         else:
             language = item.get("language", "en")
+            if n and language != items[n - 1].get("language", "en"):
+                # Models of the language before would stay in memory.
+                pool.shutdown()
+                pool = ProcessPoolExecutor(1, mp_context=context)
             job = pool.submit(_parse, (system, item["pdf"], ("en",) if language == "en" else (language, "en")))
             try:
                 # The first page also loads the models.
