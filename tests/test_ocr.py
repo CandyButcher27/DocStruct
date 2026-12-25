@@ -128,3 +128,16 @@ def test_loose_box_is_measured_by_its_own_row():
     loose = _measure([Word("June", 10, 0, 90, 40, line=0), Word("thirty", 100, 0, 190, 40, line=0)], ink)
     tight = _measure([Word("June", 10, 11, 90, 25, line=0), Word("thirty", 100, 11, 190, 25, line=0)], ink)
     assert loose.span == tight.span and loose.size == tight.size
+
+
+def test_white_type_on_a_dark_band_is_measured_by_its_letters():
+    import cv2
+    import numpy as np
+
+    from docstruct.ocr import _measure
+
+    ink = np.zeros((80, 300), dtype=np.uint8)
+    cv2.putText(ink, "nominee", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, 255, 3)
+    word = Word("nominee", 15, 15, 200, 62, line=0)
+    dark, light = _measure([word], ink), _measure([word], 255 - ink)
+    assert light.size == dark.size and light.stroke > dark.stroke

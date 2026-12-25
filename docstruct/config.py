@@ -103,6 +103,14 @@ OCR_CHECKBOX_FULL = 0.8  # unvalidated; more ink is a bullet or a block, not a b
 OCR_HEADER_RATIO = 1.2  # unvalidated; HEADER_SIZE_RATIO for text that was read by OCR
 OCR_TIGHT_PITCH = 1.15  # unvalidated; line distances, for a line that goes on with the one above
 OCR_SURE_HEADER = 1.5  # unvalidated; times the body size, a heading wherever it stands
+# Headings of several lines on scans. Word F1 on 40 magazine and newspaper pages 0.489 to 0.676, on 20
+# slides 0.773 to 0.807; the numbers below are for the former.
+OCR_TITLE_GAP = 0.5  # line heights of space above and below; 0.663 at 0.4, 0.647 at 0.7
+OCR_TITLE_REACH = 3.0  # line heights to the text below, unless in large type; at 5.0 slides fall to 0.774
+OCR_TITLE_LINES = 5  # unvalidated
+OCR_TITLE_WORDS = 25  # unvalidated
+OCR_TITLE_RATIO = 1.09  # times the body size; 0.679 at 1.05, 0.628 at 1.15
+OCR_TITLE_STYLED = 0.95  # the same in capitals or bold; 0.670 at 0.9, 0.660 at 1.0
 OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
 OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
 OCR_BLANK_ROW = 0.05  # ink of a blank pixel row, as a share of the fullest row; only 0.05 tried,
@@ -111,6 +119,7 @@ OCR_MAX_SKEW = 7.0  # degrees; unvalidated
 OCR_MIN_RULE = 30.0  # points; unvalidated
 OCR_MAX_RULE_WIDTH = 4.0  # points; unvalidated
 OCR_MIN_PICTURE_INK = 0.03  # unvalidated
+OCR_SOLID_LINE = 0.9  # share of a line's height that is inked only on a dark band; 0.8 and 0.95 score the same
 OCR_BOLD_STROKE = 1.3  # unvalidated; stroke this much wider than the page's usual is bold
 
 # --- Column gutters (geometry/columns.py) ---
@@ -342,7 +351,7 @@ FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text 
 FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
 FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
 # Short PDFs, measured on the scan and digital tuning pages after text extraction.
-FURNITURE_LONG_WORDS = 20  # word count of whole publication lines including issue and date
+FURNITURE_LONG_WORDS = 25  # word count of whole publication lines including issue and date; 21 on the slides
 FURNITURE_MAX_LINES = 2  # wrapped publication details and page numbers on the tuning pages
 FURNITURE_MIN_DIGITS = 2  # mixed-case running lines with folios such as 33 and 41
 FURNITURE_NUMBERED_MARGIN = 0.135  # page height share reaching the numbered book and journal lines

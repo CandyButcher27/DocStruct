@@ -267,3 +267,12 @@ def test_text_that_only_resembles_a_running_line_stays(text, y0):
     line = _blk("a", text, y0, 0)
     blocks = mark_page_furniture([line, _blk("b", "Body text of the page.", 300, 0)], page_count=1)
     assert next(b for b in blocks if b.block_id == "a").label == "text"
+
+
+@pytest.mark.parametrize("text, label", [
+    ("Section 7 p21 Advanced Mathematics\nCopyright 2011 by J. Doe & Sons. All rights reserved.", "furniture"),
+    ("The 12 cases on copyright of 2011 were\nall settled out of court.", "text"),
+])
+def test_copyright_line_at_the_foot(strip_on, text, label):
+    blocks = mark_page_furniture([_blk("a", "The text of the page.", 300, 0), _blk("b", text, 770, 0)])
+    assert blocks[-1].label == label
