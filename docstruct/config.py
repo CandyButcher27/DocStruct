@@ -55,7 +55,9 @@ LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
 
 # --- Reading order ---
-CAPTION_MAX_DISTANCE = 40.0  # unvalidated; points of space between a caption and what it names
+# 100 against 40 on 3,558 OHR-Bench and 745 UDA questions: region Recall@5 +0.002 on the first,
+# page -0.004 on the second, not significant (run 51694433974). Kept at 40.
+CAPTION_MAX_DISTANCE = 40.0  # points of space between a caption and what it names
 
 # --- Text extraction ---
 # pdfplumber inserts a space when the gap between two characters exceeds a
@@ -102,7 +104,8 @@ OCR_TIGHT_PITCH = 1.15  # unvalidated; line distances, for a line that goes on w
 OCR_SURE_HEADER = 1.5  # unvalidated; times the body size, a heading wherever it stands
 OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
 OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
-OCR_BLANK_ROW = 0.05  # unvalidated; ink of a blank pixel row, as a share of the fullest row
+OCR_BLANK_ROW = 0.05  # ink of a blank pixel row, as a share of the fullest row; only 0.05 tried,
+# table F1 on 4 simulated scans 0.842 -> 0.912 with Tesseract
 OCR_MAX_SKEW = 7.0  # degrees; unvalidated
 OCR_MIN_RULE = 30.0  # points; unvalidated
 OCR_MAX_RULE_WIDTH = 4.0  # points; unvalidated
@@ -193,8 +196,11 @@ FIGURE_BAND_WIDTH = 0.8  # unvalidated; of the graphic, for a shape that is the 
 FIGURE_LABEL_GAP = 1.0  # unvalidated; word heights between two labels on one row
 FIGURE_AXIS_REACH = 2.5  # unvalidated; word heights from a plot to the numbers on its axes
 FIGURE_LABEL_WORDS = 5  # unvalidated
+# Without labels on figures (-1.0) OHR-Bench span MRR is 0.004 higher (p=0.009) and nothing else
+# differs (run 51694415294). Kept, since the words of a chart are otherwise loose text.
 FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
-FIGURE_MIN_CHUNK_WORDS = 5  # unvalidated; labels of a figure without a caption, to make a chunk
+FIGURE_MIN_CHUNK_WORDS = 5  # labels of a figure without a caption, to make a chunk; no effect
+# on OHR-Bench or UDA retrieval (run 51694424501)
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
