@@ -3053,7 +3053,7 @@ Most of the magazine gain is one publisher.
 | Mixed (87) | 0.605 to 0.684, +0.079 [+0.022, +0.154] | 0.643 to 0.749, +0.107 [+0.041, +0.180] | 0.839 to 0.842 |
 
 Text lost: word F1 within 0.001 everywhere. Forms: 0.604 to 0.603 of the answers after their question. Headings of digital
-papers fell from 0.793 to 0.780 before the review fixes (49 pages).
+papers fell from 0.793 to 0.780 (49 pages); not explained.
 
 **Tried and dropped.** Splitting the top line of a scan (titles of forms became headers). Not splitting double-spaced text at
 the foot of a page: slides fell from 0.807 to 0.658 kept out. Such a paragraph can still break into blocks of one line.
