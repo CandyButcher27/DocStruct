@@ -192,3 +192,15 @@ def test_caption_pattern_can_be_overridden():
     with config.override(CAPTION_PREFIX_PATTERN=r"^exhibit\s*\d+"):
         assert _is_caption("Exhibit 4 shows revenue")
         assert not _is_caption("Figure 1: results")
+
+
+def test_lines_read_at_uneven_heights_stay_one_run():
+    from docstruct.geometry.detector import _caption_runs
+
+    def page(drawn):
+        return [
+            dict(_word(text, 0, top, 80, top + height), drawn=drawn, size=height)
+            for text, top, height in (("tion for many", 0, 8), ("months, but it", 12, 11), ("fell to the last", 26, 8))
+        ]
+    assert len(_caption_runs(page(None), 10)) == 1
+    assert len(_caption_runs(page(0), 10)) == 2

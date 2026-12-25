@@ -494,6 +494,9 @@ def _with_axis_labels(box: BoundingBox, words: List[Dict[str, Any]], page) -> Bo
 
 
 def _caption_runs(words: List[dict], em: float) -> List[List[_Line]]:
+    # The height of a line that was read goes up and down with its letters.
+    read = bool(words) and words[0].get("drawn", 0) is None
+    play = config.OCR_SURE_HEADER if read else config.HEADER_SIZE_RATIO
     runs = []
     active = []
     for row in group_rows(words):
@@ -511,7 +514,7 @@ def _caption_runs(words: List[dict], em: float) -> List[List[_Line]]:
                 if (
                     last.top < line.top <= last.bottom + config.CAPTION_LINE_GAP * em
                     and _WORD_RE.search(last.text) and _WORD_RE.search(line.text)
-                    and line.size <= config.HEADER_SIZE_RATIO * last.size
+                    and line.size <= play * last.size
                 ):
                     run.append(line)
                     break
@@ -595,6 +598,17 @@ def _picture_captions(page, words, figures, tables, em):
         group = [w for l in run for w in l.words]
         box = _words_bbox(group, page)
         if any(bbox_intersection_area(box, t) for t in tables):
+            continue
+        # A piece torn out of a paragraph: a longer run goes on right above or below it.
+        if any(
+            sum(len(l.words) for l in other) > len(group)
+            and any(
+                min(l.x1, box.x1) > max(l.x0, box.x0)
+                and -config.CAPTION_LINE_GAP * em < max(l.top - box.y1, box.y0 - l.bottom) <= config.CAPTION_TORN_GAP * em
+                for l in other
+            )
+            for other in runs if other is not run
+        ):
             continue
         distinct = run[0].size < config.CAPTION_MAX_SIZE * em or group[0].get("fontname") != face
         photo = next((p for p in photos if _photo_caption(run, box, p, em, distinct)), None)

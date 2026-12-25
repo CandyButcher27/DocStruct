@@ -185,6 +185,7 @@ CAPTION_MAX_GAP = 2.0           # unvalidated; type sizes below the picture
 # on reports: 0.065 to 0.468 (62 tuning pages), 0.029 to 0.511 (36 hidden ones). Single values not swept.
 CAPTION_IMAGE_AREA = 0.003  # minimum page share for a separate raster picture
 CAPTION_LINE_GAP = 0.8  # maximum gap in type sizes within a caption
+CAPTION_TORN_GAP = 0.3  # type sizes to a longer run above or below, of which this is a torn piece (scans: captions 0.249 to 0.287)
 CAPTION_SHORT_WORDS = 14  # maximum words in a body-face caption
 CAPTION_COLUMN_WIDTH = 14  # narrow caption column in em
 CAPTION_OVERHANG = 0.5  # fraction of caption width allowed past a photo
