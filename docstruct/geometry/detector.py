@@ -157,7 +157,7 @@ def _is_run_in_title(line: _Line, above: _Line | None, below: _Line | None, colu
 
 def _is_numbered_title(line: _Line) -> bool:
     """A section number with its dot, in bold or italic: "B. Anarchical A-terms"."""
-    face = line.words[0].get("fontname", "").lower()
+    face = (line.words[0].get("fontname") or "").lower()
     return (
         "." in line.text.split()[0]
         and numbering_depth(line.text) is not None
@@ -500,7 +500,7 @@ def _caption_runs(words: List[dict], em: float) -> List[List[_Line]]:
     runs = []
     active = []
     for row in group_rows(words):
-        active = [r for r in active if row[0]["top"] <= r[-1].bottom + config.CAPTION_LINE_GAP * em]
+        active = [r for r in active if min(w["top"] for w in row) <= r[-1].bottom + config.CAPTION_LINE_GAP * em]
         pieces = []
         for word in row:
             if not pieces or word["x0"] - pieces[-1][-1]["x1"] > config.GUTTER_SEGMENT_GAP * em:
@@ -577,7 +577,7 @@ def _picture_captions(page, words, figures, tables, em):
         return {}
     runs = _caption_runs(words, em)
     # Numbered layouts already have a caption convention, including continuation lines.
-    if any(_is_caption(l.text) for run in runs for l in run):
+    if not runs or any(_is_caption(l.text) for run in runs for l in run):
         return {}
 
     charts = []
@@ -619,7 +619,7 @@ def _picture_captions(page, words, figures, tables, em):
             len(group) <= config.CAPTION_SHORT_WORDS
             and f.x0 - em <= box.x0 and box.x1 <= f.x1 + em
             and f.y0 - reach <= box.y1 <= top + config.LINE_Y_TOLERANCE
-            and (box.y1 <= f.y0 or distinct or run[0].bold)
+            and (distinct or run[0].bold)
             and box.y0 <= f.y0 + config.CAPTION_CHART_DEPTH * f.height
             for f, top in charts
         ):
@@ -738,6 +738,9 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                             left.append(w)
                     elif id(caption) not in emitted:
                         emitted.add(id(caption))
+                        if left:
+                            rows.append(left)
+                            left = []
                         flow.append(_lines(rows))
                         rows = []
                         flow.append(caption)
