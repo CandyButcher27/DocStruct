@@ -104,6 +104,65 @@ def test_line_kind_header_by_size():
     assert _line_kind(_line(0, 100, size=10.5), body_median=10.0) == "body"
 
 
+def test_two_line_address_before_full_width_prose():
+    lines = _lines([
+        [_word("To the members", 50, 80, 130, 90)],
+        [_word("of the society:", 50, 92, 120, 102)],
+        [_word("This year we opened a new branch.", 50, 112, 340, 122)],
+    ])
+    blocks = _group_lines_into_blocks(lines, 10, 10)
+    assert [(b["kind"], len(b["lines"])) for b in blocks] == [("title", 2), ("body", 1)]
+    lines[0].text = "Subject: Biology"
+    assert _group_lines_into_blocks(lines, 10, 10)[0]["kind"] == "body"
+
+
+def test_indented_title_over_full_line_in_same_face():
+    words = "Our team works across several cities.".split()
+    rows = [
+        [_word("Local Markets", 100, 80, 165, 90)],
+        [_word(word, 50 + i * 40, 94, 85 + i * 40, 104) for i, word in enumerate(words)],
+    ]
+    blocks = _group_lines_into_blocks(_lines(rows), 10, 10)
+    assert [b["kind"] for b in blocks] == ["title", "body"]
+    for row in rows:
+        for word in row:
+            word["drawn"] = None
+    assert _group_lines_into_blocks(_lines(rows), 10, 10)[0]["kind"] == "body"
+
+
+def test_full_width_emphasis_runs_into_lowercase_prose():
+    words = "Engineering and Design – Our".split()
+    lines = _lines([
+        [_word(word, 50 + i * 40, 80, 85 + i * 40, 90, font="Arial-Bold") for i, word in enumerate(words)],
+        [_word("team is growing quickly.", 50, 92, 240, 102)],
+    ])
+    block, = _group_lines_into_blocks(lines, 10, 10)
+    assert block["kind"] == "body"
+    for line in lines:
+        line.size = 18
+    assert _group_lines_into_blocks(lines, 10, 10)[0]["kind"] == "header"
+
+
+def test_signature_over_job_title_stays_text():
+    lines = _lines([
+        [_word("A.B. Smith", 50, 80, 110, 90)],
+        [_word("Executive Director and Treasurer", 50, 94, 220, 104)],
+    ])
+    block, = _group_lines_into_blocks(lines, 10, 10)
+    assert block["kind"] == "body"
+
+
+def test_indented_directory_entries_are_not_sections():
+    rows = []
+    for i, name in enumerate(["Amy J. Lane", "Robin P. Hill", "Sam D. O'Neil"]):
+        y = 80 + i * 32
+        rows.extend([
+            [_word(name, 50, y, 145, y + 10, font="Arial-Bold")],
+            [_word("Managing director", 58, y + 12, 180, y + 22)],
+        ])
+    assert all(b["kind"] == "body" for b in _group_lines_into_blocks(_lines(rows), 10, 10))
+
+
 def test_numbered_heading_wraps_in_smaller_bold_type():
     lines = _lines([
         [_word("IV.", 0, 0, 15, 10, font="Arial-Bold"), _word("FLOW THROUGH", 20, 0, 190, 10, font="Arial-Bold")],

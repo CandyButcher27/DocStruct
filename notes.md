@@ -3093,4 +3093,33 @@ order, list items with depth, table cells and spans, form fields) and relations 
 8 of 8 caption links are right. Not measured on labelled data: mentions, warnings and steps. False form fields
 occur in papers ("Title: Subtitle").
 
+## Stage 57 -- headings and page edges of digital reports (2026-12-26)
+
+**Why.** In annual reports, headings in the size of the text were glued to the paragraph below, the title of a page was
+thrown out as a header, and the name of the company or report at the edge stayed in the text.
+
+**What**, on digital pages only. A short line in another face over a paragraph is a heading, and so are titles of two lines
+that end in a colon. A heading at the top of a page stays, unless it stands very high in small type. Names with initials
+over indented lines are a list of people. Lines with "annual report" and a number, company names at the edge, link
+bars ("next page", "contents") and small print alone at the very top are headers or footers.
+
+| Pages | headings, tuning | headings, hidden | kept out, tuning | kept out, hidden |
+|---|---|---|---|---|
+| Annual reports (62 and 36) | 0.510 to 0.625 | 0.515 to 0.504 | 0.808 to 0.868 | 0.697 to 0.710 |
+| Annual reports (20 and 23) | 0.627 to 0.643 | 0.511 to 0.548 | 0.864 to 0.955 | 0.818 to 0.882 |
+| Reports with figures (60) | 0.471 to 0.615 | not scored | 0.755 to 0.837 | not scored |
+| Papers (100 and 80) | 0.954 (same) | 0.780 to 0.808 | 0.823 (same) | 0.617 (same) |
+| Manuals (93 and 108) | 0.838 to 0.837 | 0.958 (same) | 0.861 (same) | 0.978 (same) |
+
+The tuning gain on the first set does not carry over to hidden pages: that part was fitting. Text lost: none. Scans do not
+change.
+
+**Retrieval** (Actions 51860550449, third corpus round of the night, all documents). No clear loss. Clear gains: Recall@5 by page
+on OHR-Bench +0.003 [+0.001, +0.005], recall within 2,000 words on UDA-QA +0.006 [+0.002, +0.011], MRR on MMLongBench-Doc
++0.009 [+0.000, +0.018]. FinanceBench leans down in Recall@5 (span -0.020 [-0.053, +0.010], region -0.027
+[-0.060, +0.003]) and up within 1,000 words (page +0.027 [-0.003, +0.061]); 150 questions cannot settle it.
+
+**Tried and dropped.** Any change of face as a heading (affiliations of papers). Taking every heading before a lower-case
+line for text.
+
 **Kept.**

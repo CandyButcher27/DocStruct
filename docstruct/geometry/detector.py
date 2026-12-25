@@ -91,6 +91,7 @@ def _is_caption(text: str) -> bool:
 
 
 _WORD_RE = re.compile(r"[^\W\d_]{3}|[^\W\d_\x00-\x7f]{2}")
+_NAME_RE = re.compile(r"(?:[A-Z][a-z]+\s+|[A-Z]\.\s*)[A-Z]\.\s+[A-Z][\w'’\-]+")
 
 
 def _reads_as_title(line: _Line, body_median: float) -> bool:
@@ -142,6 +143,7 @@ def _is_run_in_title(line: _Line, above: _Line | None, below: _Line | None, colu
     with space above, over a paragraph."""
     width = column.x1 - column.x0
     text = line.text.strip()
+    digital = line.words[0].get("drawn", 0) is not None
     return (
         below is not None
         and len(line.words) <= config.HEADER_PLAIN_WORDS
@@ -150,8 +152,42 @@ def _is_run_in_title(line: _Line, above: _Line | None, below: _Line | None, colu
         and (text[:1].isupper() or text[:1].isdigit())
         and any(c.isalpha() for c in text)
         and text[-1:].isalnum()
+        and (not digital or not _NAME_RE.fullmatch(text))
         and (above is None or line.top - above.bottom >= max(line.top - below.bottom, 0) + config.HEADER_PLAIN_GAP * usual)
-        and abs(line.x0 - column.x0) <= 3 * line.size
+        and (
+            abs(line.x0 - column.x0) <= 3 * line.size
+            or digital and text.istitle() and below.x0 < line.x0 and line.x1 < below.x1
+            and below.text[:1].isupper() and len(below.words) >= config.HEADER_BODY_WORDS
+            and line.words[0].get("fontname") == below.words[0].get("fontname")
+        )
+    )
+
+
+def _is_face_title(line: _Line, below: _Line, following: _Line, body_median: float) -> bool:
+    title = line.words[0].get("fontname")
+    face = below.words[0].get("fontname")
+    return (
+        bool(title and face) and title != face and face == following.words[0].get("fontname")
+        and not any(marker in face.lower() for marker in config.HEADER_ITALIC_MARKERS)
+        and all(w.get("fontname") == title for w in line.words)
+        and line.size >= config.HEADER_FACE_RATIO * body_median
+        and len(line.words) <= config.HEADER_MAX_WORDS and _reads_as_title(line, body_median)
+        and line.text.rstrip()[-1:] not in ",;:.-" and line.x0 <= below.x0 + config.TEXT_X_TOLERANCE_RATIO * line.size
+        and below.text[:1].isupper() and len(below.words) >= config.HEADER_BODY_WORDS
+        and config.HEADER_FACE_GAP * body_median <= below.top - line.bottom <= config.PARAGRAPH_GAP_FACTOR * body_median
+    )
+
+
+def _is_two_line_title(first: _Line, last: _Line, below: _Line, column: _Line) -> bool:
+    width = column.x1 - column.x0
+    return (
+        first.text[:1].isupper() and ":" not in first.text and last.text.endswith(":") and below.text[:1].isupper()
+        and len(first.words) + len(last.words) <= config.HEADER_MAX_WORDS
+        and first.words[0].get("fontname") == last.words[0].get("fontname")
+        and abs(first.x0 - last.x0) <= config.TEXT_X_TOLERANCE_RATIO * first.size
+        and last.x1 - last.x0 <= config.HEADER_PLAIN_WIDTH * width
+        and below.x1 - below.x0 >= config.HEADER_PLAIN_BELOW * width
+        and below.top - last.bottom > last.top - first.bottom
     )
 
 
@@ -304,6 +340,16 @@ def _group_lines_into_blocks(
             or below and re.search(r"\s\d+$", line.text) and re.search(r"(?:\.\s*){3,}", below.text)
         ):
             kind = "body"
+        elif (
+            not read and kind == "body" and current and current["kind"] == "body"
+            and len(current["lines"]) == 1 and not far and below and _is_two_line_title(above, line, below, column)
+        ):
+            current["kind"] = kind = "title"
+        elif (
+            not read and kind == "body" and spaced and n + 2 < len(lines)
+            and _is_face_title(line, below, lines[n + 2], body_median)
+        ):
+            kind = "title"
         elif not read and kind == "body" and _is_styled_title(line, above, below, body_median, spaced):
             kind = "header"
         elif not read and kind == "body" and separated and _is_numbered_title(line):
@@ -321,6 +367,14 @@ def _group_lines_into_blocks(
             kind = "title"  # apart from the lines below, whatever their size
         if n in titles:
             kind = "header"
+        elif (
+            not read and kind == "header" and below and below.text[:1].islower()
+            and below.top - line.bottom < space and line.size == below.size
+            and line.x1 - line.x0 >= config.HEADER_PLAIN_BELOW * (column.x1 - column.x0)
+            and len(line.words) >= config.HEADER_BODY_WORDS and not line.text.isupper()
+            and _line_kind(below, body_median) == "body"
+        ):
+            kind = "body"
         elif (
             read and kind == "header" and below and below.top - line.bottom < config.OCR_TITLE_GAP * median_line_height
             and _line_kind(below, body_median) != "header"
@@ -357,7 +411,26 @@ def _group_lines_into_blocks(
 
     if current is not None:
         blocks.append(current)
+    if not read:
+        _demote_directory(blocks, body_median)
     return _demote_paragraphs(blocks, body_median)
+
+
+def _demote_directory(blocks: List[Dict[str, Any]], body_median: float) -> None:
+    entries = []
+    for block, detail in zip(blocks, blocks[1:]):
+        line = block["lines"][0]
+        below = detail["lines"][0]
+        if (
+            block["kind"] in ("header", "title") and len(block["lines"]) == 1
+            and detail["kind"] == "body" and line.x0 < below.x0 and line.size <= body_median
+            and below.top - line.bottom < config.HEADER_FACE_GAP * body_median
+        ):
+            entries.append(block)
+    initials = sum(bool(_NAME_RE.match(b["lines"][0].text)) for b in entries)
+    if initials >= config.HEADER_DIRECTORY_NAMES:
+        for entry in entries:
+            entry["kind"] = "body"
 
 
 def _demote_paragraphs(blocks: List[Dict[str, Any]], body_median: float) -> List[Dict[str, Any]]:
