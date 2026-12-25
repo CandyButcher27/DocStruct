@@ -163,6 +163,7 @@ HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
 HEADER_LONG_RATIO = 1.3         # unvalidated; over HEADER_MAX_WORDS words, a heading is at least this large
 HEADER_MIN_LETTERS = 0.5        # unvalidated; share of letters among its characters
+QUOTE_MIN_WORDS = 6             # unvalidated; a shorter quotation in large type is a title
 HEADER_PLAIN_WORDS = 8          # unvalidated; a heading in plain body type over a paragraph
 HEADER_PLAIN_WIDTH = 0.6        # unvalidated; of its column, at most
 HEADER_PLAIN_BELOW = 0.8        # unvalidated; of its column, for the line under it

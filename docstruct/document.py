@@ -199,7 +199,13 @@ class Document:
                     for r in regions
                 )
             }
+            read = [
+                ocr[str(n)]["confidence"] for n in range(chunk.page_num, last + 1)
+                if ocr.get(str(n), {}).get("confidence") is not None
+            ]
             metadata = {k: v for k, v in chunk.metadata.items() if k not in ("h1", "h2", "h3")}
+            if read:
+                metadata["ocr_confidence"] = round(sum(read) / len(read), 4)
             out.append({
                 "id": chunk.chunk_id,
                 "text": chunk.content,

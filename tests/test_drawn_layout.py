@@ -55,3 +55,10 @@ def test_formulas_numbers_and_sentence_ends_are_not_headings(tmp_path):
     large = [text(72, 600 - 40 * i, t, 16) for i, t in enumerate(["f(x) = x + 1", "0.9", "of the prose", "Real heading"])]
     doc = _parse(tmp_path, body, *large)
     assert [b.text for b in doc.blocks if b.label == "header"] == ["Real heading"]
+
+
+def test_pull_quote_is_not_a_section(tmp_path):
+    line = "A line of ordinary prose with a good number of words in it, as in any text."
+    body = [text(72, y, line) for y in (700, 686, 672, 560, 546, 532)]
+    doc = _parse(tmp_path, *body, text(72, 630, '"We never thought that it would', 18), text(72, 608, 'grow so fast in one year"', 18))
+    assert not doc.sections()

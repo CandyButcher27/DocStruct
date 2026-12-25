@@ -58,7 +58,7 @@ Backend = Callable[[object, Tuple[str, ...]], Sequence[Word]]
 _TESSERACT_CODES = {
     "en": "eng", "hi": "hin", "ta": "tam", "te": "tel", "mr": "mar", "ne": "nep", "sa": "san",
     "bn": "ben", "as": "asm", "gu": "guj", "pa": "pan", "or": "ori", "kn": "kan", "ml": "mal",
-    "ur": "urd", "fr": "fra", "de": "deu", "es": "spa", "it": "ita", "pt": "por",
+    "ur": "urd", "fr": "fra", "de": "deu", "es": "spa", "it": "ita", "pt": "por", "zh": "chi_sim",
 }
 # One PaddleOCR recognition model covers a script, and each of these also reads English.
 _PADDLE_MODELS = {

@@ -256,6 +256,14 @@ def _demote_paragraphs(blocks: List[Dict[str, Any]], body_median: float) -> List
     return out
 
 
+def _is_pull_quote(lines: List[_Line]) -> bool:
+    """A sentence of the text repeated in large type, which names no section."""
+    return (
+        lines[0].text.lstrip()[:1] in "\u201c\u201e\u00ab\""
+        and sum(len(l.words) for l in lines) >= config.QUOTE_MIN_WORDS
+    )
+
+
 def _is_picture_text(
     lines: List[_Line], box: BoundingBox, body_median: float, figures: List[BoundingBox]
 ) -> bool:
@@ -562,7 +570,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
             )
             if block["kind"] == "caption":
                 _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"], order)
-            elif block["kind"] != "body":
+            elif block["kind"] != "body" and not _is_pull_quote(blines):
                 conf = config.GEOMETRY_CONFIDENCE["header"]
                 if any(l.bold for l in blines):
                     conf += config.HEADER_BOLD_BONUS
