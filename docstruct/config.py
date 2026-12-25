@@ -296,6 +296,8 @@ TABLE_MISRULED_CELLS = 3
 # between columns at least this wide (word heights) from the first rule to the last.
 TABLE_BAND_PLAY = 5.0  # unvalidated
 TABLE_BAND_GAP = 1.0  # unvalidated
+TABLE_BOX_HEADER_GAP = 1.0  # em; the single boxed row on tables_real has 0.57 em above it
+TABLE_CENTRE_PLAY = 0.5  # em; survey labels on tables_real drift by up to 0.37 em
 # A table of words without numbers or rules: at least this many rows with every column
 # filled. 3 and 6 score the same; without such tables TEDS is 0.833, not 0.876.
 TABLE_WORD_ROWS = 4

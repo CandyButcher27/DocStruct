@@ -1,6 +1,7 @@
 """Every word of a page is in the text flow or in a table, and in only one of them."""
 
 import docstruct
+from docstruct.extraction.table_extractor import _is_sound
 from tests.raw_pdf import text, write_pdf
 
 PAGE = b"/MediaBox[0 0 612 792]"
@@ -68,6 +69,21 @@ def test_text_inside_a_ruled_table_is_not_repeated_as_a_block(tmp_path):
     )
     assert sorted(b.label for b in doc.blocks) == ["table", "text"]
     assert _count(doc, "640x0") == _count(doc, "540x4") == 1
+
+
+def test_boxed_bands_do_not_define_columns():
+    assert not _is_sound([["Tree Habitat"], ["Alder Wetland\nLarch Forest"]], "Tree Habitat Alder Wetland Larch Forest")
+
+
+def test_unboxed_header_over_a_single_filled_row(tmp_path):
+    parts = [_rules([70, 220, 370, 520], [675, 650]),
+             text(80, 657, "Larch"), text(230, 657, "Forest"), text(380, 657, "12 m")]
+    heading = text(80, 680, "Tree") + text(230, 680, "Habitat") + text(380, 680, "Height")
+    doc = _parse(tmp_path, *parts, heading)
+    table, = [b for b in doc.blocks if b.label == "table"]
+    assert table.table_data == [["Tree", "Habitat", "Height"], ["Larch", "Forest", "12 m"]]
+    doc = _parse(tmp_path, *parts, text(80, 680, "Fill out the fields below"))
+    assert all(b.label != "table" for b in doc.blocks)
 
 
 def test_shaded_paragraph_is_not_a_table(tmp_path):

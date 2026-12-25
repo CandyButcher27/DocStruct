@@ -38,6 +38,7 @@ _LEADER_RE = re.compile(r"[.\u2026_ ]{3,}$|^[.\u00b7]+$")
 _FOOTNOTE_RE = re.compile(r"\([a-z0-9]\)")
 _OPEN_ENDINGS = (",", "&", "/", "-", "\u2013", " and", " or", " of", " the", " to", " for", " in", " on")
 _LIST_MARK_RE = re.compile(r"[^\w\s]|[(\[]?\w{1,3}[.)\]]+")
+_QUANTITY_RE = re.compile(r"(?:[^\W\d_]+ )?\d+(?:[.,]\d+)? [^\W\d_]+\.?")
 YEAR_RE = re.compile(r"(?:19|20)\d\d(?:E|\(\w\))?")
 _ESTIMATE_RE = re.compile(
     rf"{_DASH}?[\d,.·]+%? *(?:± *[\d,.]+|[(\[] *[{_DASH[1:-1]}\d.,% ]+[)\]])[*†‡]*(?: *\(\w ?=? ?\d+\))?"
@@ -302,11 +303,18 @@ def _is_word_table(rows: List[Row], strips: List[Span], em: float) -> bool:
     full = [i for i in entries if all(i in c for c in columns[1:])]
     if len(full) < config.TABLE_WORD_ROWS or 2 * len(full) < len(columns[0]):
         return False
+    centred = False
     for column in columns[1:]:
         edge = statistics.median(c.x0 for c in column.values())
-        aligned = sum(abs(c.x0 - edge) <= em / 2 for c in column.values())
-        if aligned < config.TABLE_WORD_ALIGNED * len(column):
+        need = config.TABLE_WORD_ALIGNED * len(column)
+        if sum(abs(c.x0 - edge) <= em / 2 for c in column.values()) >= need:
+            continue
+        middle = statistics.median(_centre(c) for c in column.values())
+        if len(columns) < config.GUTTER_TABLE_MIN_COLUMNS or sum(
+            abs(_centre(c) - middle) <= config.TABLE_CENTRE_PLAY * em for c in column.values()
+        ) < need:
             return False
+        centred = True
 
     def share(column, test):
         passed = sum(bool(test(column[i].text)) for i in full[1:])
@@ -315,13 +323,24 @@ def _is_word_table(rows: List[Row], strips: List[Span], em: float) -> bool:
     if 2 * sum(bool(_LIST_MARK_RE.fullmatch(columns[0][i].text)) for i in full) >= len(full):
         return False
     wide = min(hi - lo for lo, hi in strips) >= config.TABLE_BAND_GAP * em
+    if wide and len(columns) == 2:
+        values = {columns[1][i].text for i in full}
+        if (
+            len(values) > 1
+            and all(len(t) <= config.TABLE_SHORT_CELL and _QUANTITY_RE.fullmatch(t) for t in values)
+            and len({t.split()[-1] for t in values}) == 1
+        ):
+            return True
     if wide and any(
         share(c, lambda t: len(t) <= config.TABLE_SHORT_CELL and re.fullmatch(r"\D*[^\W\d_]{3}\D*", t))
-        for c in columns[1:]
+        for c in (columns if centred else columns[1:])
     ):
         return True
     if not share(columns[0], lambda t: len(t) <= config.TABLE_SHORT_CELL and re.search(r"\d", t)):
         return False
+    prefixes = [m[1] for i in full if (m := re.fullmatch(r"([A-Z]+) ?\d+", columns[0][i].text))]
+    if wide and len(prefixes) >= config.TABLE_WORD_ALIGNED * len(full) and len(set(prefixes)) > 1:
+        return True
     header = [column.get(0) for column in columns]
     if all(c and not re.search(r"\d", c.text) for c in header):
         return True
@@ -390,7 +409,7 @@ def _strips(rows: List[Row], width: float) -> List[Span]:
 
 
 def find_banded_tables(
-    rows: List[Row], rules: List[Tuple[float, float, float]], em: float
+    rows: List[Row], rules: List[Tuple[float, float, float]], em: float, boxed_rows=()
 ) -> List[Tuple[int, int]]:
     """Inclusive row ranges between horizontal rules that frame columns of any content.
 
@@ -404,7 +423,16 @@ def find_banded_tables(
     right = max(w["x1"] for row in rows for w in row)
     play = config.TABLE_BAND_PLAY
     groups: List[List[Tuple[float, float, float]]] = []
-    for rule in sorted(set(rules), key=lambda r: r[2]):
+    # Adjacent cells often draw their own piece of the same border.
+    original = set(rules)
+    joined = []
+    for x0, x1, y in sorted(rules, key=lambda r: (r[2], r[0])):
+        if joined and joined[-1][2] == y and x0 <= joined[-1][1]:
+            a, b, _ = joined[-1]
+            joined[-1] = (a, max(b, x1), y)
+        else:
+            joined.append((x0, x1, y))
+    for rule in joined:
         if rule[1] - rule[0] < 10 * em or rule[1] < left or rule[0] > right:
             continue
         for group in groups:
@@ -416,6 +444,24 @@ def find_banded_tables(
             groups.append([rule])
     middle = [(row[0]["top"] + row[0]["bottom"]) / 2 for row in rows]
     found: List[Tuple[int, int]] = []
+    for boxes in boxed_rows:
+        _, top, _, bottom = boxes[0]
+        inside = [i for i, y in enumerate(middle) if top <= y <= bottom]
+        if len(inside) != 1 or inside[0] == 0:
+            continue
+        i = inside[0]
+        if top - rows[i - 1][0]["bottom"] > config.TABLE_BOX_HEADER_GAP * em:
+            continue
+        header, body = _cells(rows[i - 1], em), _cells(rows[i], em)
+        if len(header) != len(body) or len(header) != len(boxes):
+            continue
+        if any(re.search(r"\d", c.text) for c in header) or not any(re.search(r"\d", c.text) for c in body):
+            continue
+        if all(
+            x0 <= min(h.x0, b.x0) and max(h.x1, b.x1) <= x1
+            for (x0, _, x1, _), h, b in zip(boxes, header, body)
+        ):
+            found.append((i - 1, i))
     for group in groups:
         start = 0
         while start + 2 < len(group):
@@ -423,8 +469,14 @@ def find_banded_tables(
             best = None
             for end in range(start + 2, len(group)):
                 inside = [i for i, y in enumerate(middle) if group[start][2] < y < group[end][2]]
-                if not inside or not _is_band(rows, inside, middle, group[start: end + 1], em):
+                if not inside or not _is_band(rows, inside, middle, group[start: end + 1], em, original):
                     break
+                if best is not None and group[end - 1] not in original:
+                    # A caption below a segmented border may leave the same gutter open.
+                    tail = [rows[i] for i in inside if middle[i] > group[end - 1][2]]
+                    if not _strips(tail, config.TABLE_BAND_GAP * em):
+                        best = (best[0], best[1], end)
+                        break
                 best = (inside[0], inside[-1], end)
             if best:
                 found.append(best[:2])
@@ -434,17 +486,59 @@ def find_banded_tables(
     return found
 
 
-def _is_band(rows, inside, middle, rules, em) -> bool:
+def _is_band(rows, inside, middle, rules, em, original) -> bool:
     x0, x1 = rules[0][0] - em, rules[0][1] + em
     if any(w["x0"] < x0 or w["x1"] > x1 for i in inside for w in rows[i]):
         return False
     header = [i for i in inside if middle[i] < rules[1][2]]
     if not 0 < len(header) <= config.TABLE_MAX_HEADER_ROWS or len(inside) - len(header) < 1:
         return False
+    if any(rule not in original for rule in rules):
+        if len({w["text"] for i in inside for w in rows[i]}) == 1:
+            return False
+        # Adjacent plots can put every vertical tick beside the horizontal ones.
+        body = [i for i in inside if middle[i] >= rules[1][2]]
+        if any(
+            max(rows[i][-1]["x1"] for i in a) <= min(rows[i][0]["x0"] for i in b)
+            for a, b in ((header, body), (body, header))
+        ):
+            return False
     return bool(_strips([rows[i] for i in inside], config.TABLE_BAND_GAP * em))
 
 
-def _band_grid(rows: List[Row], em: float) -> List[List[str]] | None:
+def _grouped_values(rows: List[Row], split: float, em: float) -> TableGrid | None:
+    labels = []
+    groups = []
+    grid = []
+    for i, row in enumerate(rows):
+        left = [w for w in row if w["x0"] < split]
+        right = [w for w in row if w["x0"] >= split]
+        if i == 0:
+            if not left or not right:
+                return None
+            grid.append([" ".join(w["text"] for w in side) for side in (left, right)])
+            continue
+        if left:
+            labels.append((left[0]["top"], " ".join(w["text"] for w in left)))
+        if right:
+            y = right[0]["top"]
+            if not groups or y - groups[-1][-1][0] > config.TABLE_WRAP_PITCH * em:
+                groups.append([])
+            groups[-1].append((y, " ".join(w["text"] for w in right)))
+
+    if len(groups) < config.TABLE_MIN_ROWS or len(groups) != len(labels):
+        return None
+    spans = []
+    for (y, label), group in zip(labels, groups):
+        middle = (group[0][0] + group[-1][0]) / 2
+        if len(group) < config.TABLE_MIN_ROWS or abs(y - middle) > config.TABLE_CENTRE_PLAY * em:
+            return None
+        spans.append(dict(row=len(grid), column=0, rows=len(group), columns=1))
+        grid.extend([label if i == 0 else "", value] for i, (_, value) in enumerate(group))
+    return TableGrid(grid, spans, 1)
+
+
+def _band_grid(rows: List[Row], em: float) -> TableGrid | None:
     """Grid of a table without numbers: its columns are the blank strips, and a line with
     nothing in the first column goes on with the row above."""
     strips = _strips(rows, config.TABLE_WORD_GAP * em)
@@ -452,6 +546,8 @@ def _band_grid(rows: List[Row], em: float) -> List[List[str]] | None:
         strips = _strips(rows, config.TABLE_BAND_GAP * em)
     if not strips:
         return None
+    if len(strips) == 1 and (grouped := _grouped_values(rows, strips[0][1], em)):
+        return grouped
     grid: List[List[str]] = []
     above = 0.0
     for row in rows:
@@ -466,7 +562,7 @@ def _band_grid(rows: List[Row], em: float) -> List[List[str]] | None:
             grid.append(cells)
         else:
             grid[-1] = [f"{a}\n{b}".strip() for a, b in zip(grid[-1], cells)]
-    return grid
+    return TableGrid(grid, [])
 
 
 @dataclass
@@ -501,16 +597,14 @@ def text_table(words: List[Word]) -> TableGrid | None:
     ]
     body = next((rows for rows in (body, data, multi) if len(rows) > 1), multi)
     if len(body) < 2 or 2 * len(data) < len(multi):
-        grid = _band_grid(rows, em)
-        return TableGrid(grid, []) if grid else None
+        return _band_grid(rows, em)
     # A year over several columns stands between them; one year for each column helps.
     widest = max(len(split[i]) for i in body)
     separators = _separators(
         [split[i] for i in sorted({*body, *data}) if i in body or len(split[i]) >= widest - 1], em
     )
     if not separators:
-        grid = _band_grid(rows, em)
-        return TableGrid(grid, []) if grid else None
+        return _band_grid(rows, em)
     lines = [
         _Line([(c, *_covers(c, separators, em)) for c in _cells(row, em, separators)], row)
         for row in rows

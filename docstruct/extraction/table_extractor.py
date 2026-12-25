@@ -114,6 +114,8 @@ def _is_misruled(cell: str) -> bool:
 
 def _is_sound(ruled: List[List[str]], raw: str) -> bool:
     """Whether the rules draw the whole grid, and not just bands behind some of it."""
+    if _cols(ruled) < 2:
+        return False
     misruled = sum(_is_misruled(cell) for row in ruled for cell in row)
     return misruled < config.TABLE_MISRULED_CELLS and _grid_covers_region(
         serialize_table(ruled), raw

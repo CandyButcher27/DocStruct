@@ -4,7 +4,7 @@ import random
 import time
 
 from docstruct.geometry.columns import group_rows
-from docstruct.geometry.tables import find_text_tables, text_grid, text_table
+from docstruct.geometry.tables import find_banded_tables, find_text_tables, text_grid, text_table
 
 EM = 10.0
 
@@ -154,6 +154,25 @@ def _left(lines, columns):
     return [w for i, line in enumerate(lines) for x, t in zip(columns, line) if t for w in _write(x, 13 * i, t)]
 
 
+def test_borders_drawn_one_cell_at_a_time():
+    rows = group_rows(_left([("Name", "Region"), ("Pine", "West"), ("Oak", "East")], (50, 180)))
+    rules = [(x, x + 100, y) for y in (-1, 11, 37) for x in (50, 150)]
+    assert find_banded_tables(rows, rules, EM) == [(0, 2)]
+    apart = [(a, b - 20, y) for a, b, y in rules]
+    assert find_banded_tables(rows, apart, EM) == []
+    marks = group_rows(_left([("X",), ("X", "X")], (50, 180)))
+    assert find_banded_tables(marks, rules, EM) == []
+    axes = group_rows(_left([("", "1", "2", "3"), ("2",), ("1",)], (50, 90, 150, 210)))
+    assert find_banded_tables(axes, rules, EM) == []
+
+
+def test_separate_bands_with_a_caption_between_them():
+    lines = [("Name", "Region"), ("Pine", "West"), ("Oak", "East")]
+    rows = group_rows(_left(lines + [("Second sample",)] + lines, (50, 180)))
+    rules = [(x, x + 100, y) for y in (-1, 11, 37, 51, 63, 89) for x in (50, 150)]
+    assert find_banded_tables(rows, rules, EM) == [(0, 2), (4, 6)]
+
+
 def test_tables_of_words():
     places = [("Location", "Use", "Description"), ("Operations:",), ("Austin, Texas", "Owned", "Manufacturing facility"),
               ("Johor, Malaysia", "Leased", "Manufacturing facility and offices"), ("Lyon", "Leased", "Laboratory"),
@@ -168,6 +187,26 @@ def test_tables_of_words():
     assert len(text_grid(_left(exhibits, (50, 100)))) == 5
 
 
+def test_centred_word_columns_with_wrapped_descriptions():
+    words = _left([("Kind", "", "Notes"), ("Oak", "", "A slow growing tree"), ("", "", "with acorns"),
+                   ("Pine", "", "Sharp pointed needles"), ("Elm", "", "Broad green leaves")], (50, 150, 220))
+    for i, value in enumerate(["Origin", "UK", "", "Scandinavia", "USA"]):
+        words += _write(150 - 2.5 * len(value), i * 13, value)
+    assert _tables(words) == [(0, 4)]
+    assert text_grid(words)[1] == ["Oak", "UK", "A slow growing tree\nwith acorns"]
+
+
+def test_labels_centred_on_groups_span_the_value_rows():
+    words = _write(50, 0, "Zone") + _write(150, 0, "Species")
+    for top, label in [(14, "Hill"), (62, "Valley")]:
+        words += _write(50, top + 13, label)
+        for i, name in enumerate(["Fir", "Ash", "Maple"]):
+            words += _write(150, top + 13 * i, name)
+    grid = text_table(words)
+    assert grid.data[:3] == [["Zone", "Species"], ["Hill", "Fir"], ["", "Ash"]]
+    assert grid.spans == [dict(row=i, column=0, rows=3, columns=1) for i in (1, 4)]
+
+
 def test_lists_sections_and_prose_are_no_tables_of_words():
     text = "licensee shall not be held to any of these terms"
     marked = [(f"{i}.", text) for i in range(4, 11)]
@@ -177,6 +216,21 @@ def test_lists_sections_and_prose_are_no_tables_of_words():
     prose = [(text, text)] * 8
     for lines in (marked, numbered, sections, bullets, prose):
         assert _tables(_left(lines, (50, 330 if lines is prose else 90))) == [], lines[0]
+
+
+def test_compact_codes_beside_descriptions():
+    descriptions = ["Red enamel coating", "Blue ceramic veneer", "Clear glass panel", "White oak boards"]
+    codes = ["AX 301", "AX 200", "PJ 101", "BY 201"]
+    assert _tables(_left(list(zip(codes, descriptions)), (50, 130))) == [(0, 3)]
+    numbered = [(f"{i}.", description) for i, description in enumerate(descriptions)]
+    assert _tables(_left(numbered, (50, 130))) == []
+
+
+def test_aligned_quantities_share_a_unit():
+    labels = ["Spruce", "Birch", "Larch", "Alder"]
+    values = ["max 30 m", "max 25 m", "max 40 m", "max 20 m"]
+    assert _tables(_left(list(zip(labels, values)), (50, 180))) == [(0, 3)]
+    assert _tables(_left(list(zip(labels, ["max 30 m"] * 4)), (50, 180))) == []
 
 
 def test_lines_of_a_table_without_labels_keep_apart():
