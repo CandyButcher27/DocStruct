@@ -136,7 +136,11 @@ def _ppstructure(language):
     from paddleocr import PPStructureV3
 
     # Paddle 3.3 raises NotImplementedError with oneDNN on.
-    return PPStructureV3(lang=language, device="cpu", enable_mkldnn=False)
+    # Its defaults for Indian languages are an older reader and a page flattening that garbles
+    # short pictures. This is the better setting, to its advantage.
+    better = {} if language == "en" else {
+        "ocr_version": "PP-OCRv5", "use_doc_unwarping": False, "use_doc_orientation_classify": False}
+    return PPStructureV3(lang=language, device="cpu", enable_mkldnn=False, **better)
 
 
 def ppstructure(path, languages):
