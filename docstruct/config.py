@@ -322,6 +322,13 @@ FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and t
 FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
 FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
 FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
+FURNITURE_SHORT_PAGE_MAX_WORDS = 24  # word counts of standalone running lines on the tuning pages
+FURNITURE_SHORT_PAGE_MAX_SIZE = 1.25  # running line heights relative to body text on the tuning pages
+FURNITURE_SHORT_PAGE_MIN_GAP = 2.0  # gap in line heights for ordinary detached print on the tuning pages
+FURNITURE_SMALL_PRINT_MAX_HEIGHT = 0.015  # small-print line height as a share of sparse tuning pages
+FURNITURE_METADATA_MAX_DEPTH = 0.14  # page depth of detached running lines with metadata on the tuning pages
+FURNITURE_METADATA_MAX_HEIGHT = 0.026  # line height as a share of the page on text-sparse tuning pages
+FURNITURE_METADATA_MIN_GAP = 0.5  # gap in line heights for dated or small numbered running lines on tuning pages
 FURNITURE_MIN_PAGES = 3
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 

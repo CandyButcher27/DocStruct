@@ -31,6 +31,14 @@ NUMBERED_HEADING_RE = re.compile(r"(?!page\b)[a-z]+ #\W*(?:#\W*)?")
 
 # "342  J. Smith et al. / Journal 105 (2005)" or the same with the number at the end.
 _WITH_PAGE_NUMBER_RE = re.compile(r"\d{1,4}\s+\D.*|.*[^\W\d].*\s\d{1,4}")
+_DATE_RE = re.compile(
+    r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|"
+    r"Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+"
+    r"\d{1,2}(?:st|nd|rd|th)?(?:\s*[-–]\s*\d{1,2})?(?:[,.]\s*|\s+)\d{4}\b",
+    re.IGNORECASE,
+)
+_TRAILING_YEAR_RE = re.compile(r"\b[12]\d{3}$")
+_LEADING_FOLIO_RE = re.compile(r"\d+(?:-\d+)?\s+\D.*")
 
 
 def _normalize(text: str) -> str:
@@ -64,7 +72,73 @@ def _is_outermost(block: Block, page: List[Block]) -> bool:
     )
 
 
-def mark_page_furniture(blocks: List[Block]) -> List[Block]:
+def _short_page_furniture(block: Block, page: List[Block], usual: float) -> bool:
+    if block.label not in ("text", "header"):
+        return False
+    text = block.text.strip()
+    lines = text.splitlines()
+    words = len(text.split())
+    if len(lines) > 2 or words > config.FURNITURE_SHORT_PAGE_MAX_WORDS:
+        return False
+
+    box = block.bbox
+    top = box.y1 <= box.page_height / 2
+    depth = box.y1 if top else box.page_height - box.y0
+    height = box.height / len(lines)
+    dated = bool(_DATE_RE.search(text))
+    folio = bool(
+        _LEADING_FOLIO_RE.fullmatch(text)
+        or _WITH_PAGE_NUMBER_RE.fullmatch(text) and not _TRAILING_YEAR_RE.search(text)
+    )
+    separated = " | " in text or text.count("/") > 1
+    metadata = dated or folio or separated or bool(_PAGE_NUMBER_RE.fullmatch(text))
+    small_print = height <= config.FURNITURE_SMALL_PRINT_MAX_HEIGHT * box.page_height
+    in_margin = depth <= config.FURNITURE_MARGIN * box.page_height
+    if not in_margin and not (
+        (dated or separated or folio and small_print) and depth <= config.FURNITURE_METADATA_MAX_DEPTH * box.page_height
+    ):
+        return False
+
+    gaps = []
+    same_row = False
+    for other in page:
+        if other is block:
+            continue
+        peer = other.bbox
+        overlap = min(box.y1, peer.y1) - max(box.y0, peer.y0)
+        if overlap > 0 and (peer.x1 <= box.x0 or box.x1 <= peer.x0):
+            same_row |= other.label == "furniture"
+        elif other.label == "furniture":
+            continue
+        elif top and peer.y1 > box.y0:
+            gaps.append(peer.y0 - box.y1)
+        elif not top and peer.y0 < box.y1:
+            gaps.append(box.y0 - peer.y1)
+    if not gaps:
+        return False
+    gap = min(gaps)
+    if folio and same_row and in_margin and len(lines) == 1 and gap >= 0:
+        return height <= config.FURNITURE_METADATA_MAX_HEIGHT * box.page_height
+    if NUMBERED_HEADING_RE.fullmatch(_normalize(text)):
+        return False
+
+    if metadata:
+        min_gap = config.FURNITURE_METADATA_MIN_GAP if dated or folio and small_print else config.FURNITURE_MIN_GAP
+        return (
+            (words <= config.FURNITURE_MAX_WORDS or folio or separated)
+            and (len(lines) == 1 or dated and _PAGE_NUMBER_RE.fullmatch(lines[-1].strip()))
+            and height <= config.FURNITURE_METADATA_MAX_HEIGHT * box.page_height
+            and gap >= min_gap * height
+        )
+    return (
+        block.label == "text" and words <= config.FURNITURE_MAX_WORDS
+        and not text.endswith((".", "?", "!", ":"))
+        and (height <= config.FURNITURE_SHORT_PAGE_MAX_SIZE * usual if usual else small_print)
+        and gap >= (config.FURNITURE_MIN_GAP if small_print else config.FURNITURE_SHORT_PAGE_MIN_GAP) * height
+    )
+
+
+def mark_page_furniture(blocks: List[Block], *, page_count: int | None = None) -> List[Block]:
     """Relabel running headers, footers and page numbers, in place."""
     if not config.STRIP_PAGE_FURNITURE:
         return blocks
@@ -110,5 +184,12 @@ def mark_page_furniture(blocks: List[Block]) -> List[Block]:
                 )
             )
         ):
+            block.label = "furniture"
+    if (len(pages) if page_count is None else page_count) < config.FURNITURE_MIN_PAGES:
+        extra = [
+            block for page in pages.values() for block in page
+            if (block.text or "").strip() and _short_page_furniture(block, page, usual)
+        ]
+        for block in extra:
             block.label = "furniture"
     return blocks

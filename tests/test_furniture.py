@@ -68,6 +68,102 @@ def test_journal_line_with_the_page_number(strip_on):
     assert kept == {"body", "end"}
 
 
+def test_long_publication_line_is_furniture_on_two_pages(strip_on):
+    blocks = []
+    for page, (margin_y, body_y) in enumerate(((25, 100), (765, 660))):
+        publication = f"{12501 + page} Research Bulletin | Volume 12 | Monday, March 18, 2024 | Reports and Notices"
+        blocks.extend([
+            _blk(f"margin{page}", publication, margin_y, page),
+            _blk(f"body{page}", "The project is described in detail below.", body_y, page),
+        ])
+    assert [b.label for b in mark_page_furniture(blocks)] == ["furniture", "text"] * 2
+
+
+@pytest.mark.parametrize("text, y0, y1", [
+    ("Field Notes | Volume 12 | Monday, March 18, 2024", 30, 45),
+    ("Field Notes March 18, 2024\n41", 60, 84),
+    ("Technical Bulletin\nField Notes", 20, 40),
+])
+def test_publication_line_above_a_table_without_body_text(strip_on, text, y0, y1):
+    top = _blk("top", text, y0, 0)
+    top.bbox.y1 = y1
+    table = _blk("table", "Year Total\n2023 10\n2024 11", 100, 0)
+    table.label = "table"
+    table.bbox.y1 = 200
+
+    assert [b.label for b in mark_page_furniture([top, table])] == ["furniture", "table"]
+
+
+def test_slightly_taller_running_header_is_furniture(strip_on):
+    top = _blk("top", "Notes from the Field", 30, 0)
+    top.bbox.y1 = 48
+    body = _blk("body", "The project is described in detail below.", 100, 0)
+
+    assert [b.label for b in mark_page_furniture([top, body])] == ["furniture", "text"]
+
+
+def test_page_number_sharing_a_row_with_running_text(strip_on):
+    left = _blk("left", "Research Bulletin | March 18, 2024", 28, 0)
+    left.bbox.x1 = 260
+    right = _blk("right", "Research 33", 30, 0)
+    right.bbox.x0 = 460
+    body = _blk("body", "The project is described in detail below.", 90, 0)
+
+    assert [b.label for b in mark_page_furniture([left, right, body])] == ["furniture", "furniture", "text"]
+
+
+def test_long_running_line_with_a_date_can_have_a_small_gap(strip_on):
+    running = _blk("top", "Technical Bulletin | Volume 2 | Monday, March 18, 2024 | Field Observations", 40, 0)
+    body = _blk("body", "The project is described in detail below.", 64, 0)
+    body.bbox.y1 = 200
+    body.text += "\nSeveral lines of content."
+
+    assert [b.label for b in mark_page_furniture([running, body])] == ["furniture", "text"]
+
+
+def test_large_title_and_long_paragraph_at_page_edges_are_kept(strip_on):
+    title = _blk("title", "Investigating Patterns in Coastal Erosion", 22, 0)
+    title.label = "header"
+    title.bbox.y1 = 57
+    paragraph = _blk("paragraph", "Our results indicate that coastal erosion follows a gradual pattern across the whole region.", 760, 0)
+    body = _blk("body", "The project is described in detail below.", 100, 0)
+
+    assert [b.label for b in mark_page_furniture([title, body, paragraph])] == ["header", "text", "text"]
+
+
+def test_long_title_ending_in_a_date_is_kept(strip_on):
+    title = _blk("title", "Summary of the Quarterly Review of Coastal Erosion in North County on March 18, 2024", 30, 0)
+    body = _blk("body", "The project is described in detail below.", 100, 0)
+
+    assert [b.label for b in mark_page_furniture([title, body])] == ["text", "text"]
+
+
+def test_page_number_alone_does_not_make_a_title_furniture(strip_on):
+    title = _blk("title", "Field Notes March 18, 2024", 30, 0)
+    number = _blk("number", "3", 780, 0)
+
+    assert [b.label for b in mark_page_furniture([title, number])] == ["text", "furniture"]
+
+
+def test_three_pages_keep_short_document_candidates_and_mark_repeats(strip_on):
+    blocks = []
+    for page, season in enumerate(("Spring", "Summer", "Fall")):
+        publication = f"Research Bulletin | Volume 12 | Monday, March 18, 2024 | Reports and Notices | {season}"
+        blocks.extend([
+            _blk(f"top{page}", publication, 25, page),
+            _blk(f"body{page}", "The project is described in detail below.", 100, page),
+            _blk(f"foot{page}", f"Research Bulletin {page + 1}", 780, page),
+        ])
+    assert [b.label for b in mark_page_furniture(blocks)] == ["text", "text", "furniture"] * 3
+
+
+def test_blank_pages_count_toward_the_short_document_cutoff(strip_on):
+    top = _blk("top", "Research Bulletin | Volume 12 | Monday, March 18, 2024 | Reports and Notices", 25, 0)
+    body = _blk("body", "The project is described in detail below.", 100, 0)
+
+    assert [b.label for b in mark_page_furniture([top, body], page_count=3)] == ["text", "text"]
+
+
 def test_running_header_stands_once_in_a_chunk_and_page_numbers_do_not():
     from docstruct.chunking.assembler import build_chunks
 
