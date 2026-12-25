@@ -211,3 +211,48 @@ def test_blank_pages_count_toward_repetition_threshold(strip_on):
     joined = _blk("a", "Reports on Technology 18\nBody\ncontinued", 55, 0)
     joined.bbox.y1 = 100
     assert mark_page_furniture([joined], page_count=3) == [joined]
+
+
+def test_margin_rules_apply_to_remainder_after_split(strip_on):
+    blocks = mark_page_furniture([_blk("a", "Journal 12\n42", 20, 0)])
+    assert [(b.text, b.label) for b in blocks] == [("Journal 12", "furniture"), ("42", "furniture")]
+
+
+def test_split_omits_blank_body(strip_on):
+    joined = _blk("a", "Page 1\n\nPage 2", 20, 0)
+    joined.bbox.y1 = 780
+    blocks = mark_page_furniture([joined])
+    assert [(b.text, b.label) for b in blocks] == [("Page 1", "furniture"), ("Page 2", "furniture")]
+
+
+def test_split_keeps_metadata_only_on_body(strip_on):
+    joined = _blk("a", "Journal 12\nBody text.\nPage 12", 20, 0)
+    joined.bbox.y1 = 780
+    joined.caption_target_id, joined.parts, joined.table_data = "tab", [{"page": 0}], [["Total"]]
+    top, body, bottom = mark_page_furniture([joined])
+    assert (body.caption_target_id, body.parts, body.table_data) == ("tab", joined.parts, joined.table_data)
+    for edge in (top, bottom):
+        assert (edge.caption_target_id, edge.parts, edge.table_data) == (None, None, None)
+
+
+@pytest.mark.parametrize("text", [
+    "25 Countries signed the treaty.",
+    "In 2021, GDP grew by 3%.",
+    "(COVID-19) reshaped work.",
+    "25 Countries signed the treaty?",
+    "25 Countries signed the treaty!",
+    "25 Countries signed the treaty.\nAnother line",
+    "12 Members shall be elected\nby the assembly for a term of four years.",
+])
+def test_margin_sentence_stays_intact(strip_on, text):
+    block = _blk("a", text, 20, 0)
+    blocks = mark_page_furniture([block, _blk("body", "Main content", 120, 0)])
+    assert [(b.text, b.label) for b in blocks] == [(text, "text"), ("Main content", "text")]
+
+
+@pytest.mark.parametrize("line", [
+    "44 Smith et al.", "44 Verlag Co.", "44 Vol. 3, No.", "50 Years of Innovation",
+    "Research Symposium ABC '23, June 3-5, 2023, Rome, Italy.",
+])
+def test_numbered_running_lines_and_abbreviations(strip_on, line):
+    assert mark_page_furniture([_blk("a", line, 20, 0)])[0].label == "furniture"
