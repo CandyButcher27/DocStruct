@@ -1,0 +1,28 @@
+name: tune tables
+on:
+  push:
+    branches: ["bench/tune-**"]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        which: [tune, held]
+    env:
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          pip install -q uv
+          UV_SYSTEM_PYTHON=1 UV_TORCH_BACKEND=cpu uv pip install -q numpy pillow pyarrow huggingface_hub pypdfium2 -e ".[ocr]"
+          PYTHONPATH=scripts python scripts/tune_tables.py ${{ matrix.which }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "tables_${{ matrix.which }}", path: "tables_*.pickle", retention-days: 30}
