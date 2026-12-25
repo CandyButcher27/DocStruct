@@ -259,7 +259,7 @@ TABLE_CONTEXT_TOKENS = 40
 # Split an oversized table into multiple row-segment chunks (repeating the header
 # row) instead of emitting one chunk many times MAX_CHUNK_TOKENS. [MEASURE — ~neutral
 # on arXiv, protective on financial docs]
-TABLE_SPLIT_ROWS = True
+TABLE_SPLIT_ROWS = False
 TABLE_SPLIT_SLACK = 1.5  # unvalidated; a table this many times MAX_CHUNK_TOKENS is still kept whole
 # Merge a table continued across a page break into one chunk: the last table on page
 # N and the first on page N+1, when their column counts match and their x-extents

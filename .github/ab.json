@@ -1,8 +1,16 @@
 {
-  "base": "main",
+  "base": "9ff5cb477cfa09d48754f3b28206dbd08cf86702",
   "candidate": "HEAD",
   "limit": 0,
   "doc_timeout": 3600,
-  "corpora": ["ohrbench", "financebench", "uda", "mmlongbench"],
-  "shards": {"ohrbench": 4, "financebench": 12, "uda": 6, "mmlongbench": 4}
+  "corpora": [
+    "ohrbench",
+    "uda"
+  ],
+  "shards": {
+    "ohrbench": 4,
+    "financebench": 12,
+    "uda": 6,
+    "mmlongbench": 4
+  }
 }
