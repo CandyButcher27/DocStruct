@@ -81,3 +81,189 @@ def test_running_header_stands_once_in_a_chunk_and_page_numbers_do_not():
     chunk, = build_chunks(blocks)
     assert chunk.content.splitlines() == [
         "Annual Report Chapter One", "Body of page 0.", "Body of page 1.", "Body of page 2."]
+
+
+@pytest.mark.parametrize("line", [
+    "12458 Bulletin of the Society for Economic Research / Vol. 4, No. 2 / May 2021",
+    "Bulletin of the Society for Economic Research / Vol. 4, No. 2 / May 2021 12458",
+    "Markets 38",
+])
+def test_numbered_margin_without_body_text(strip_on, line):
+    top = _blk("top", line, 25, 0)
+    assert mark_page_furniture([top])[0].label == "furniture"
+
+
+def test_tall_dated_running_header_but_not_a_title(strip_on):
+    running = _blk("run", "74 Regional affairs News and Analysis May 10th 2021", 20, 0)
+    title = _blk("title", "A New Approach to Economics", 20, 1)
+    for block in (running, title):
+        block.label = "header"
+        block.bbox.y1 = 40
+    body = [_blk(f"body{p}", "Main content", 110, p) for p in range(2)]
+    mark_page_furniture([running, title, *body])
+    assert running.label == "furniture"
+    assert title.label == "header"
+
+
+def test_small_long_running_line_with_a_gap(strip_on):
+    top = _blk("run", "Reports from the annual meeting of the society for coastal research", 20, 0)
+    mark_page_furniture([top, _blk("body", "Main content", 110, 0)])
+    assert top.label == "furniture"
+
+
+def test_joined_running_lines_preserve_blocks_and_order(strip_on):
+    from docstruct.chunking.assembler import build_chunks
+    from docstruct.chunking.hierarchy_builder import assign_header_levels
+
+    top = _blk("a", "Research in Coastal Ecology 5401\nThe first line of the paper\ncontinues here.", 45, 0)
+    top.bbox.y1 = 90
+    title = _blk("title", "Results", 120, 0)
+    title.label = "header"
+    caption = _blk("cap", "Table 1. Counts", 170, 0)
+    caption.label, caption.caption_target_id = "caption", "tab"
+    table = _blk("tab", "Total\n23", 200, 0)
+    table.label = "table"
+    end = _blk("b", "Final words of the article.\n42", 740, 1)
+    end.bbox.y1 = 770
+    for i, block in enumerate([top, title, caption, table, end]):
+        block.reading_order, block.font_size = i, 11
+    result = mark_page_furniture([table, end, top, title, caption])
+    ordered = sorted(result, key=lambda b: b.reading_order)
+    assert [b.reading_order for b in ordered] == list(range(7))
+    head, body, heading, cap, tab, tail, foot = ordered
+    assert len({b.block_id for b in result}) == 7
+    assert [b.block_id for b in ordered[1:-1]] == ["a", "title", "cap", "tab", "b"]
+    assert cap.caption_target_id == tab.block_id
+    assert all(b.font_size == 11 for b in result)
+    assert [b.page_num for b in ordered] == [0] * 5 + [1, 1]
+    assert [b.label for b in ordered] == ["furniture", "text", "header", "caption", "table", "text", "furniture"]
+    assert head.bbox == make_bbox(50, 45, 550, 60)
+    assert body.bbox == make_bbox(50, 60, 550, 90)
+    assert tail.bbox == make_bbox(50, 740, 550, 755)
+    assert foot.bbox == make_bbox(50, 755, 550, 770)
+    assert (head.text, body.text) == ("Research in Coastal Ecology 5401", "The first line of the paper\ncontinues here.")
+    assert (tail.text, foot.text) == ("Final words of the article.", "42")
+    levels = assign_header_levels(result)
+    assert levels == {heading.block_id: 1}
+    chunks = build_chunks(result, levels)
+    assert any("Table 1. Counts" in c.content and "Total" in c.content for c in chunks)
+    assert all("42" not in c.content for c in chunks)
+
+
+def test_edge_paragraph_ending_in_a_year_is_intact(strip_on):
+    text = "The survey started in 2021\nand ran through the next year.\nAnother study followed."
+    body = _blk("body", text, 55, 0)
+    body.bbox.y1 = 100
+    assert mark_page_furniture([body]) == [body]
+    assert (body.label, body.text) == ("text", text)
+
+
+def test_three_pages_leave_joined_and_long_lines_alone(strip_on):
+    joined = _blk("a", "Regional Studies 75\nThe first line\nand the rest.", 50, 0)
+    joined.bbox.y1 = 95
+    long = _blk("b", "Reports from the annual meeting of the society for coastal research", 20, 1)
+    blocks = [joined, long, _blk("c", "Main content", 110, 2)]
+    before = [(b.block_id, b.text, b.reading_order, b.label) for b in blocks]
+    assert [(b.block_id, b.text, b.reading_order, b.label) for b in mark_page_furniture(blocks)] == before
+
+
+@pytest.mark.parametrize("line", [
+    "Physical Review (2018) 56:221",
+    "DOI 10.1234/abc",
+    "Technical Conference on Coastal Science (TCCS-24)\nSelected papers",
+    "AB 00-HK-30\nMAINTENANCE MANUAL",
+    "AB 2022/1234 Feb. 14, 2022\n34",
+])
+def test_publication_details_in_margin(strip_on, line):
+    top = _blk("a", line, 42, 0)
+    top.bbox.y1 = 42 + 15 * len(line.splitlines())
+    assert mark_page_furniture([top])[0].label == "furniture"
+
+
+def test_outer_numbered_line_just_beyond_the_margin(strip_on):
+    top = _blk("a", "THE ART OF NAVIGATION 7", 91, 0)
+    top.label = "header"
+    assert mark_page_furniture([top, _blk("body", "Content", 130, 0)])[0].label == "furniture"
+
+
+def test_keep_equation_references_and_dated_title(strip_on):
+    title = _blk("title", "Annual competition for young scientists\nMonday, May 6, 2024", 25, 0)
+    title.bbox.y1 = 55
+    text = _blk("text", "Plug the expressions (4) and (6) into equation (7) to obtain the result.", 60, 0)
+    blocks = [title, text, _blk("body", "Main content", 120, 0)]
+    assert all(b.label == "text" for b in mark_page_furniture(blocks))
+
+
+def test_split_both_edges_keeps_note_position_and_unique_ids(strip_on):
+    joined = _blk("a", "Reports on Technology 18\nBody\nPage 18", 40, 0)
+    joined.bbox.y1 = 760
+    note = _blk("note", "Comments", 800, 0)
+    following = _blk("a_top", "Next page", 140, 1)
+    joined.reading_order, note.reading_order, following.reading_order = 0, 1, 2
+    blocks = mark_page_furniture([joined, following], notes=[note])
+    assert [b.reading_order for b in blocks] == [0, 1, 2, 4]
+    assert note.reading_order == 3
+    assert len({b.block_id for b in blocks}) == 4
+    assert [b.text for b in blocks] == ["Reports on Technology 18", "Body", "Page 18", "Next page"]
+
+
+def test_blank_pages_count_toward_repetition_threshold(strip_on):
+    joined = _blk("a", "Reports on Technology 18\nBody\ncontinued", 55, 0)
+    joined.bbox.y1 = 100
+    assert mark_page_furniture([joined], page_count=3) == [joined]
+
+
+def test_margin_rules_apply_to_remainder_after_split(strip_on):
+    blocks = mark_page_furniture([_blk("a", "Journal 12\n42", 20, 0)])
+    assert [(b.text, b.label) for b in blocks] == [("Journal 12", "furniture"), ("42", "furniture")]
+
+
+def test_split_omits_blank_body(strip_on):
+    joined = _blk("a", "Page 1\n\nPage 2", 20, 0)
+    joined.bbox.y1 = 780
+    blocks = mark_page_furniture([joined])
+    assert [(b.text, b.label) for b in blocks] == [("Page 1", "furniture"), ("Page 2", "furniture")]
+
+
+def test_split_keeps_metadata_only_on_body(strip_on):
+    joined = _blk("a", "Journal 12\nBody text.\nPage 12", 20, 0)
+    joined.bbox.y1 = 780
+    joined.caption_target_id, joined.parts, joined.table_data = "tab", [{"page": 0}], [["Total"]]
+    top, body, bottom = mark_page_furniture([joined])
+    assert (body.caption_target_id, body.parts, body.table_data) == ("tab", joined.parts, joined.table_data)
+    for edge in (top, bottom):
+        assert (edge.caption_target_id, edge.parts, edge.table_data) == (None, None, None)
+
+
+@pytest.mark.parametrize("text", [
+    "25 Countries signed the treaty.",
+    "In 2021, GDP grew by 3%.",
+    "(COVID-19) reshaped work.",
+    "25 Countries signed the treaty?",
+    "25 Countries signed the treaty!",
+    "25 Countries signed the treaty.\nAnother line",
+    "12 Members shall be elected\nby the assembly for a term of four years.",
+])
+def test_margin_sentence_stays_intact(strip_on, text):
+    block = _blk("a", text, 20, 0)
+    blocks = mark_page_furniture([block, _blk("body", "Main content", 120, 0)])
+    assert [(b.text, b.label) for b in blocks] == [(text, "text"), ("Main content", "text")]
+
+
+@pytest.mark.parametrize("line", [
+    "44 Smith et al.", "44 Verlag Co.", "44 Vol. 3, No.", "50 Years of Innovation",
+    "Research Symposium ABC '23, June 3-5, 2023, Rome, Italy.",
+])
+def test_numbered_running_lines_and_abbreviations(strip_on, line):
+    assert mark_page_furniture([_blk("a", line, 20, 0)])[0].label == "furniture"
+
+
+@pytest.mark.parametrize("text, y0", [
+    ("Impact of (COVID-19) on trade", 100),
+    ("10-12 percent growth in exports", 100),
+    ("25 Employees joined Acme Inc.", 40),
+])
+def test_text_that_only_resembles_a_running_line_stays(text, y0):
+    line = _blk("a", text, y0, 0)
+    blocks = mark_page_furniture([line, _blk("b", "Body text of the page.", 300, 0)], page_count=1)
+    assert next(b for b in blocks if b.block_id == "a").label == "text"
