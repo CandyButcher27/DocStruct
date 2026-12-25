@@ -6,6 +6,7 @@ from docstruct.geometry.columns import group_rows
 from docstruct.geometry.detector import (
     _Line,
     _cluster_graphics,
+    _find_figures,
     _group_lines_into_blocks,
     _is_caption,
     _line_kind,
@@ -128,6 +129,19 @@ def test_prompt_and_contents_entry_are_body_even_in_bold():
         lines = _lines([[_word(text, 0, 0, 160, 10, font="Arial-Bold")]])
         block, = _group_lines_into_blocks(lines, 10, 10)
         assert block["kind"] == "body"
+
+
+def test_printed_band_at_the_edge_is_no_figure_but_a_photo_with_a_title_is():
+    def image(top, bottom):
+        return {"object_type": "image", "x0": 30, "x1": 580, "top": top, "bottom": bottom}
+
+    def figures(*images):
+        page = SimpleNamespace(width=612, height=792, images=list(images), curves=[], rects=[], lines=[])
+        words = [_word("Business", 50, 25, 100, 35), _word("Abroad", 50, 200, 100, 210)]
+        return [(f.y0, f.y1) for f in _find_figures(page, 0, words, [])]
+
+    assert figures(image(20, 60), image(65, 400)) == [(65, 400)]
+    assert figures(image(20, 400)) == [(20, 400)]
 
 
 def test_cluster_graphics_merges_overlap_and_keeps_separate():

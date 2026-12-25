@@ -15,7 +15,7 @@ import statistics
 import unicodedata
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Dict, List
 
 import numpy as np
@@ -207,8 +207,69 @@ def _is_styled_title(line: _Line, above: _Line | None, below: _Line | None, body
     )
 
 
+def _is_read_title(run: List[_Line], below: _Line | None, body_median: float, reach: float) -> bool:
+    """Whether lines of a scan, with space above and below them, are a heading. The size and
+    weight that OCR gives to a single line are too rough to tell; those of all together do."""
+    text = " ".join(l.text.strip() for l in run)
+    count = sum(len(l.words) for l in run)
+    if (
+        len(run) > config.OCR_TITLE_LINES or not 1 < count <= config.OCR_TITLE_WORDS
+        or not re.search(r"[^\W_][)\]?!\"'\u201d\u2019]*$", text)
+        or not (text[0].isupper() or text[0].isdigit() or text[0] in "[(")
+        or not _reads_as_title(replace(run[0], text=text), body_median)
+        or any(_is_caption(l.text) for l in run)
+        or run[0].size > config.OCR_HEADER_RATIO * run[-1].size  # a heading and its text
+    ):
+        return False
+    large = max(l.size for l in run) >= config.OCR_SURE_HEADER * body_median
+    if below and not large and below.top - run[-1].bottom > reach:
+        return False
+    size = statistics.median(l.size for l in run)
+    if size >= config.OCR_TITLE_RATIO * body_median:
+        return True
+    # A place or a rubric in small capitals over the line that sums the article up.
+    if len(run) > 1 and run[0].text.isupper() and all(l.size >= config.OCR_HEADER_RATIO * run[0].size for l in run[1:]):
+        return True
+    capitals = text.isupper() and sum(c.isalpha() for c in text) >= config.HEADER_MIN_CAPITALS
+    return size >= config.OCR_TITLE_STYLED * body_median and (capitals or 2 * sum(l.bold for l in run) > len(run))
+
+
+def _read_titles(
+    lines: List[_Line], body_median: float, median_line_height: float, page_height: float
+) -> Dict[int, int]:
+    """Position of each line that belongs to a heading, with the position of its first line."""
+    starts = [0] + [
+        n for n, (above, line) in enumerate(zip(lines, lines[1:]), 1)
+        if line.top - above.bottom >= config.OCR_TITLE_GAP * max(median_line_height, above.bottom - above.top)
+    ]
+    reach = config.OCR_TITLE_REACH * median_line_height
+    band = config.FURNITURE_MARGIN * page_height
+    titles = {}
+    for start, end in zip(starts, [*starts[1:], len(lines)]):
+        below = lines[end] if end < len(lines) else None
+        # With nothing below it, a line in the margin is a running header.
+        if below is None and not band <= lines[start].top <= lines[end - 1].bottom <= page_height - band:
+            continue
+        if _is_read_title(lines[start:end], below, body_median, reach):
+            titles.update(dict.fromkeys(range(start, end), start))
+    return titles
+
+
+def _is_edge_line(line: _Line, other: _Line, page_height: float) -> bool:
+    """Whether ``line`` stands in the margin of the page with blank space before ``other``."""
+    band = config.FURNITURE_MARGIN * page_height
+    if line.bottom > band and line.top < page_height - band:
+        return False
+    top = line.bottom <= band
+    # The first line of a scanned form or letter is often its title.
+    if top and line.words[0].get("drawn", 0) is None:
+        return False
+    gap = other.top - line.bottom if top else line.top - other.bottom
+    return gap >= config.FURNITURE_MIN_GAP * (line.bottom - line.top)
+
+
 def _group_lines_into_blocks(
-    lines: List[_Line], body_median: float, median_line_height: float
+    lines: List[_Line], body_median: float, median_line_height: float, page_height: float = 0.0
 ) -> List[Dict[str, Any]]:
     blocks: List[Dict[str, Any]] = []
     current: Dict[str, Any] | None = None
@@ -219,6 +280,7 @@ def _group_lines_into_blocks(
     pitch = statistics.median(pitches) if pitches else 0.0
     read = bool(lines) and lines[0].words[0].get("drawn", 0) is None
     play = 1.2 if read else 1.05
+    titles = _read_titles(lines, body_median, median_line_height, page_height) if read and body_median else {}
     for n, line in enumerate(lines):
         kind = _line_kind(line, body_median)
         if (
@@ -257,8 +319,19 @@ def _group_lines_into_blocks(
             line, above, below, column, median_line_height
         ):
             kind = "title"  # apart from the lines below, whatever their size
+        if n in titles:
+            kind = "header"
+        elif (
+            read and kind == "header" and below and below.top - line.bottom < config.OCR_TITLE_GAP * median_line_height
+            and _line_kind(below, body_median) != "header"
+            and (
+                line.text.rstrip()[-1:] in "-,"
+                or not line.bold and (line.text.rstrip()[-1:] == "." or below.text.lstrip()[:1].islower())
+            )
+        ):
+            kind = "body"  # it goes on in the next line
         if current is None:
-            current = {"kind": kind, "lines": [line]}
+            current = {"kind": kind, "lines": [line], "sure": n in titles}
             continue
 
         gap = line.top - current["lines"][-1].bottom
@@ -268,11 +341,19 @@ def _group_lines_into_blocks(
             same_kind = False  # the next caption
         header_ok = current["kind"] in ("body", "caption") or len(current["lines"]) < config.HEADER_MAX_LINES
 
+        if page_height and kind == "body" and (
+            _is_edge_line(line, above, page_height) or _is_edge_line(above, line, page_height)
+        ):
+            close_gap = False
+        if n in titles or n - 1 in titles:
+            header_ok = titles.get(n) == titles.get(n - 1)
+            same_kind = same_kind and header_ok
+            close_gap = close_gap or header_ok
         if same_kind and close_gap and header_ok:
             current["lines"].append(line)
         else:
             blocks.append(current)
-            current = {"kind": kind, "lines": [line], "continues": same_kind and close_gap}
+            current = {"kind": kind, "lines": [line], "continues": same_kind and close_gap, "sure": n in titles}
 
     if current is not None:
         blocks.append(current)
@@ -301,7 +382,7 @@ def _demote_paragraphs(blocks: List[Dict[str, Any]], body_median: float) -> List
         sentence = lines[-1].text.rstrip().endswith(".") and len(lines) > 1
         small = style[0] < config.HEADER_LONG_RATIO * body_median and not style[1]
         limit = config.HEADER_MAX_WORDS if sentence or small else config.HEADER_RUN_MAX_WORDS
-        if run[0]["kind"] != "header" or count <= limit:
+        if run[0]["kind"] != "header" or run[0].get("sure") or count <= limit:
             out += run
             continue
         start = next(i for i, l in enumerate(lines) if (round(l.size), l.bold) == style)
@@ -427,15 +508,34 @@ def _is_drawing(words: List[Dict[str, Any]], box: BoundingBox, page) -> bool:
     return running <= config.FIGURE_MAX_PROSE_SHARE * len(words)
 
 
+def _is_edge_band(g: Dict[str, Any], words: List[Dict[str, Any]], page) -> bool:
+    """A strip of colour along the top or bottom edge, printed over with the running header."""
+    band = config.FURNITURE_NUMBERED_MARGIN * page.height
+    return (
+        (g["bottom"] <= band or g["top"] >= page.height - band)
+        and g["x1"] - g["x0"] >= config.FIGURE_BAND_WIDTH * page.width
+        and any(
+            g["x0"] <= (w["x0"] + w["x1"]) / 2 <= g["x1"] and g["top"] <= (w["top"] + w["bottom"]) / 2 <= g["bottom"]
+            for w in words
+        )
+    )
+
+
 def _find_figures(
     page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox]
 ) -> List[BoundingBox]:
     """Raster images and clusters of vector graphics, with the labels drawn on them."""
     page_area = page.width * page.height
+    everything = page.images + page.curves + page.rects + page.lines
+    strips = [g for g in everything if _is_edge_band(g, words, page)]
     graphics = [
-        g for g in page.images + page.curves + page.rects + page.lines
+        g for g in everything
         # The page's own background or border.
         if (g["x1"] - g["x0"]) * (g["bottom"] - g["top"]) < config.FIGURE_BACKGROUND_RATIO * page_area
+        and not any(
+            s["x0"] <= g["x0"] and g["x1"] <= s["x1"] and s["top"] <= g["top"] and g["bottom"] <= s["bottom"]
+            for s in strips
+        )
     ]
     boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in graphics]
     if len(boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
@@ -770,7 +870,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
             _add(label, part, config.GEOMETRY_CONFIDENCE[label], order)
             order += 1
             continue
-        for block in _group_lines_into_blocks(part, body_median, median_line_height):
+        for block in _group_lines_into_blocks(part, body_median, median_line_height, page.height):
             blines = block["lines"]
             bbox = _to_bbox(
                 min(l.x0 for l in blines),

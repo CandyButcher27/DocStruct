@@ -3029,3 +3029,37 @@ More, smaller chunks: 5,967 to 6,377 on OHR-Bench.
 heading. Large numbers such as "42%" as headings. Demanding another font for long captions (captions 0.631 to 0.607).
 
 **Kept.**
+
+## Stage 55 -- headings, headers and footers of scans (2026-12-26)
+
+**Why.** On scans, headings were cut at the line wrap ("DEPARTMENT OF HOMELAND" / "SECURITY") or taken for text, a picture
+box swallowed the page header above it, and the footer of a slide hung on its last paragraph.
+
+**What.** Lines read by OCR with space above and below are judged together as a heading, by size, bold or capitals. A wide
+strip at the edge of the page with words on it is no figure. White type on a dark band is measured on its negative and
+counts as bold. A line at the page edge, one line height away from the text, is a block of its own (on scans only at the
+bottom, since a form has its title at the top). Dated copyright lines are footers although they end in a full stop.
+
+**Chosen on** 40 magazine and newspaper pages, 20 slides, 80 forms and the digital tuning pages. Headings of magazines 0.492
+to 0.675, header words kept out 0.836 to 0.902; slides 0.773 to 0.807 and 0.471 to 0.807; manuals 0.806 to 0.861 kept out.
+Most of the magazine gain is one publisher.
+
+**Hidden pages**, OCR answers replayed, 95% interval by page:
+
+| Pages | headings | header and footer words kept out | order |
+|---|---|---|---|
+| Magazines (60) | 0.516 to 0.553, +0.038 [+0.007, +0.071] | 0.656 to 0.702, +0.046 [+0.007, +0.098] | 0.777 to 0.779 |
+| Slides (52) | 0.654 to 0.712, +0.058 [-0.001, +0.129] | 0.175 to 0.301, +0.126 [0.000, +0.303] | 0.933 to 0.924 |
+| Mixed (87) | 0.605 to 0.684, +0.079 [+0.022, +0.154] | 0.643 to 0.749, +0.107 [+0.041, +0.180] | 0.839 to 0.842 |
+
+Text lost: word F1 within 0.001 everywhere. Forms: 0.604 to 0.603 of the answers after their question. Headings of digital
+papers fell from 0.793 to 0.780 (49 pages); not explained.
+
+**Retrieval** (Actions 51856794620, digital PDFs, second attempt after a failed download): no clear change on OHR-Bench,
+FinanceBench, UDA-QA or MMLongBench-Doc in any mode. Largest drop: FinanceBench region, recall within 1,000 words, 0.255 to
+0.240 (-0.016 [-0.037, 0.000]).
+
+**Tried and dropped.** Splitting the top line of a scan (titles of forms became headers). Not splitting double-spaced text at
+the foot of a page: slides fell from 0.807 to 0.658 kept out. Such a paragraph can still break into blocks of one line.
+
+**Kept.**

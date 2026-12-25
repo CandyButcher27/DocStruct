@@ -20,6 +20,7 @@ from docstruct.schema import Block, BoundingBox
 _DIGITS_RE = re.compile(r"\d+")
 _YEAR_RE = re.compile(r"\b(?:19|20)\d\d\b")
 _ABBREVIATION_RE = re.compile(r"\b(?:et al|Co|No|Vol|ed|eds)\.$", re.IGNORECASE)
+_COPYRIGHT_RE = re.compile(r"\u00a9|\bcopyright (?:\(c\) )?(?:19|20)\d\d\b|\ball rights reserved\b", re.IGNORECASE)
 _CONFERENCE_RE = re.compile(r"\b[A-Z]+\s+['\u2019]\d\d,.*\d{4},\s+[A-Z]")
 _PUBLICATION_ID_RE = re.compile(
     r"\b10\.\d+/|\([A-Z]+-\d+\)|\b(?=[A-Z\d-]*[A-Z])[A-Z\d]+-[A-Z\d]+-\d+|^\d+-\d+\s"
@@ -87,7 +88,9 @@ def _sentence(line: str, following: str = "") -> bool:
         return False
     return (
         following.lstrip()[:1].islower() or line.endswith(("?", "!"))
-        or line.endswith(".") and not (_ABBREVIATION_RE.search(line) or _CONFERENCE_RE.search(line))
+        or line.endswith(".") and not (
+            _ABBREVIATION_RE.search(line) or _CONFERENCE_RE.search(line) or _COPYRIGHT_RE.search(line)
+        )
     )
 
 
@@ -165,10 +168,12 @@ def _running_line(block: Block, page: List[Block], usual: float) -> bool:
     small = height <= config.FURNITURE_MAX_SIZE * usual
     if not small and height > config.FURNITURE_LINE_HEIGHT * box.page_height:
         return False
-    if _in_margin(block) and _PUBLICATION_ID_RE.search(text) or (dated and "©" in text):
+    if dated and "\u00a9" in text:
         return True
     if not _in_margin(block):
         return False
+    if _PUBLICATION_ID_RE.search(text) or dated and _COPYRIGHT_RE.search(text):
+        return True
     if numbered or (dated and len(rows) == 1 and any(c.isalpha() for c in text) and _is_outermost(block, page)):
         return True
     return (
