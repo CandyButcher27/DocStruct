@@ -211,3 +211,72 @@ def test_blank_pages_count_toward_repetition_threshold(strip_on):
     joined = _blk("a", "Reports on Technology 18\nBody\ncontinued", 55, 0)
     joined.bbox.y1 = 100
     assert mark_page_furniture([joined], page_count=3) == [joined]
+
+
+@pytest.mark.parametrize("remainder", ["42", "Regional Affairs 42"])
+def test_margin_rules_see_remainder_after_split(strip_on, remainder):
+    joined = _blk("a", f"Journal 12\n{remainder}", 20, 0)
+    joined.bbox.y1 = 50
+    blocks = mark_page_furniture([joined])
+    assert [(b.text, b.label) for b in blocks] == [("Journal 12", "furniture"), (remainder, "furniture")]
+
+
+def test_blank_between_page_numbers_leaves_no_body(strip_on):
+    joined = _blk("a", "Page 1\n\nPage 2", 25, 0)
+    joined.bbox.y1 = 775
+    blocks = mark_page_furniture([joined])
+    assert [(b.text, b.label) for b in blocks] == [("Page 1", "furniture"), ("Page 2", "furniture")]
+    assert [b.reading_order for b in blocks] == [0, 1]
+
+
+def test_only_body_keeps_links_and_table_metadata(strip_on):
+    joined = _blk("a", "Journal 12\nMain content\nPage 12", 25, 0)
+    joined.bbox.y1 = 775
+    joined.caption_target_id = "table"
+    joined.parts = [{"page": 0, "bbox": [50, 25, 550, 775], "lines": 3}]
+    joined.table_data = [["Main content"]]
+    top, body, bottom = mark_page_furniture([joined])
+    assert body.block_id == joined.block_id
+    assert (body.caption_target_id, body.parts, body.table_data) == ("table", joined.parts, joined.table_data)
+    for edge in (top, bottom):
+        assert (edge.caption_target_id, edge.parts, edge.table_data) == (None, None, None)
+
+
+@pytest.mark.parametrize("line", [
+    "25 Countries signed the treaty.",
+    "50 Years of Innovation",
+    "In 2021, GDP grew by 3%.",
+    "12 Members shall be elected",
+    "2020-2021 annual revenue fell.",
+    "10-15 percent recovered.",
+    "(COVID-19) reshaped work.",
+    "12 Members of the board shall be elected by the assembly for a term of four years.",
+    "44 Running Title",
+])
+@pytest.mark.parametrize(("y", "continuation"), [(20, ""), (20, "\nby the assembly."), (750, "")])
+def test_numbered_prose_and_headings_at_the_edge_stay(strip_on, line, y, continuation):
+    text = line + continuation
+    edge = _blk("a", text, y, 0)
+    edge.bbox.y1 = y + 15 * len(text.splitlines())
+    body = _blk("body", "Main content", 110, 0)
+    blocks = mark_page_furniture([edge, body])
+    assert [(b.text, b.label) for b in blocks] == [(text, "text"), ("Main content", "text")]
+
+
+def test_folio_aligned_with_date_across_the_page(strip_on):
+    folio = _blk("folio", "44 Running Title", 20, 0)
+    folio.bbox.x1 = 180
+    date = _blk("date", "June 12, 2021", 22, 0)
+    date.bbox.x0 = 410
+    body = _blk("body", "Main content", 110, 0)
+    blocks = mark_page_furniture([folio, date, body])
+    assert [b.label for b in blocks] == ["furniture", "furniture", "text"]
+
+
+def test_numbered_heading_still_counts_as_repeated_on_three_pages(strip_on):
+    blocks = []
+    for page in range(3):
+        top = _blk(f"head{page}", f"{page + 10} Running Title", 20, page)
+        top.label = "header"
+        blocks.extend([top, _blk(f"body{page}", "Main content", 110, page)])
+    assert [b.label for b in mark_page_furniture(blocks)] == ["furniture", "text"] * 3
