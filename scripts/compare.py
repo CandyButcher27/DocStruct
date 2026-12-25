@@ -86,7 +86,10 @@ def _parse(job):
 def run(system, suite, limit, shard, shards):
     import compare_metrics
 
-    items = samples(suite, limit)[shard::shards]
+    want = json.loads((ROOT / ".github" / "again.json").read_text())[suite]
+    items = [i for i in samples(suite, limit) if compare_name(i["id"]) in want]
+    assert len(items) == len(want)
+    items = items[shard::shards]
     context = multiprocessing.get_context("spawn")
     pool = ProcessPoolExecutor(1, mp_context=context)
     folder = CACHE / "out" / f"{system}-{suite}-{limit or 'all'}"
