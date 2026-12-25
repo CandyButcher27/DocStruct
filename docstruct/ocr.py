@@ -118,8 +118,8 @@ def _paddle_engine(model: str):
 @functools.lru_cache(maxsize=1)
 def _warn_devanagari() -> None:
     _log.warning(
-        "PaddleOCR reads Hindi, Marathi, Nepali and Sanskrit poorly: 52%% of the characters on "
-        "18 test images, against 84%% for extraction_backend=\"tesseract\"."
+        "PaddleOCR reads Devanagari poorly: 37%% of the characters on 25 Hindi test images, "
+        "against 82%% for extraction_backend=\"tesseract\"."
     )
 
 

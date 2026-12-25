@@ -131,8 +131,9 @@ docstruct.parse("scan.pdf", extraction_backend=my_ocr)   # your own function
 ```
 
 Only pages that need it are read: scans, pages whose text is unreadable, and large pictures.
-Digital pages of the same file stay as they are. For Hindi, Marathi, Nepali and Sanskrit use
-Tesseract; for Tamil and Telugu both work.
+Digital pages of the same file stay as they are. For Hindi, Marathi and Nepali use
+Tesseract (Hindi: 82% of characters right, against 37% with PaddleOCR); Tamil and Telugu read
+better with PaddleOCR (80% and 79%). Urdu does not work yet.
 
 ### Kinds of documents
 
@@ -242,6 +243,29 @@ On unseen pages the lead over unstructured and docling is clear; the lead over p
 (+0.032) and the PDF's own order (+0.043) is within the margin of error (39 documents). A test
 also fails when a tool changes or drops the sentence: only 7 of our 747 failed on order itself,
 against 22 for pymupdf4llm.
+
+### Kinds of documents, measured
+
+Public labelled pages, first OCR version against now, on the same pages with the same OCR
+answers. F1 unless stated; 95% bootstrap interval by page. Many thresholds were chosen while
+looking at a few of these pages, so expect somewhat less on your own files.
+
+| Pages | Measure | before | now | difference |
+|---|---|---|---|---|
+| 140 scans of 7 kinds (OmniDocBench, PaddleOCR) | words in the right order | 0.658 | 0.707 | +0.049 [+0.035, +0.065] |
+| | words of headings | 0.390 | 0.499 | +0.109 [+0.027, +0.188] |
+| | words of captions | 0.140 | 0.259 | +0.119 [+0.021, +0.226] |
+| | cells of tables | 0.511 | 0.515 | +0.004 [-0.081, +0.080] |
+| 240 digital pages (DocLayNet) | words of headings | 0.643 | 0.699 | +0.055 [+0.002, +0.112] |
+| | words of captions | 0.436 | 0.686 | +0.250 [+0.109, +0.398] |
+| | words of tables | 0.536 | 0.667 | +0.131 [+0.049, +0.221] |
+| | words of figures | 0.009 | 0.129 | +0.120 [+0.039, +0.214] |
+| | running headers and footers | 0 | 0.476 | +0.476 [+0.418, +0.537] |
+| 160 table images (PubTabNet, FinTabNet) | neighbouring cells | 0.621 | 0.643 | +0.023 [-0.001, +0.050] |
+| 80 scanned forms (FUNSD) | question and answer pairs found | 0 | 0.242 | +0.242 [+0.176, +0.316] |
+
+Weak spots: captions and headings on scans, words inside figures, and forms whose labels do not
+end with a colon.
 
 ### Older controls
 

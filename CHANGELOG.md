@@ -3,6 +3,31 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Scanned pages: `extraction_backend="paddleocr"`, `"tesseract"` or a function, with `languages`.
+  Only pages that need it are read. Install the `ocr` extra.
+- `Rag.chunks` and `Document.records()`: chunks as dicts with pages, section and source regions.
+- `Document.fields`: the fields and checkboxes of a fillable form, which were lost before, or
+  "label: value" pairs. Text typed on a page in a viewer and pinned notes are read too.
+- A presentation gives one chunk per slide.
+- Chunk metadata `contains` (steps, warning) and `refers_to` (the chunk of "Table 3").
+- Hindi, Tamil and Telugu: search keeps vowel signs, and captions are recognised.
+- `docstruct run --extraction-backend --languages --format records`.
+
+### Changed
+- Page headers, footers and page numbers have the block label `furniture` and are left out of
+  `Document.text`. Chunks hold a running header once and no page numbers.
+- A table that goes on over pages is one table, and a long one is split between rows with its
+  header repeated. Footnotes go into the chunk of their table.
+- Words on a chart belong to its figure and go into the chunk of its caption.
+- Tables with three rules and no numbers are found.
+- Chunks change on most PDFs, so rebuild existing indexes.
+
+### Fixed
+- Characters in the overlap of two tight lines were read twice.
+
 ## [0.7.1] - 2026-12-25
 
 ### Added
