@@ -55,7 +55,7 @@ LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
 
 # --- Reading order ---
-CAPTION_MAX_DISTANCE = 40.0  # unvalidated; points of space between a caption and what it names
+CAPTION_MAX_DISTANCE = 100.0  # unvalidated; points of space between a caption and what it names
 
 # --- Text extraction ---
 # pdfplumber inserts a space when the gap between two characters exceeds a
