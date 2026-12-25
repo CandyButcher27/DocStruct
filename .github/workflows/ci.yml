@@ -24,9 +24,10 @@ jobs:
           python -m pip install --upgrade pip
           # The retrieval extra (chromadb, sentence-transformers) is intentionally
           # omitted; those tests self-skip via find_spec.
-          pip install -e ".[dev,benchmark]" pymupdf
+          pip install pytest-xdist
+          pip install -e ".[dev,benchmark,ocr]" pymupdf
       - name: Test
-        run: pytest -q
+        run: pytest -q -n auto
 
   build:
     runs-on: ubuntu-latest

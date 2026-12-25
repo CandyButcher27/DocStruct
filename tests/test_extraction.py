@@ -133,11 +133,32 @@ def test_multipage_table_not_merged_when_x_misaligned(monkeypatch):
     assert len(merge_multipage_tables([top, bot])) == 2
 
 
-def test_multipage_table_merge_off_by_default():
+def test_table_over_three_pages_is_one_block_that_knows_its_pages():
     from docstruct.extraction.table_extractor import merge_multipage_tables
+
+    header = ["Quarter", "Revenue"]
+    parts = [_tbl_block(f"t{n}", n, 3 * n, [header, [f"Q{n}", f"{n}.0"]]) for n in range(3)]
+    for part in parts:
+        part.text = "\n".join("  ".join(row) for row in part.table_data)
+    footer = _tbl_block("f", 0, 1, None)
+    footer.label, footer.text = "furniture", "Page 1"
+    note = _tbl_block("c", 1, 2, None)
+    note.label, note.text = "caption", "Table 1 (continued)"
+    out = merge_multipage_tables([*parts, footer, note])
+    assert [b.block_id for b in out] == ["t0", "f"]
+    assert out[0].table_data == [header, ["Q0", "0.0"], ["Q1", "1.0"], ["Q2", "2.0"]]
+    assert out[0].text == "Quarter  Revenue\nQ0  0.0\nQ1  1.0\nQ2  2.0"
+    assert [(p["page"], p["lines"]) for p in out[0].parts] == [(0, 2), (1, 1), (2, 1)]
+
+
+def test_tables_with_prose_between_them_stay_apart():
+    from docstruct.extraction.table_extractor import merge_multipage_tables
+
     top = _tbl_block("t0", 0, 0, [["A", "B"], ["1", "2"]])
-    bot = _tbl_block("t1", 1, 1, [["A", "B"], ["3", "4"]])
-    assert len(merge_multipage_tables([top, bot])) == 2
+    prose = _tbl_block("p", 0, 1, None)
+    prose.label, prose.text = "text", "The next table is another one."
+    bottom = _tbl_block("t1", 1, 2, [["A", "B"], ["3", "4"]])
+    assert len(merge_multipage_tables([top, prose, bottom])) == 3
 
 
 def test_markdown_table_keeps_its_shape_for_any_cell_text():

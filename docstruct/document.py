@@ -25,10 +25,11 @@ import re
 import shutil
 from dataclasses import asdict
 from pathlib import Path
-from typing import Callable, Dict, Iterator, List, Optional, Tuple, Union
+from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.extraction.table_extractor import table_to_markdown
+from docstruct.utils.geometry import turn_back
 from docstruct.schema import Block, BoundingBox, Chunk, SectionPath
 
 _MD_ESCAPE_RE = re.compile(r"([#|*_`])")
@@ -77,7 +78,10 @@ class Document:
 
     @property
     def _ordered_blocks(self) -> List[Block]:
-        return sorted(self.blocks, key=lambda b: b.reading_order)
+        """What there is to read, in order: every block but running headers and footers."""
+        return sorted(
+            (b for b in self.blocks if b.label != "furniture"), key=lambda b: b.reading_order
+        )
 
     @property
     def text(self) -> str:
@@ -153,6 +157,66 @@ class Document:
     def chunks_of_type(self, chunk_type: str) -> List[Chunk]:
         """Chunks of one kind: ``text``, ``table``, ``figure_caption``, ``abstract``."""
         return [c for c in self.chunks if c.chunk_type == chunk_type]
+
+    @property
+    def fields(self) -> List[Dict]:
+        """Form entries, each with name, value, page and bbox: the fields of a fillable
+        form, or the "label: value" pairs of a page laid out as a form."""
+        return [{**f, "page": f["page"] + 1} for f in self.diagnostics.get("fields") or []]
+
+    def records(self) -> List[Dict]:
+        """The chunks as plain dictionaries, each with the places it was read from.
+
+        Pages count from 1 here, as a reader counts them. ``source_regions`` are boxes in
+        points from the top left corner of the page.
+        """
+        by_id = {b.block_id: b for b in self.blocks}
+        ocr = self.diagnostics.get("ocr") or {}
+        out = []
+        for chunk in self.chunks:
+            path = chunk.section_path
+            last = chunk.page_num if chunk.page_end is None else chunk.page_end
+            regions = []
+            for block in (by_id[i] for i in chunk.source_block_ids if i in by_id):
+                box = block.bbox
+                parts = block.parts or [
+                    {"page": block.page_num, "bbox": [box.x0, box.y0, box.x1, box.y1]}
+                ]
+                for part in parts:
+                    if not chunk.page_num <= part["page"] <= last:
+                        continue
+                    skew = ocr.get(str(part["page"]), {}).get("skew", 0.0)
+                    regions.append({
+                        "page": part["page"] + 1,
+                        "bbox": [round(v, 1) for v in turn_back(part["bbox"], skew, box)],
+                        "type": block.label,
+                    })
+            entries = {
+                f["name"]: f["value"] for f in self.fields if f["name"] and any(
+                    r["page"] == f["page"]
+                    and r["bbox"][0] <= f["bbox"][2] and f["bbox"][0] <= r["bbox"][2]
+                    and r["bbox"][1] - 1 <= (f["bbox"][1] + f["bbox"][3]) / 2 <= r["bbox"][3] + 1
+                    for r in regions
+                )
+            }
+            read = [
+                ocr[str(n)]["confidence"] for n in range(chunk.page_num, last + 1)
+                if ocr.get(str(n), {}).get("confidence") is not None
+            ]
+            metadata = {k: v for k, v in chunk.metadata.items() if k not in ("h1", "h2", "h3")}
+            if read:
+                metadata["ocr_confidence"] = round(sum(read) / len(read), 4)
+            out.append({
+                "id": chunk.chunk_id,
+                "text": chunk.content,
+                "type": chunk.chunk_type,
+                "section": [name for name in (path.h1, path.h2, path.h3) if name],
+                "page_start": chunk.page_num + 1,
+                "page_end": last + 1,
+                "metadata": {"source": self.path, **metadata, **({"fields": entries} if entries else {})},
+                "source_regions": regions,
+            })
+        return out
 
     def sections(self) -> List[str]:
         """Distinct section paths present, in first-appearance order."""
@@ -275,12 +339,19 @@ class Document:
 def parse(
     pdf_path: Union[str, Path],
     *,
+    extraction_backend: Union[str, Callable, None] = None,
+    languages: Optional[Sequence[str]] = None,
     cache_dir: Optional[str] = None,
     password: Optional[str] = None,
     config: Optional[Dict[str, object]] = None,
     on_page: Optional[Callable[[int, int], None]] = None,
 ) -> Document:
-    """Parse a born-digital PDF into a :class:`Document`.
+    """Parse a PDF into a :class:`Document`.
+
+    ``extraction_backend`` reads pages, and pictures in pages, that hold no digital text:
+    ``"paddleocr"``, ``"tesseract"`` or a function (see :mod:`docstruct.ocr`). Pages with
+    digital text never go through it. ``languages`` are the codes of the languages to
+    expect there, such as ``("hi", "en")``.
 
     ``cache_dir`` caches detector output and populated blocks by PDF content hash,
     so re-parsing an unchanged file is close to free. ``password`` unlocks an
@@ -290,6 +361,12 @@ def parse(
     ``parse("x.pdf", config={"MIN_CHUNK_TOKENS": 300})``.
     """
     from docstruct.pipeline import run_pipeline
+
+    config = dict(config or {})
+    if extraction_backend is not None:
+        config["EXTRACTION_BACKEND"] = extraction_backend
+    if languages is not None:
+        config["OCR_LANGUAGES"] = (languages,) if isinstance(languages, str) else tuple(languages)
 
     pdf_path = str(pdf_path)
     result = run_pipeline(

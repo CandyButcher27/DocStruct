@@ -2760,3 +2760,84 @@ paper against our 30, and both scores punish extra boundaries.
 depends on the budget: gone at 1,000 words. An 18-document trial before this run showed a tie at
 2,000 words; the full set does not. Not rerun with `to_chunks()`: reading order, embedder sweep.
 **Kept.** Measurement only; no pipeline change.
+
+## Stage 49 -- Scanned pages through a replaceable OCR engine (2026-12-25)
+
+**Change.** `extraction_backend` takes "paddleocr" (PP-OCRv5 mobile through onnxruntime),
+"tesseract" or a function that returns words. `docstruct/ocr.py` levels the page, finds rules,
+pictures and checkboxes in the image, and puts the words on the page as characters, so every later
+stage works as on a digital page. A page is read only when it has no text, unreadable text or a
+large picture without text. The contract changes: no LLM, and no model on a digital page.
+
+**Devanagari.** 25 images per language, share of characters right:
+
+| | English | Hindi | Marathi | Nepali | Sanskrit | Tamil | Telugu |
+|---|---|---|---|---|---|---|---|
+| PaddleOCR | 0.844 | 0.369 | 0.423 | 0.352 | 0.419 | 0.805 | 0.794 |
+| Tesseract | 0.923 | 0.819 | 0.762 | 0.899 | 0.368 | 0.769 | 0.688 |
+
+Run 51694163667. Urdu gets 0.144 with Tesseract. Tesseract with its own threads took over 40 minutes
+on a runner for what `OMP_THREAD_LIMIT=1` does in 5. Both engines give the same chunks in two
+separate processes on a two-page scan.
+
+**Two faults found on simulated scans** (4 documents, 3 pages each, up to 2 degrees of skew, noise;
+gold is our own parse of the digital page, so this measures agreement, not truth):
+- A loose word box takes in slivers of the rows above and below or a rule. A type size of 64 for
+  a line of 20 made rows overlap and mixed their words. The tallest band of ink is measured now.
+- The page's usual stroke was a median over lines, so the cells of a table outvoted the prose and
+  bold headings vanished. It is weighted by words now.
+
+| | headings before | after | tables before | after |
+|---|---|---|---|---|
+| Tesseract | 0.713 | 0.960 | 0.842 | 0.912 |
+| PaddleOCR | 0.703 | 0.893 | 0.861 | 0.861 |
+
+The first fault came in with the figure commit and no suite caught it; the simulated scans did.
+
+## Stage 50 -- Chunks for eight kinds of documents (2026-12-25)
+
+**Change.** Running headers, footers and page numbers are labelled `furniture`. Tables join over any
+number of pages, split between rows with the header repeated, and take their footnotes. Figures
+keep the words drawn on them. A slide is a chunk. Form fields, checkboxes and pinned notes are
+read. Chunks carry `contains` and `refers_to`, and `records()` gives pages, section and regions.
+
+**Data.** `datasets/registry.json` pins OmniDocBench, DocLayNet, FUNSD, PubTabNet, FinTabNet and an
+Indian-language OCR set; only sampled pages are fetched. `scripts/score_types.py` scores them on
+Actions against a base commit. The thresholds were chosen while looking at some of these pages.
+
+**Retrieval ablations** (OHR-Bench 3,558 questions, UDA 745):
+
+| Turned off | Result | Decision |
+|---|---|---|
+| splitting long tables by rows (51691962937) | no difference at top 5, splitting +0.002 span at 1,000 words | kept |
+| removing furniture (51691973261) | page Recall@5 +0.011 (p=0.0001), span +0.006 (p=0.001) | changed: a running header stands once in a chunk, page numbers go |
+| labels on figures (51694415294) | span MRR +0.004 (p=0.009), nothing else | kept, a loss we accept to keep chart words with their caption |
+| chunks for figures without a caption (51694424501) | no difference | kept |
+| caption distance 100 for 40 (51694433974) | mixed, small | 40 kept |
+
+Reading order on olmOCR-bench: 662 of 747 (0.886), run 51694821444.
+
+**Scores by kind**, first OCR version (9e638fb) against 94f1b91, run 51696899854. The table is in
+`README.md`. Tesseract on the 140 scans: order 0.683 to 0.697, headings 0.386 to 0.500, captions
+0.205 to 0.281 (not significant), table cells 0.368 to 0.388 (not significant).
+
+**Losses.** Forms: words kept in chunks 0.912 to 0.892, answer right after its question 0.474 to 0.460
+(not significant). Tesseract on Indian languages: characters 0.689 to 0.684. Parsing takes 5 to 20%
+longer. **Still weak:** words inside figures (0.129), captions on scans, forms without colons.
+
+**Retrieval against 0.7.1** on digital PDFs, run 51696899996 (one UDA shard rerun after a network
+error, no failed documents). Difference with 95% interval by question:
+
+| | questions | measure | 0.7.1 | now | difference |
+|---|---|---|---|---|---|
+| OHR-Bench | 3,558 | MRR, span | 0.715 | 0.714 | -0.001 [-0.008, +0.006] |
+| | | MRR, region | 0.664 | 0.677 | +0.013 [+0.005, +0.021] |
+| | | MRR, page | 0.747 | 0.753 | +0.006 [-0.003, +0.014] |
+| | | recall at 1,000 words, region | 0.699 | 0.723 | +0.024 [+0.015, +0.032] |
+| | | recall at 1,000 words, page | 0.793 | 0.812 | +0.019 [+0.009, +0.028] |
+| UDA | 745 | MRR, span | 0.591 | 0.580 | -0.010 [-0.028, +0.007] |
+| FinanceBench | 150 | MRR, page | 0.337 | 0.306 | -0.032 [-0.068, +0.003] |
+| MMLongBench | 490 | MRR, page | 0.458 | 0.450 | -0.008 [-0.030, +0.013] |
+
+**Reading.** OHR-Bench gains; the other three move down a little in MRR, none significantly. The
+FinanceBench figure is the one to watch.

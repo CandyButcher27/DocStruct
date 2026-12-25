@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import List, Tuple
+import math
+from typing import List, Sequence, Tuple
 
 from docstruct.schema import BoundingBox
 
@@ -40,6 +41,19 @@ def bbox_intersection_area(bbox1: BoundingBox, bbox2: BoundingBox) -> float:
 def bbox_center(bbox: BoundingBox) -> Tuple[float, float]:
     """Return the (x, y) centroid of a box."""
     return ((bbox.x0 + bbox.x1) / 2, (bbox.y0 + bbox.y1) / 2)
+
+
+def turn_back(box: Sequence[float], degrees: float, page: BoundingBox) -> List[float]:
+    """The box on a page as scanned, for a box found after turning the page by ``degrees``
+    anticlockwise around its centre to level its lines."""
+    if not degrees:
+        return list(box)
+    cx, cy = page.page_width / 2, page.page_height / 2
+    cos, sin = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    corners = [(x - cx, y - cy) for x in (box[0], box[2]) for y in (box[1], box[3])]
+    xs = [cx + x * cos - y * sin for x, y in corners]
+    ys = [cy + x * sin + y * cos for x, y in corners]
+    return [min(xs), min(ys), max(xs), max(ys)]
 
 
 def extract_text_from_bbox(

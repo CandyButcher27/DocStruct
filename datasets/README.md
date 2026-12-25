@@ -122,3 +122,17 @@ by construction and prove nothing.
   identical chunks. Never quote a single-mode number from it.
 - **The internal arXiv corpus is incomplete on disk**: gold covers 92 documents, 68 PDFs
   are present. It is used for ablations, where that is tolerable, and for nothing else.
+
+## Labelled pages for each kind of document
+
+`registry.json` lists public datasets that are too large to keep a copy of: OmniDocBench,
+DocLayNet, FUNSD, PubTabNet, FinTabNet and an Indian-language OCR set. Each entry pins a
+revision. `scripts/corpora.py` reads only the parts it needs over HTTP, takes the same number of
+pages from every group, always the same ones for a seed, and keeps them in `.cache/corpora`.
+
+```bash
+python scripts/score_types.py pages --limit 3 --backend paddleocr
+```
+
+On GitHub Actions, set a base commit in `.github/types.json` and push to `bench/types-<name>`:
+both versions are scored on the same pages, with intervals for the difference.

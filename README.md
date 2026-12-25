@@ -28,19 +28,20 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-437-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-472-brightgreen">
 </p>
 
 ---
 
-DocStruct turns born-digital PDFs into retrieval-ready chunks that respect document
+DocStruct turns PDFs, digital or scanned, into retrieval-ready chunks that respect document
 structure. It finds layout blocks with geometry rules over the PDF's own text, lines
 and images, orders them into real reading order, and emits chunks annotated with their
 section path.
 
 Three properties define the project:
 
-- **No LLM or model calls in the pipeline.** Same PDF in → same chunks out, for one
+- **No LLM in the pipeline, and no model for digital PDFs.** Scanned pages are read by an OCR
+  engine you choose, on the CPU; everything after it is rules. Same PDF in → same chunks out, for one
   Python and dependency set (measured: 95/95 documents byte-identical across
   independent processes; [what can change it](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely)).
 - **Fully local.** No API, no internet at parse time. Runs air-gapped.
@@ -70,6 +71,7 @@ import name is unchanged. Core install pulls two dependencies (`pdfplumber`, `nu
 and needs no network at parse time; everything else is an extra:
 
 ```bash
+pip install "docstruct-rag[ocr]"          # scanned pages: PaddleOCR models on the CPU
 pip install "docstruct-rag[retrieval]"    # docstruct index / query (ChromaDB)
 pip install "docstruct-rag[viz]"          # docstruct visualize (PyMuPDF)
 pip install "docstruct-rag[langchain]"    # doc.to_langchain()
@@ -106,11 +108,44 @@ doc.to_json("chunks.json")
 ```
 
 Failures raise a typed hierarchy (`DocStructError`, `InvalidPDFError`,
-`EncryptedPDFError`) so you never catch pdfminer internals. Scanned PDFs parse but
-flag themselves in `doc.diagnostics["likely_scanned"]` — DocStruct is born-digital
-only; run a deterministic OCR pass (e.g. `ocrmypdf`) first.
+`EncryptedPDFError`) so you never catch pdfminer internals.
 `parse(..., cache_dir=".cache")` caches detector output and populated blocks by PDF
 content hash.
+
+### Chunks as records
+
+```python
+document = docstruct.rag("annual_report.pdf")
+document.chunks[0]
+# {"id": "chunk_0000", "text": "...", "type": "table", "section": ["Financial Results", "Revenue"],
+#  "page_start": 12, "page_end": 13, "metadata": {...},
+#  "source_regions": [{"page": 12, "bbox": [72.0, 90.5, 540.0, 700.1], "type": "table"}, ...]}
+```
+
+### Scanned PDFs
+
+```python
+docstruct.parse("scan.pdf", extraction_backend="paddleocr")
+docstruct.parse("scan.pdf", extraction_backend="tesseract", languages=["hi", "en"])
+docstruct.parse("scan.pdf", extraction_backend=my_ocr)   # your own function
+```
+
+Only pages that need it are read: scans, pages whose text is unreadable, and large pictures.
+Digital pages of the same file stay as they are. For Hindi, Marathi and Nepali use
+Tesseract (Hindi: 82% of characters right, against 37% with PaddleOCR); Tamil and Telugu read
+better with PaddleOCR (80% and 79%). Urdu does not work yet.
+
+### Kinds of documents
+
+| | What DocStruct does |
+|---|---|
+| Scans | levels crooked pages, finds ruled lines, pictures and checkboxes, keeps OCR confidence |
+| Tables | joins a table that runs over pages, repeats its header in every part, keeps its caption and footnotes |
+| Manuals | marks chunks with steps and warnings, keeps a warning with the step after it, links "see Table 3" to its chunk |
+| Forms | reads fillable fields and checkboxes; lists "label: value" pairs in `doc.fields` |
+| Charts | keeps axis numbers, legend and labels with the caption (the text, not the plotted values) |
+| Magazines | columns, small print under pictures as captions, running headers and page numbers apart |
+| Slides | one chunk per slide, with speaker notes stored as PDF notes |
 
 **Full API reference, including retrieval and the CLI: [`docs/API.md`](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md).**
 
@@ -208,6 +243,31 @@ On unseen pages the lead over unstructured and docling is clear; the lead over p
 (+0.032) and the PDF's own order (+0.043) is within the margin of error (39 documents). A test
 also fails when a tool changes or drops the sentence: only 7 of our 747 failed on order itself,
 against 22 for pymupdf4llm.
+
+### Kinds of documents, measured
+
+Public labelled pages, first OCR version against now, on the same pages with the same OCR
+answers. F1 unless stated; 95% bootstrap interval by page. Many thresholds were chosen while
+looking at a few of these pages, so expect somewhat less on your own files.
+
+| Pages | Measure | before | now | difference |
+|---|---|---|---|---|
+| 140 scans of 7 kinds (OmniDocBench, PaddleOCR) | words in the right order | 0.658 | 0.710 | +0.052 [+0.037, +0.069] |
+| | words of headings | 0.390 | 0.539 | +0.149 [+0.068, +0.223] |
+| | words of captions | 0.140 | 0.255 | +0.114 [+0.016, +0.225] |
+| | cells of tables | 0.511 | 0.532 | +0.021 [-0.060, +0.093] |
+| 240 digital pages (DocLayNet) | words of headings | 0.643 | 0.699 | +0.055 [+0.002, +0.112] |
+| | words of captions | 0.436 | 0.686 | +0.250 [+0.109, +0.398] |
+| | words of tables | 0.536 | 0.667 | +0.131 [+0.049, +0.221] |
+| | words of figures | 0.009 | 0.129 | +0.120 [+0.039, +0.214] |
+| | running headers and footers | 0 | 0.476 | +0.476 [+0.418, +0.537] |
+| 160 table images (PubTabNet, FinTabNet) | neighbouring cells | 0.621 | 0.656 | +0.036 [+0.013, +0.063] |
+| 80 scanned forms (FUNSD) | question and answer pairs found | 0 | 0.242 | +0.242 [+0.175, +0.317] |
+| | words kept in chunks | 0.912 | 0.892 | **-0.020 [-0.027, -0.014]** |
+| | answer right after its question | 0.474 | 0.460 | -0.013 [-0.033, +0.001] |
+
+Weak spots: captions and headings on scans, words inside figures, and forms whose labels do not
+end with a colon.
 
 ### Older controls
 
@@ -387,9 +447,10 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 
 ## Scope and limitations
 
-- **In scope:** born-digital, prose-structured PDFs — papers, reports, manuals, books.
-- **Out of scope:** scanned documents (no OCR, by design), slide decks,
-  forms/invoices.
+- Best on digital papers, reports, manuals and books. Scans, forms, slides and magazines work,
+  with more errors: see [scores by kind of document](#kinds-of-documents-measured).
+- Handwriting is only as good as the OCR engine, which is poor on it. Charts give their labels,
+  not their values. Formulas are not turned into LaTeX.
 - Unruled tables are found from the positions of their words; a header that spans several
   columns stands in the first of them.
 - Section hierarchy is font-driven, so it can conflate title, author and section
@@ -412,7 +473,7 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 
 ```
 docstruct/          the library (geometry, chunking, eval, cli)
-tests/              pytest suite, 437 tests
+tests/              pytest suite, 472 tests
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
 reports/            benchmark summaries; raw per-question files up to 0.7.0 are in tag v0.7.0
@@ -427,7 +488,7 @@ ROADMAP.md          current work queue
 ```bash
 pip install uv
 uv venv && uv pip install -e ".[all,dev]"
-uv run pytest -q                                     # 437 tests, ~2 min
+uv run pytest -q                                     # 472 tests, ~2 min
 ```
 
 Tests that need optional extras, real PDFs or an LLM self-skip when those are absent,

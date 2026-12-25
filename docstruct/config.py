@@ -55,7 +55,9 @@ LABEL_AWARE_CONTAINMENT = False
 CONTAINMENT_MIN_RATIO = 0.9
 
 # --- Reading order ---
-CAPTION_MAX_DISTANCE = 100.0
+# 100 against 40 on 3,558 OHR-Bench and 745 UDA questions: region Recall@5 +0.002 on the first,
+# page -0.004 on the second, not significant (run 51694433974). Kept at 40.
+CAPTION_MAX_DISTANCE = 40.0  # points of space between a caption and what it names
 
 # --- Text extraction ---
 # pdfplumber inserts a space when the gap between two characters exceeds a
@@ -83,6 +85,32 @@ NORMALIZE_TEXT = False
 # Rejoin words split by a hard line-break hyphen ("trans-\nfer" -> "transfer"), the
 # same class of failure the x-tolerance fix addressed for spacing. [MEASURE]
 DEHYPHENATE = False
+
+# --- OCR (ocr.py) ---
+# Name of a backend in ocr.BACKENDS, or a function; None reads digital text only.
+EXTRACTION_BACKEND = None
+OCR_LANGUAGES = ("en",)
+OCR_DPI = 200  # unvalidated
+OCR_MAX_SIDE = 5000  # pixels; a larger page is drawn at a lower resolution
+OCR_MIN_CONFIDENCE = 0.5  # unvalidated
+OCR_MIN_CHARS = 20  # unvalidated; fewer native characters than this is a scanned page
+OCR_GARBLED_SHARE = 0.3  # unvalidated; unmapped glyphs above this share: read the page image
+OCR_CHECKBOX_SIZE = (5.0, 16.0)  # unvalidated; points, smallest and largest side
+OCR_CHECKBOX_SIDES = 0.9  # unvalidated; share of each side that is inked
+OCR_CHECKBOX_MARK = 0.08  # unvalidated; ink inside a ticked box
+OCR_CHECKBOX_FULL = 0.8  # unvalidated; more ink is a bullet or a block, not a box
+OCR_HEADER_RATIO = 1.2  # unvalidated; HEADER_SIZE_RATIO for text that was read by OCR
+OCR_TIGHT_PITCH = 1.15  # unvalidated; line distances, for a line that goes on with the one above
+OCR_SURE_HEADER = 1.5  # unvalidated; times the body size, a heading wherever it stands
+OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
+OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
+OCR_BLANK_ROW = 0.05  # ink of a blank pixel row, as a share of the fullest row; only 0.05 tried,
+# table F1 on 4 simulated scans 0.842 -> 0.912 with Tesseract
+OCR_MAX_SKEW = 7.0  # degrees; unvalidated
+OCR_MIN_RULE = 30.0  # points; unvalidated
+OCR_MAX_RULE_WIDTH = 4.0  # points; unvalidated
+OCR_MIN_PICTURE_INK = 0.03  # unvalidated
+OCR_BOLD_STROKE = 1.3  # unvalidated; stroke this much wider than the page's usual is bold
 
 # --- Column gutters (geometry/columns.py) ---
 # "em" is the page's median word height. Every value was picked on the tuning half of a
@@ -137,25 +165,42 @@ PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
+HEADER_LONG_RATIO = 1.3         # unvalidated; over HEADER_MAX_WORDS words, a heading is at least this large
+HEADER_MIN_LETTERS = 0.5        # unvalidated; share of letters among its characters
+QUOTE_MIN_WORDS = 6             # unvalidated; a shorter quotation in large type is a title
+HEADER_PLAIN_WORDS = 8          # unvalidated; a heading in plain body type over a paragraph
+HEADER_PLAIN_WIDTH = 0.6        # unvalidated; of its column, at most
+HEADER_PLAIN_BELOW = 0.8        # unvalidated; of its column, for the line under it
+HEADER_PLAIN_GAP = 0.8          # unvalidated; line heights of space above it
+CAPTION_MAX_WORDS = 60          # unvalidated; small print under a picture
+CAPTION_MAX_SIZE = 0.95         # unvalidated; of the body size
+CAPTION_MAX_GAP = 2.0           # unvalidated; type sizes below the picture
+HEADER_MAX_WIDTH = 0.7          # unvalidated; of its column, for a heading in capitals of body size
+HEADER_MIN_CAPITALS = 4         # unvalidated
 HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
 # Font-weight markers that signal emphasis (headers), beyond plain "bold".
 BOLD_FONT_MARKERS = ("bold", "black", "heavy", "semibold", "medium", "-medi")
 HEADER_BOLD_BONUS = 0.05        # confidence bump for bold headers
 GEOMETRY_CONFIDENCE_CEIL = 0.95
+FIGURE_BACKGROUND_RATIO = 0.8   # unvalidated; share of the page above which a graphic is its background
 FIGURE_MIN_AREA_RATIO = 0.03    # graphic cluster must cover >= this of page area
 FIGURE_CLUSTER_GAP = 10.0       # merge graphic primitives within this gap
 # Fixed-point graphic clustering is O(n^2) in primitives; a pathological page (1M
 # vector primitives) would hang. Above this count, skip figure clustering on the page
 # with a warning rather than stall. Well above any real document's per-page count.
 FIGURE_CLUSTER_MAX_PRIMITIVES = 5000
-FIGURE_MAX_TEXT_OVERLAP = 0.10  # graphic cluster must be mostly text-free
-# Measure a figure's text-freeness by the fraction of the *figure's area* covered by
-# overlapping text lines, instead of (overlapping line count / all lines on the
-# page) — whose threshold drifts with page density (a sparse page fails a real
-# figure on one stray line; a dense page passes a figure that swallows many). Off
-# until the annotated detection set re-tunes FIGURE_MAX_TEXT_OVERLAP for the new,
-# density-independent semantics. [MEASURE via detection metrics before enabling]
-FIGURE_OVERLAP_BY_AREA = False
+# Words on a graphic are its labels when hardly any of them stand in runs longer than
+# LABEL_WORDS; otherwise the graphic is a coloured box behind prose.
+FIGURE_MAX_AREA_RATIO = 0.6  # unvalidated; a larger one with words on it is a background
+FIGURE_BAND_WIDTH = 0.8  # unvalidated; of the graphic, for a shape that is the shading of a row
+FIGURE_LABEL_GAP = 1.0  # unvalidated; word heights between two labels on one row
+FIGURE_AXIS_REACH = 2.5  # unvalidated; word heights from a plot to the numbers on its axes
+FIGURE_LABEL_WORDS = 5  # unvalidated
+# Without labels on figures (-1.0) OHR-Bench span MRR is 0.004 higher (p=0.009) and nothing else
+# differs (run 51694415294). Kept, since the words of a chart are otherwise loose text.
+FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
+FIGURE_MIN_CHUNK_WORDS = 5  # labels of a figure without a caption, to make a chunk; no effect
+# on OHR-Bench or UDA retrieval (run 51694424501)
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
@@ -200,6 +245,22 @@ TABLE_WRAP_PITCH = 1.4
 # this many numbers stacked. With this many such cells the grid comes from the words.
 # End-to-end F1 on ICDAR: 0.902 at 3, 0.886 at 1, 0.872 without the check.
 TABLE_MISRULED_CELLS = 3
+# A table with horizontal rules only: rules of one width (points of play), and a blank strip
+# between columns at least this wide (word heights) from the first rule to the last.
+TABLE_BAND_PLAY = 5.0  # unvalidated
+TABLE_BAND_GAP = 1.0  # unvalidated
+# Forms
+FORM_TEXT_SIZE = 11.0  # points, at most, for the text of a fillable field
+FORM_GAP = 1.0  # unvalidated; word heights between two entries on one row
+FORM_LABEL_WORDS = 8  # unvalidated
+FORM_MIN_PAIRS = 3  # unvalidated; fewer "label: value" pairs on a page are ordinary prose
+TABLE_NOTE_WORDS = 80  # unvalidated; in one footnote under a table
+TABLE_NOTE_GAP = 2.0  # unvalidated; line heights between a table and its footnotes
+WARNING_MAX_WORDS = 80  # unvalidated; a longer warning is a section of its own
+# Slides: landscape pages with few words. Each becomes one chunk.
+SLIDE_MIN_ASPECT = 1.2  # unvalidated; width over height
+SLIDE_MAX_WORDS = 150  # unvalidated; median per page
+SLIDE_MIN_WORDS = 8  # unvalidated; a slide with fewer opens the next one
 # Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
 # 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
 # gets no table detection: its text is kept as text blocks and a warning is logged.
@@ -220,15 +281,24 @@ TABLE_CONTEXT_TOKENS = 40
 # Split an oversized table into multiple row-segment chunks (repeating the header
 # row) instead of emitting one chunk many times MAX_CHUNK_TOKENS. [MEASURE — ~neutral
 # on arXiv, protective on financial docs]
-TABLE_SPLIT_ROWS = False
+TABLE_SPLIT_ROWS = True
+TABLE_SPLIT_SLACK = 1.5  # unvalidated; a table this many times MAX_CHUNK_TOKENS is still kept whole
 # Merge a table continued across a page break into one chunk: the last table on page
 # N and the first on page N+1, when their column counts match and their x-extents
 # align within MULTIPAGE_TABLE_X_TOLERANCE x page_width, are joined (a repeated header
 # row dropped). [MEASURE — protective on reports/forms, ~neutral on arXiv]
-MERGE_MULTIPAGE_TABLES = False
+MERGE_MULTIPAGE_TABLES = True
 MULTIPAGE_TABLE_X_TOLERANCE = 0.1
 # Universal caption markers in prose documents (not a layout assumption).
-CAPTION_PREFIX_PATTERN = r"^\s*(figure|fig\.?|table|tab\.?|scheme|algorithm)\s*\.?\s*\d+"
+# The Indian words are figure, picture and table in Hindi, Tamil and Telugu.
+CAPTION_PREFIX_PATTERN = (
+    r"^\s*(figure|fig\.?|table|tab\.?|scheme|algorithm|chart|exhibit"
+    r"|\u091a\u093f\u0924\u094d\u0930|\u0906\u0915\u0943\u0924\u093f"
+    r"|\u0924\u093e\u0932\u093f\u0915\u093e|\u0938\u093e\u0930\u0923\u0940"
+    r"|\u0baa\u0b9f\u0bae\u0bcd|\u0b85\u0b9f\u0bcd\u0b9f\u0bb5\u0ba3\u0bc8"
+    r"|\u0c2a\u0c1f\u0c02|\u0c1a\u0c3f\u0c24\u0c4d\u0c30\u0c02|\u0c2a\u0c1f\u0c4d\u0c1f\u0c3f\u0c15)"
+    r"\s*\.?\s*(?:\d+|[IVX]+\b)"
+)
 
 GEOMETRY_CONFIDENCE = {
     "text": 0.70,
@@ -243,7 +313,14 @@ GEOMETRY_CONFIDENCE = {
 # y on at least FURNITURE_MIN_PAGES pages is furniture, not content. Deterministic,
 # document-global, no model. [MEASURE — noise removal, plausible
 # retrieval gain and a definite doc.text/markdown quality gain]
-STRIP_PAGE_FURNITURE = False
+STRIP_PAGE_FURNITURE = True
+# Running headers and footers once per chunk. Without them OHR-Bench page Recall@5 falls
+# from 0.907 to 0.896 (95 documents, run 51691973261).
+RUNNING_TEXT_IN_CHUNKS = True
+FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and the bottom
+FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
+FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
+FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
 FURNITURE_MIN_PAGES = 3
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 

@@ -8,13 +8,19 @@ Captions attach one-directionally (caption -> nearest figure/table) via
 from __future__ import annotations
 
 import logging
+import re
 from typing import List, Optional
 
 from docstruct import config
 from docstruct.schema import Block, BoundingBox
-from docstruct.utils.geometry import bbox_center
 
 logger = logging.getLogger(__name__)
+
+_TABLE_WORD_RE = re.compile(
+    r"\s*(?:tab|\u0924\u093e\u0932\u093f\u0915\u093e|\u0938\u093e\u0930\u0923\u0940"
+    r"|\u0b85\u0b9f\u0bcd\u0b9f\u0bb5\u0ba3\u0bc8|\u0c2a\u0c1f\u0c4d\u0c1f\u0c3f\u0c15)",
+    re.IGNORECASE,
+)
 
 
 def _x_iou(a: BoundingBox, b: BoundingBox) -> float:
@@ -61,30 +67,25 @@ def sort_reading_order(blocks: List[Block]) -> List[int]:
     return order
 
 
+def _space_between(a: BoundingBox, b: BoundingBox) -> float:
+    across = max(a.x0 - b.x1, b.x0 - a.x1, 0.0)
+    down = max(a.y0 - b.y1, b.y0 - a.y1, 0.0)
+    return (across**2 + down**2) ** 0.5
+
+
 def find_caption_target(caption: Block, blocks: List[Block]) -> Optional[str]:
-    """Nearest figure/table block id for a caption, or None if too far."""
-    caption_cx, caption_cy = bbox_center(caption.bbox)
-    nearest_id: Optional[str] = None
-    min_distance = float("inf")
+    """The figure or table closest to a caption, or None if nothing is near.
 
-    for block in blocks:
-        if block.label not in ("figure", "table"):
-            continue
-
-        block_cx, block_cy = bbox_center(block.bbox)
-        distance = (
-            (caption_cx - block_cx) ** 2 + (caption_cy - block_cy) ** 2
-        ) ** 0.5
-
-        # top-left origin: caption sits below target when caption.y0 >= target.y1
-        if caption.bbox.y0 >= block.bbox.y1:
-            distance *= 0.5
-
-        if distance < min_distance:
-            min_distance = distance
-            nearest_id = block.block_id
-
-    return nearest_id if min_distance < config.CAPTION_MAX_DISTANCE else None
+    "Table 3" names a table if there is one close by; the other captions name a figure.
+    """
+    wanted = "table" if _TABLE_WORD_RE.match(caption.text or "") else "figure"
+    near = [
+        (block.label != wanted, space, i, block.block_id)
+        for i, block in enumerate(blocks)
+        if block.label in ("figure", "table")
+        and (space := _space_between(caption.bbox, block.bbox)) <= config.CAPTION_MAX_DISTANCE
+    ]
+    return min(near)[-1] if near else None
 
 
 def attach_captions(blocks: List[Block]) -> None:
@@ -98,7 +99,7 @@ def attach_captions(blocks: List[Block]) -> None:
 
 
 def assign_reading_order(blocks: List[Block], page_width: float) -> List[Block]:
-    """Assign ``reading_order`` to each block and attach captions, in place."""
+    """Assign ``reading_order`` to each block, in place."""
     if not blocks:
         return []
 
@@ -108,6 +109,5 @@ def assign_reading_order(blocks: List[Block], page_width: float) -> List[Block]:
     for i, block in enumerate(blocks):
         block.reading_order = order_map.get(i, len(blocks))
 
-    attach_captions(blocks)
     logger.debug("Assigned reading order to %d blocks", len(blocks))
     return blocks

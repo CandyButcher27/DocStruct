@@ -1,5 +1,5 @@
 from docstruct.schema import Block, ConfidenceBreakdown
-from docstruct.reading_order import assign_reading_order, sort_reading_order
+from docstruct.reading_order import assign_reading_order, attach_captions, sort_reading_order
 from tests.conftest import make_bbox
 
 
@@ -61,6 +61,7 @@ def test_caption_attaches_one_directionally_to_figure_below():
     figure = _block("fig0", "figure", make_bbox(300, 100, 500, 300))
     caption = _block("cap0", "caption", make_bbox(300, 305, 500, 330), 0)
     assign_reading_order([figure, caption], page_width=600)
+    attach_captions([figure, caption])
     assert caption.caption_target_id == "fig0"
     # one-directional: figure carries no back-reference field set
     assert figure.caption_target_id is None
@@ -70,6 +71,7 @@ def test_caption_too_far_not_attached():
     figure = _block("fig0", "figure", make_bbox(0, 0, 30, 30))
     caption = _block("cap0", "caption", make_bbox(560, 770, 590, 790), 0)
     assign_reading_order([figure, caption], page_width=600)
+    attach_captions([figure, caption])
     assert caption.caption_target_id is None
 
 

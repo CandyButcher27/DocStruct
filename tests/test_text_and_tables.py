@@ -73,3 +73,18 @@ def test_labels_outside_the_rules_stay_with_their_row(tmp_path):
     (grid, _, _), = doc.tables
     assert grid[1] == ["Item 1 cost", "4.5", "3.2"]
     assert "Item 1 cost 4.5 3.2" in doc.chunks[0].content
+
+
+def test_lines_with_overlapping_boxes_are_read_once(tmp_path):
+    from docstruct.extraction.text_extractor import populate_text
+    from docstruct.schema import Block, BoundingBox, ConfidenceBreakdown
+    import pdfplumber
+
+    path = write_pdf(tmp_path / "a.pdf", [(PAGE, text(72, 700, "upper line") + text(72, 691, "lower line"))])
+    with pdfplumber.open(path) as pdf:
+        page = pdf.pages[0]
+        boxes = [(82, 94), (91, 103)]
+        blocks = [Block(BoundingBox(70, y0, 300, y1, 612, 792), "text", ConfidenceBreakdown(0, 0), 0, str(n), n)
+                  for n, (y0, y1) in enumerate(boxes)]
+        populate_text(page, blocks)
+    assert [b.text for b in blocks] == ["upper line", "lower line"]

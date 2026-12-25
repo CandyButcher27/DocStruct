@@ -1,0 +1,546 @@
+<title>DocStruct — structure-aware PDF chunking</title>
+
+<style>
+  :root {
+    --ink: #10161C;
+    --ink-2: #1B242D;
+    --paper: #ECEEEA;
+    --paper-2: #E1E4DE;
+    --fg: #10161C;
+    --fg-dim: #5A646C;
+    --rule: #C3C8C0;
+    --geo: #1F5FA8;
+    --mdl: #B25A2B;
+    --good: #2E6B4F;
+    --panel: #F5F6F3;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0E1319;
+      --paper-2: #141B22;
+      --fg: #E4E8E4;
+      --fg-dim: #939DA5;
+      --rule: #29333C;
+      --geo: #6FA8E8;
+      --mdl: #E09A6B;
+      --good: #6FBF95;
+      --panel: #131A21;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0E1319;
+    --paper-2: #141B22;
+    --fg: #E4E8E4;
+    --fg-dim: #939DA5;
+    --rule: #29333C;
+    --geo: #6FA8E8;
+    --mdl: #E09A6B;
+    --good: #6FBF95;
+    --panel: #131A21;
+  }
+  :root[data-theme="light"] {
+    --paper: #ECEEEA;
+    --paper-2: #E1E4DE;
+    --fg: #10161C;
+    --fg-dim: #5A646C;
+    --rule: #C3C8C0;
+    --geo: #1F5FA8;
+    --mdl: #B25A2B;
+    --good: #2E6B4F;
+    --panel: #F5F6F3;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--fg);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 88px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+
+  .slide {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    padding: 46px 52px 50px;
+    display: none;
+    flex-direction: column;
+    gap: 22px;
+    min-height: 560px;
+  }
+  .slide.active { display: flex; }
+  .print-only { display: none; }
+
+  /* bounding-box corner ticks — the detector motif */
+  .slide::before,
+  .slide::after {
+    content: "";
+    position: absolute;
+    width: 22px; height: 22px;
+    border: 2px solid var(--geo);
+    pointer-events: none;
+  }
+  .slide::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .slide::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+  .eyebrow b { color: var(--geo); font-weight: 600; }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(38px, 6vw, 62px);
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    font-weight: 400;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: clamp(26px, 3.4vw, 38px);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    font-weight: 400;
+  }
+  h3 {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    font-weight: 600;
+  }
+  p { max-width: 68ch; }
+  .lede { font-size: 19px; color: var(--fg); max-width: 66ch; }
+  .dim { color: var(--fg-dim); }
+  strong { font-weight: 650; }
+
+  .rule { height: 1px; background: var(--rule); }
+
+  .contract {
+    font-family: var(--mono);
+    font-size: 15px;
+    border-left: 3px solid var(--geo);
+    padding: 12px 0 12px 18px;
+    max-width: 62ch;
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 26px;
+  }
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+
+  ul { list-style: none; display: flex; flex-direction: column; gap: 11px; max-width: 64ch; }
+  li { padding-left: 18px; position: relative; }
+  li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0.62em;
+    width: 7px; height: 7px;
+    border: 1.5px solid var(--geo);
+  }
+  li.bad::before { border-color: var(--mdl); }
+
+  /* pipeline diagram */
+  .pipe {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+  .detectors { display: flex; flex-direction: column; gap: 8px; }
+  .node {
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+    padding: 10px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    justify-content: center;
+    min-width: 118px;
+  }
+  .node .n-sub { font-size: 10.5px; color: var(--fg-dim); letter-spacing: 0.03em; }
+  .node.geo { border-left: 3px solid var(--geo); }
+  .node.mdl { border-left: 3px solid var(--mdl); }
+  .node.key { border-left: 3px solid var(--good); }
+  .arrow { align-self: center; color: var(--fg-dim); font-size: 14px; }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .scroller { overflow-x: auto; }
+  th {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    font-weight: 600;
+    padding: 0 12px 8px;
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  td {
+    text-align: right;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  tr.us td { background: color-mix(in srgb, var(--geo) 11%, transparent); font-weight: 650; }
+  td.num { font-family: var(--mono); font-size: 13px; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; }
+  .metric { display: flex; flex-direction: column; gap: 2px; }
+  .metric .v {
+    font-family: var(--serif);
+    font-size: 40px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric .k {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+  }
+  .metric .note { font-size: 12.5px; color: var(--fg-dim); }
+  .metric.hero .v { color: var(--geo); font-size: 52px; }
+
+  .delta { font-family: var(--mono); font-weight: 650; }
+  .delta.up { color: var(--good); }
+  .delta.down { color: var(--mdl); }
+
+  .card {
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--geo);
+    background: var(--paper-2);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .card.warn { border-top-color: var(--mdl); }
+  .card h4 { font-size: 15px; font-weight: 650; }
+  .card p { font-size: 13.5px; color: var(--fg-dim); margin: 0; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    background: var(--paper-2);
+    padding: 1px 5px;
+    border: 1px solid var(--rule);
+  }
+
+  /* nav bar */
+  .nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    border-top: 1px solid var(--rule);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .nav button {
+    font: inherit;
+    color: var(--fg);
+    background: transparent;
+    border: 1px solid var(--rule);
+    padding: 5px 13px;
+    cursor: pointer;
+  }
+  .nav button:hover { border-color: var(--geo); color: var(--geo); }
+  .nav button:focus-visible { outline: 2px solid var(--geo); outline-offset: 2px; }
+  .counter { color: var(--fg-dim); letter-spacing: 0.1em; }
+  .counter b { color: var(--fg); }
+  .dots { display: flex; gap: 6px; }
+  .dot {
+    width: 9px; height: 9px;
+    border: 1px solid var(--fg-dim);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  .dot[aria-current="true"] { background: var(--geo); border-color: var(--geo); }
+
+  @media (max-width: 720px) {
+    .slide { padding: 32px 22px 36px; min-height: 0; }
+    .cols-2 { grid-template-columns: 1fr; gap: 22px; }
+    .hide-sm { display: none; }
+  }
+
+  @media print {
+    .nav { display: none; }
+    .slide { display: flex !important; page-break-after: always; border: 1px solid #999; }
+    body { background: #fff; }
+  }
+</style>
+
+<div class="deck">
+
+  <!-- 1 -->
+  <section class="slide active" id="s1">
+    <div class="eyebrow"><b>01</b><span>Title</span></div>
+    <h1>DocStruct</h1>
+    <p class="lede">A local, deterministic, structure-aware PDF chunker for retrieval-augmented generation — built to beat the standard tools on retrieval quality without ever calling a language model.</p>
+    <div class="contract">No LLM calls in the pipeline.<br>Same PDF in &rarr; same chunks out.<br>Fully local, fully auditable.</div>
+    <div class="rule"></div>
+    <div class="metrics">
+      <div class="metric hero">
+        <span class="v">0.820</span>
+        <span class="k">MRR — rank 1 of 5</span>
+        <span class="note">92 PDFs, 558 questions</span>
+      </div>
+      <div class="metric">
+        <span class="v">+7.3%</span>
+        <span class="k">over best baseline</span>
+        <span class="note">vs pymupdf4llm, p &le; 0.001</span>
+      </div>
+      <div class="metric">
+        <span class="v">143</span>
+        <span class="k">tests</span>
+        <span class="note">pdfplumber + numpy core</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" id="s2">
+    <div class="eyebrow"><b>02</b><span>The problem</span></div>
+    <h2>A PDF has no structure. Splitting it by characters throws away the structure it visually implies.</h2>
+    <div class="cols-2">
+      <div class="stack">
+        <h3>What every naive chunker does</h3>
+        <ul>
+          <li class="bad">Reads a two-column paper straight across, <strong>welding the left column into the right</strong> mid-sentence.</li>
+          <li class="bad">Cuts every 1000 characters, so a table is <strong>severed in the middle of a row</strong>.</li>
+          <li class="bad">Emits chunks with no idea which section they came from — no way to filter or cite.</li>
+          <li class="bad">Glues words together: <code>IreneAmerini1,ElenaBalashova2</code>. Keyword search can never match those terms.</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <h3>What retrieval actually needs</h3>
+        <ul>
+          <li>Chunks that follow the document's <strong>real reading order</strong>.</li>
+          <li>Tables kept <strong>whole and atomic</strong>.</li>
+          <li>Every chunk tagged with its <strong>section path</strong> (h1 / h2 / h3) and page.</li>
+          <li>Chunks big enough to have meaning — not 25-word orphan stubs.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <p class="dim">Existing tools solve this either by ignoring layout entirely (fast, dumb) or by sending pages to a large model (slow, non-reproducible, and it leaves your machine). DocStruct takes the third path.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" id="s3">
+    <div class="eyebrow"><b>03</b><span>How it works</span></div>
+    <h2>Two independent detectors look at every page, then a fusion stage reconciles them.</h2>
+    <div class="scroller">
+      <div class="pipe">
+        <div class="detectors">
+          <div class="node geo"><span>Geometry detector</span><span class="n-sub">rules over lines, words, rects</span></div>
+          <div class="node mdl"><span>Vision detector</span><span class="n-sub">YOLOv8 / DocLayNet, optional</span></div>
+        </div>
+        <span class="arrow">&rarr;</span>
+        <div class="node key"><span>Fusion</span><span class="n-sub">IoU match + NMS + confidence</span></div>
+        <span class="arrow">&rarr;</span>
+        <div class="node"><span>Reading order</span><span class="n-sub">column split, caption attach</span></div>
+        <span class="arrow">&rarr;</span>
+        <div class="node"><span>Extraction</span><span class="n-sub">text, tables, font metrics</span></div>
+        <span class="arrow">&rarr;</span>
+        <div class="node key"><span>Chunking</span><span class="n-sub">section path + size floor</span></div>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h4>They never see each other</h4>
+        <p>The two detectors share no state. That independence is what makes a confidence score mean something — it is agreement between two uncorrelated observers, not one model's softmax dressed up.</p>
+      </div>
+      <div class="card">
+        <h4>Why both are needed</h4>
+        <p>Geometry finds tables by their ruled lines, so a borderless table is invisible to it. The vision model catches those. The model, in turn, has no access to exact font sizes or word boxes.</p>
+      </div>
+      <div class="card">
+        <h4>Degrades gracefully</h4>
+        <p>With no model weights present the pipeline runs geometry-only, touches no network, and still finishes every page. The model is an upgrade, not a dependency.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 4 -->
+  <section class="slide" id="s4">
+    <div class="eyebrow"><b>04</b><span>Benchmark</span></div>
+    <h2>Against four widely used chunkers, on the same corpus, with the same retriever.</h2>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr>
+            <th>Tool</th><th>MRR</th><th>95% CI</th><th>NDCG@5</th><th>Recall@5</th><th>Hit@1</th><th class="hide-sm">Context words</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="us"><td>DocStruct <span class="dim">(hybrid)</span></td><td class="num">0.8203</td><td class="num">[0.794, 0.846]</td><td class="num">0.832</td><td class="num">0.9427</td><td class="num">0.7401</td><td class="num hide-sm">2404</td></tr>
+          <tr><td>DocStruct <span class="dim">(geometry only)</span></td><td class="num">0.7760</td><td class="num">[0.747, 0.804]</td><td class="num">0.7988</td><td class="num">0.9283</td><td class="num">0.6756</td><td class="num hide-sm">2570</td></tr>
+          <tr><td>pymupdf4llm</td><td class="num">0.7646</td><td class="num">[0.736, 0.793]</td><td class="num">0.7897</td><td class="num">0.9194</td><td class="num">0.6577</td><td class="num hide-sm">2662</td></tr>
+          <tr><td>LangChain splitter</td><td class="num">0.7009</td><td class="num">[0.669, 0.734]</td><td class="num">0.7284</td><td class="num">0.8477</td><td class="num">0.5986</td><td class="num hide-sm">505</td></tr>
+          <tr><td>unstructured</td><td class="num">0.6948</td><td class="num">[0.662, 0.727]</td><td class="num">0.7271</td><td class="num">0.8561</td><td class="num">0.5920</td><td class="num hide-sm">549</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h4>The method</h4>
+        <p>92 born-digital PDFs, 558 LLM-generated question–answer pairs. Identical embedder and identical hybrid retriever for every tool — <em>only the chunker varies</em>. Gold answers are generated from raw page text, never from any tool's output.</p>
+      </div>
+      <div class="card">
+        <h4>Significance</h4>
+        <p>Paired bootstrap test, <strong>p &le; 0.001</strong> against every external tool on MRR, NDCG and Hit@1. Confidence intervals from 95% bootstrap resampling.</p>
+      </div>
+      <div class="card">
+        <h4>The vision model pays for itself</h4>
+        <p>Hybrid over geometry-only is <strong class="delta up">+0.0443 MRR, p = 0.0026</strong>. An earlier round said it did not — that was a measurement bug in the gold data, since fixed.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 5 -->
+  <section class="slide" id="s5">
+    <div class="eyebrow"><b>05</b><span>Honest limits</span></div>
+    <h2>What the numbers do not say.</h2>
+    <div class="cols">
+      <div class="card warn">
+        <h4>The corpus is arXiv-heavy</h4>
+        <p>Nearly all 92 documents are born-digital two-column academic papers. The XY-cut result is direct proof that corpus shape decides which algorithm wins — so these numbers are a claim about papers, not about all PDFs.</p>
+      </div>
+      <div class="card warn">
+        <h4>We lose 18% of the words</h4>
+        <p>Coverage is 0.817 against LangChain's 1.00: raw-text splitting drops nothing, structure-aware chunking drops running headers and page furniture. DocStruct wins retrieval, not raw preservation.</p>
+      </div>
+      <div class="card warn">
+        <h4>Duplication is 2.06&times;</h4>
+        <p>Highest in the field, because headers are repeated inside chunk bodies and tables are emitted separately as well as in place. It is a deliberate trade for retrievability, but it is a real storage cost.</p>
+      </div>
+      <div class="card warn">
+        <h4>Some constants are uncalibrated</h4>
+        <p>The confidence formula's fallback scales are inherited from the prototype and marked <code># unvalidated</code> in the config. They feed nothing today — but nothing may consume them until they are calibrated.</p>
+      </div>
+      <div class="card warn">
+        <h4>Born-digital only</h4>
+        <p>No OCR, by contract. Scanned PDFs are detected and flagged (<code>likely_scanned</code>) rather than silently mis-parsed.</p>
+      </div>
+      <div class="card warn">
+        <h4>14 features await a verdict</h4>
+        <p>Multi-page table merge, page-furniture stripping and others are built, tested and gated <strong>off</strong> — because the sweep that would justify turning them on has not run yet.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" id="s6">
+    <div class="eyebrow"><b>06</b><span>Next steps</span></div>
+    <h2>Ranked by what could change what we know, not by what is easiest.</h2>
+    <div class="stack">
+      <div class="card">
+        <h4>1 &nbsp;&middot;&nbsp; Broaden the corpus beyond arXiv</h4>
+        <p>Roughly 150 documents across legal, financial, medical, technical, government and textbook sources, with fresh gold question sets. This is the highest-value item because it is the only one that could <em>invalidate</em> current conclusions rather than incrementally improve them. Fetch is in progress.</p>
+      </div>
+      <div class="card">
+        <h4>2 &nbsp;&middot;&nbsp; Run the 14-flag feature sweep</h4>
+        <p>Blocked on compute, not on code: one ablation run is ~69 minutes, so the full sweep is ~16 hours, and the current machine kills long jobs hourly. The script is ready; it needs a machine that will let it finish. This is what converts the gated batch from "built" to "worth keeping".</p>
+      </div>
+      <div class="card">
+        <h4>3 &nbsp;&middot;&nbsp; Calibrate the confidence constants</h4>
+        <p>Against a hand-annotated set, so that confidence-weighted retrieval ranking can be built on measured numbers instead of prototype guesses. Needs more annotated documents first.</p>
+      </div>
+      <div class="rule"></div>
+      <p class="dim">Standing rule for all three: nothing ships without a measurement against the current numbers. "Should improve retrieval" is not a result.</p>
+    </div>
+  </section>
+
+</div>
+
+<nav class="nav" aria-label="Slide navigation">
+  <button id="prev" type="button" aria-label="Previous slide">&larr; Prev</button>
+  <span class="counter"><b id="cur">1</b> / 6</span>
+  <div class="dots" id="dots"></div>
+  <button id="next" type="button" aria-label="Next slide">Next &rarr;</button>
+</nav>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('dots');
+  const curEl = document.getElementById('cur');
+  let i = 0;
+
+  slides.forEach((_, n) => {
+    const b = document.createElement('button');
+    b.className = 'dot';
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Go to slide ' + (n + 1));
+    b.addEventListener('click', () => go(n));
+    dotsWrap.appendChild(b);
+  });
+  const dots = Array.from(dotsWrap.children);
+
+  function go(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    dots.forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));
+    curEl.textContent = i + 1;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  document.getElementById('prev').addEventListener('click', () => go(i - 1));
+  document.getElementById('next').addEventListener('click', () => go(i + 1));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(i + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(slides.length - 1);
+  });
+
+  go(0);
+</script>

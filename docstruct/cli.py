@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import os
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import List, Optional, Sequence
 
 from docstruct.document import refuse_overwrite
 from docstruct.errors import DocStructError
+from docstruct.ocr import BACKENDS
 from docstruct.pipeline import run_pipeline
 
 
@@ -27,6 +29,19 @@ def _section_label(section) -> str:
     return " > ".join(parts) if parts else "(root)"
 
 
+def _ocr_options(args) -> dict:
+    return {
+        "extraction_backend": args.extraction_backend,
+        "languages": args.languages.split(",") if args.languages else None,
+    }
+
+
+def _add_ocr_options(parser) -> None:
+    parser.add_argument("--extraction-backend", default=None, choices=sorted(BACKENDS),
+                        help="read scanned pages and pictures of text with this OCR engine")
+    parser.add_argument("--languages", default=None, help="comma list for OCR, e.g. hi,en")
+
+
 def _cmd_run(args) -> int:
     import docstruct
 
@@ -37,7 +52,7 @@ def _cmd_run(args) -> int:
     if out:
         refuse_overwrite(out, args.pdf)
 
-    doc = docstruct.parse(args.pdf, cache_dir=args.cache_dir)
+    doc = docstruct.parse(args.pdf, cache_dir=args.cache_dir, **_ocr_options(args))
     diag = doc.diagnostics
     print(
         f"pages={diag['pages']} blocks={diag['n_blocks']} "
@@ -56,7 +71,7 @@ def _cmd_run(args) -> int:
         elif fmt == "text":
             payload = doc.text
         else:
-            payload = doc.to_json()
+            payload = json.dumps(doc.records(), indent=2, ensure_ascii=False) if fmt == "records" else doc.to_json()
         with open(out, "w", encoding="utf-8") as fh:
             fh.write(payload)
         print(f"wrote {fmt} -> {out}")
@@ -79,6 +94,7 @@ def _expand_pdfs(paths: Sequence[str]) -> List[str]:
 
 
 def _cmd_index(args) -> int:
+    import docstruct
     from docstruct.indexing.vector_store import VectorStore
 
     pdfs = _expand_pdfs(args.pdfs)
@@ -88,7 +104,7 @@ def _cmd_index(args) -> int:
     status = 0
     for pdf in pdfs:
         try:
-            result = run_pipeline(pdf, cache_dir=args.cache_dir)
+            result = docstruct.parse(pdf, cache_dir=args.cache_dir, **_ocr_options(args))
         except (DocStructError, OSError) as e:
             status = _fail(e)
             continue
@@ -231,11 +247,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     run_p = sub.add_parser("run", help="Run the pipeline on a PDF and print chunks")
-    run_p.add_argument("pdf", help="path to a born-digital PDF")
+    run_p.add_argument("pdf", help="path to a PDF")
     run_p.add_argument("--cache-dir", default=None, help="cache detector proposals here")
     run_p.add_argument("--json", default=None, help="(deprecated) alias for --format json --out")
-    run_p.add_argument("--format", choices=("json", "md", "text"), default="json",
-                       help="output format for --out")
+    run_p.add_argument("--format", choices=("json", "md", "text", "records"), default="json",
+                       help="output format for --out; records: chunks with their source regions")
+    _add_ocr_options(run_p)
     run_p.add_argument("--out", default=None, help="write converted output to this file")
     run_p.add_argument("--limit", type=int, default=15, help="chunks to preview")
     run_p.set_defaults(func=_cmd_run)
@@ -244,6 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
     idx_p.add_argument("pdfs", nargs="+", help="PDF files, or folders searched for PDFs")
     idx_p.add_argument("--db", default=_DEFAULT_DB, help="index folder (default: %(default)s)")
     idx_p.add_argument("--cache-dir", default=None)
+    _add_ocr_options(idx_p)
     idx_p.set_defaults(func=_cmd_index)
 
     q_p = sub.add_parser("query", help="Query an indexed vector store")

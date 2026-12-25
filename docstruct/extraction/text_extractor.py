@@ -7,6 +7,7 @@ import statistics
 import unicodedata
 from typing import List
 
+import numpy as np
 from pdfplumber.utils import crop_to_bbox
 
 from docstruct import config
@@ -71,7 +72,7 @@ def _is_small_beside(char: dict, base: dict) -> bool:
     )
 
 
-def crop_objects(page, bbox: BoundingBox, kinds=("char",)):
+def crop_objects(page, bbox: BoundingBox, kinds=("char",), chars=None):
     """``page.crop`` clamped to the page and holding only ``kinds``, or None if empty.
 
     pdfplumber's own crop runs its clipping arithmetic on every object of the page for
@@ -87,7 +88,7 @@ def crop_objects(page, bbox: BoundingBox, kinds=("char",)):
     region._objects = {
         kind: crop_to_bbox(
             [
-                o for o in page.objects[kind]
+                o for o in (chars if chars is not None and kind == "char" else page.objects[kind])
                 if o["x1"] >= x0 and o["x0"] <= x1 and o["bottom"] >= top and o["top"] <= bottom
             ],
             region.bbox,
@@ -98,8 +99,27 @@ def crop_objects(page, bbox: BoundingBox, kinds=("char",)):
     return region
 
 
-def _crop(page, bbox: BoundingBox):
-    region = crop_objects(page, bbox)
+def _own_chars(page, blocks: List[Block]) -> List[List[dict]]:
+    """The characters of each block. Boxes of tight lines overlap, and a character in two
+    of them would be read twice: it goes to the one that covers more of its height."""
+    chars = page.chars
+    if not chars or not blocks:
+        return [[] for _ in blocks]
+    c = np.array([(o["x0"], o["top"], o["x1"], o["bottom"]) for o in chars], dtype=float)
+    b = np.array([(k.bbox.x0, k.bbox.y0, k.bbox.x1, k.bbox.y1) for k in blocks], dtype=float)
+    x = (c[:, 0] + c[:, 2]) / 2
+    beside = (b[:, 0, None] <= x) & (x <= b[:, 2, None])
+    shared = np.minimum(b[:, 3, None], c[:, 3]) - np.maximum(b[:, 1, None], c[:, 1])
+    share = np.where(beside, shared / np.maximum(c[:, 3] - c[:, 1], 1e-6), 0.0)
+    # Of two that hold it whole, the smaller box is the closer one.
+    area = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+    rank = np.round(share, 2) - (area / (area.max() + 1.0) * 1e-3)[:, None]
+    owner = np.where(share.max(axis=0) > 0, rank.argmax(axis=0), -1)
+    return [[chars[i] for i in np.flatnonzero((owner == n) | (owner == -1))] for n in range(len(blocks))]
+
+
+def _crop(page, bbox: BoundingBox, chars=None):
+    region = crop_objects(page, bbox, chars=chars)
     if region is None:
         return None
     if config.DEDUPE_CHARS:
@@ -114,9 +134,9 @@ def is_mostly_rotated(page) -> bool:
     return sum(not c.get("upright", True) for c in chars) > len(chars) / 2
 
 
-def extract_text(page, bbox: BoundingBox) -> str:
+def extract_text(page, bbox: BoundingBox, chars=None) -> str:
     """Extract text contained in a bbox on a pdfplumber page."""
-    region = _crop(page, bbox)
+    region = _crop(page, bbox, chars)
     if region is None:
         return ""
     return _clean_text((region.extract_text(**_text_kwargs()) or "").strip())
@@ -145,9 +165,9 @@ def is_bold_region(page, bbox: BoundingBox) -> bool | None:
 
 def populate_text(page, blocks: List[Block]) -> None:
     """Set ``text`` on one page's text-bearing blocks and ``font_size`` on headers."""
-    for block in blocks:
-        if block.label in ("text", "header", "caption"):
-            block.text = extract_text(page, block.bbox)
+    for block, chars in zip(blocks, _own_chars(page, blocks)):
+        if block.label in ("text", "header", "caption", "figure"):
+            block.text = extract_text(page, block.bbox, chars)
         if block.label == "header":
             block.font_size = median_font_size(page, block.bbox)
             if config.HEADER_RANK_BY_WEIGHT:

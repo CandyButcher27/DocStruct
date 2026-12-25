@@ -10,20 +10,21 @@ detection. Coordinates are top-left (pdfplumber ``top``/``bottom``).
 from __future__ import annotations
 
 import logging
-import math
 import re
 import statistics
+import unicodedata
 from bisect import bisect_left, bisect_right
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
 import numpy as np
 
 from docstruct import config
+from docstruct.chunking.hierarchy_builder import numbering_depth
 from docstruct.extraction.table_extractor import find_tables
 from docstruct.geometry.columns import group_rows, split_regions
-from docstruct.geometry.tables import find_text_tables
+from docstruct.geometry.tables import find_banded_tables, find_text_tables
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -88,8 +89,28 @@ def _is_caption(text: str) -> bool:
     return re.match(config.CAPTION_PREFIX_PATTERN, text, re.IGNORECASE) is not None
 
 
+_WORD_RE = re.compile(r"[^\W\d_]{3}|[^\W\d_\x00-\x7f]{2}")
+
+
+def _reads_as_title(line: _Line, body_median: float) -> bool:
+    """Not a formula, a number, or the rest of a sentence."""
+    text = line.text.strip()
+    if not _WORD_RE.search(text) or any(unicodedata.category(c) == "Sm" and c not in "+|~<>" for c in text):
+        return False
+    solid = [c for c in text if not c.isspace()]
+    # Vowel signs of Indian scripts are marks, not letters.
+    if sum(unicodedata.category(c)[0] in "LM" for c in solid) < config.HEADER_MIN_LETTERS * len(solid):
+        return False
+    return not text[0].islower() or line.size >= config.OCR_SURE_HEADER * body_median
+
+
 def _line_kind(line: _Line, body_median: float) -> str:
-    if body_median > 0 and line.size > body_median * config.HEADER_SIZE_RATIO:
+    if not _reads_as_title(line, body_median):
+        return "body"
+    # OCR gives type sizes with an error, enough to make a heading of any line.
+    read = any(w.get("drawn", 0) is None for w in line.words[:1])
+    ratio = config.OCR_HEADER_RATIO if read else config.HEADER_SIZE_RATIO
+    if body_median > 0 and line.size > body_median * ratio:
         return "header"
     # A short, fully-bold line at body size is a numbered/styled section header.
     if (
@@ -101,14 +122,86 @@ def _line_kind(line: _Line, body_median: float) -> str:
     return "body"
 
 
+_CAPTION_START_RE = re.compile(
+    config.CAPTION_PREFIX_PATTERN + r"[a-z]?\s*(?:[.:|\-\u2013\u2014]|$)", re.IGNORECASE
+)
+
+
+def _opens_caption(line: _Line, kind: str, new: bool) -> bool:
+    """Whether a caption begins with this line. "Table 3 shows" within a paragraph does
+    not; "Table 3: Results" does anywhere, and so does "Table 3 Results" in bold or on
+    its own."""
+    if _CAPTION_START_RE.match(line.text):
+        return True
+    return (new or kind == "header") and _is_caption(line.text)
+
+
+def _is_run_in_title(line: _Line, above: _Line | None, below: _Line | None, column: _Line, usual: float) -> bool:
+    """A heading that only its place gives away: a few words on a line of their own,
+    with space above, over a paragraph."""
+    width = column.x1 - column.x0
+    text = line.text.strip()
+    return (
+        below is not None
+        and len(line.words) <= config.HEADER_PLAIN_WORDS
+        and line.x1 - line.x0 <= config.HEADER_PLAIN_WIDTH * width
+        and below.x1 - below.x0 >= config.HEADER_PLAIN_BELOW * width
+        and (text[:1].isupper() or text[:1].isdigit())
+        and any(c.isalpha() for c in text)
+        and text[-1:].isalnum()
+        and (above is None or line.top - above.bottom >= max(line.top - below.bottom, 0) + config.HEADER_PLAIN_GAP * usual)
+        and abs(line.x0 - column.x0) <= 3 * line.size
+    )
+
+
+def _is_title_line(line: _Line, column: _Line) -> bool:
+    """A heading set in the size and weight of the text: capitals or a section number on
+    a short line of its own."""
+    if len(line.words) > config.HEADER_MAX_WORDS or line.text.rstrip()[-1:] in ",;.:-":
+        return False
+    if line.x1 - line.x0 > config.HEADER_MAX_WIDTH * (column.x1 - column.x0):
+        return False
+    letters = [c for c in line.text if c.isalpha() and c.upper() != c.lower()]
+    if len(letters) < config.HEADER_MIN_CAPITALS or not all(c.isupper() for c in letters):
+        return False
+    # Capitals flush left may be a label or a code; centred ones are a heading, and so are
+    # numbered ones.
+    middle = abs((line.x0 + line.x1) - (column.x0 + column.x1)) / 2
+    centred = middle <= 2 * line.size and line.x0 - column.x0 > 2 * line.size
+    return centred or numbering_depth(line.text) is not None
+
+
 def _group_lines_into_blocks(
     lines: List[_Line], body_median: float, median_line_height: float
 ) -> List[Dict[str, Any]]:
     blocks: List[Dict[str, Any]] = []
     current: Dict[str, Any] | None = None
+    column = max(lines, key=lambda l: l.x1 - l.x0, default=None)
 
-    for line in sorted(lines, key=lambda l: l.top):
+    lines = sorted(lines, key=lambda l: l.top)
+    pitches = [b.bottom - a.bottom for a, b in zip(lines, lines[1:]) if b.bottom > a.bottom]
+    pitch = statistics.median(pitches) if pitches else 0.0
+    read = bool(lines) and lines[0].words[0].get("drawn", 0) is None
+    play = 1.2 if read else 1.05
+    for n, line in enumerate(lines):
         kind = _line_kind(line, body_median)
+        if (
+            read and kind == "header" and current and current["kind"] == "body"
+            and line.bottom - lines[n - 1].bottom <= config.OCR_TIGHT_PITCH * pitch
+            and line.size < config.OCR_SURE_HEADER * body_median
+        ):
+            kind = "body"
+        above = lines[n - 1] if n else None
+        below = lines[n + 1] if n + 1 < len(lines) else None
+        far = above is None or line.top - above.bottom > config.PARAGRAPH_GAP_FACTOR * median_line_height
+        if _opens_caption(line, kind, far):
+            kind = "caption"
+        elif current and current["kind"] == "caption" and not far and line.size <= play * above.size:
+            kind = "caption"
+        elif _is_title_line(line, column) or kind == "body" and _is_run_in_title(
+            line, above, below, column, median_line_height
+        ):
+            kind = "title"  # apart from the lines below, whatever their size
         if current is None:
             current = {"kind": kind, "lines": [line]}
             continue
@@ -116,7 +209,9 @@ def _group_lines_into_blocks(
         gap = line.top - current["lines"][-1].bottom
         same_kind = kind == current["kind"]
         close_gap = gap <= config.PARAGRAPH_GAP_FACTOR * median_line_height
-        header_ok = current["kind"] != "header" or len(current["lines"]) < config.HEADER_MAX_LINES
+        if kind == "caption" and _opens_caption(line, "body", False):
+            same_kind = False  # the next caption
+        header_ok = current["kind"] in ("body", "caption") or len(current["lines"]) < config.HEADER_MAX_LINES
 
         if same_kind and close_gap and header_ok:
             current["lines"].append(line)
@@ -126,10 +221,10 @@ def _group_lines_into_blocks(
 
     if current is not None:
         blocks.append(current)
-    return _demote_paragraphs(blocks)
+    return _demote_paragraphs(blocks, body_median)
 
 
-def _demote_paragraphs(blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _demote_paragraphs(blocks: List[Dict[str, Any]], body_median: float) -> List[Dict[str, Any]]:
     """Turn a long unbroken run of heading-like lines into body text.
 
     On a page of mostly small print, the normal paragraphs are the large text. A real
@@ -148,7 +243,10 @@ def _demote_paragraphs(blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         for l in lines:
             words[round(l.size), l.bold] += len(l.words)
         style, count = words.most_common(1)[0]
-        if run[0]["kind"] != "header" or count <= config.HEADER_RUN_MAX_WORDS:
+        sentence = lines[-1].text.rstrip().endswith(".") and len(lines) > 1
+        small = style[0] < config.HEADER_LONG_RATIO * body_median and not style[1]
+        limit = config.HEADER_MAX_WORDS if sentence or small else config.HEADER_RUN_MAX_WORDS
+        if run[0]["kind"] != "header" or count <= limit:
             out += run
             continue
         start = next(i for i, l in enumerate(lines) if (round(l.size), l.bold) == style)
@@ -156,6 +254,28 @@ def _demote_paragraphs(blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             out.append({"kind": "header", "lines": lines[:start]})
         out.append({"kind": "body", "lines": lines[start:]})
     return out
+
+
+def _is_pull_quote(lines: List[_Line]) -> bool:
+    """A sentence of the text repeated in large type, which names no section."""
+    return (
+        lines[0].text.lstrip()[:1] in "\u201c\u201e\u00ab\""
+        and sum(len(l.words) for l in lines) >= config.QUOTE_MIN_WORDS
+    )
+
+
+def _is_picture_text(
+    lines: List[_Line], box: BoundingBox, body_median: float, figures: List[BoundingBox]
+) -> bool:
+    """Small print right under a picture and no wider than it, as in magazines."""
+    size = statistics.median(l.size for l in lines)
+    if sum(len(l.words) for l in lines) > config.CAPTION_MAX_WORDS or size >= config.CAPTION_MAX_SIZE * body_median:
+        return False
+    return any(
+        -0.5 * size <= box.y0 - f.y1 <= config.CAPTION_MAX_GAP * size
+        and f.x0 - size <= box.x0 and box.x1 <= f.x1 + size
+        for f in figures
+    )
 
 
 def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:
@@ -229,11 +349,99 @@ def _misses_column(rows: List[List[Dict[str, Any]]], ruled: BoundingBox) -> bool
     return beside > 0 and beside >= config.TABLE_COLUMN_FILL * covered
 
 
+def _is_drawing(words: List[Dict[str, Any]], box: BoundingBox, page) -> bool:
+    """Whether the words on a graphic are its labels, and not prose on a coloured box.
+
+    Labels, axis ticks and legends are short pieces; a sidebar or a slide has lines of
+    words that run on.
+    """
+    if not words:
+        return True
+    if box.area > config.FIGURE_MAX_AREA_RATIO * page.width * page.height:
+        return False
+    em = statistics.median(w["bottom"] - w["top"] for w in words)
+    pieces: List[int] = []
+    for row in group_rows(words):
+        reach = float("-inf")
+        for w in row:
+            if w["x0"] - reach > config.FIGURE_LABEL_GAP * em:
+                pieces.append(0)
+            pieces[-1] += 1
+            reach = max(reach, w["x1"])
+    running = sum(n for n in pieces if n > config.FIGURE_LABEL_WORDS)
+    return running <= config.FIGURE_MAX_PROSE_SHARE * len(words)
+
+
+def _find_figures(
+    page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox]
+) -> List[BoundingBox]:
+    """Raster images and clusters of vector graphics, with the labels drawn on them."""
+    page_area = page.width * page.height
+    graphics = [
+        g for g in page.images + page.curves + page.rects + page.lines
+        # The page's own background or border.
+        if (g["x1"] - g["x0"]) * (g["bottom"] - g["top"]) < config.FIGURE_BACKGROUND_RATIO * page_area
+    ]
+    boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in graphics]
+    if len(boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
+        _log.warning(
+            "page %d: %d graphic primitives exceeds cap %d; skipping figure clustering",
+            page_num, len(boxes), config.FIGURE_CLUSTER_MAX_PRIMITIVES,
+        )
+        return []
+    found = []
+    for x0, top, x1, bottom in _cluster_graphics(boxes, config.FIGURE_CLUSTER_GAP):
+        box = _to_bbox(max(x0, 0), max(top, 0), min(x1, page.width), min(bottom, page.height), page)
+        if box.area < page_area * config.FIGURE_MIN_AREA_RATIO:
+            continue
+        if any(bbox_overlap(box, t) > 0.5 or _inside(t, box) for t in tables):
+            continue
+        inside = [
+            w for w in words
+            if x0 <= (w["x0"] + w["x1"]) / 2 <= x1 and top <= (w["top"] + w["bottom"]) / 2 <= bottom
+        ]
+        # Lines alone, with text between them, are the rules of a table or a form, and
+        # shapes that together reach from side to side are the shading of its rows.
+        bands: Dict[Tuple[int, int], float] = defaultdict(float)
+        for g in graphics:
+            if g["x1"] >= x0 and g["x0"] <= x1 and g["bottom"] >= top and g["top"] <= bottom:
+                if g["object_type"] == "image":
+                    bands[-1, -1] = 0.0
+                elif g["object_type"] != "line" and g["bottom"] - g["top"] > config.GUTTER_MAX_RULE_HEIGHT:
+                    bands[round(g["top"]), round(g["bottom"])] += g["x1"] - g["x0"]
+        drawn = any(width < config.FIGURE_BAND_WIDTH * (x1 - x0) for width in bands.values())
+        if (drawn or not inside) and _is_drawing(inside, box, page):
+            found.append(_with_axis_labels(box, words, page))
+    return found
+
+
+def _with_axis_labels(box: BoundingBox, words: List[Dict[str, Any]], page) -> BoundingBox:
+    """The box of a plot with the numbers and the title beside its axes."""
+    near = []
+    for w in words:
+        reach = config.FIGURE_AXIS_REACH * (w["bottom"] - w["top"])
+        x, y = (w["x0"] + w["x1"]) / 2, (w["top"] + w["bottom"]) / 2
+        below = box.x0 - reach <= x <= box.x1 + reach and 0 <= y - box.y1 <= reach
+        left = box.y0 <= y <= box.y1 and 0 <= box.x0 - x <= reach
+        right = box.y0 <= y <= box.y1 and 0 <= x - box.x1 <= reach
+        if below or left or right:
+            near.append((below, w))
+    for side in (True, False):
+        row = [w for below, w in near if below is side]
+        # Ticks are numbers. Without at least two there is no axis on this side.
+        if sum(w["text"][-1:].isdigit() for w in row) < max(2, len(row) / 2):
+            continue
+        box = _to_bbox(
+            min(box.x0, *(w["x0"] for w in row)), min(box.y0, *(w["top"] for w in row)),
+            max(box.x1, *(w["x1"] for w in row)), max(box.y1, *(w["bottom"] for w in row)), page,
+        )
+    return box
+
+
 def detect_page(page, page_num: int) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
     counter = 0
-    page_area = page.width * page.height
 
     def _add(label: str, bbox: BoundingBox, conf: float, order: int = -1) -> None:
         nonlocal counter
@@ -270,7 +478,9 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     words = upright_page.extract_words(extra_attrs=["fontname", "size"], return_chars=True)
     drawn = {id(c): n for n, c in enumerate(upright_page.chars)}
     for w in words:
-        w["drawn"] = drawn[id(w.pop("chars")[0])]
+        first = w.pop("chars")[0]
+        # OCR reads across the page, which says nothing about how it was drawn.
+        w["drawn"] = None if "confidence" in first else drawn[id(first)]
     rules = [
         (g["x0"], g["x1"], g["top"])
         for g in page.images + page.lines + page.rects
@@ -283,7 +493,13 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         parts: List[Any] = []
         done = 0
         rows = group_rows(region)
-        for first, last in find_text_tables(rows, em):
+        found = find_text_tables(rows, em)
+        for first, last in find_banded_tables(rows, rules, em):
+            # The rules show the whole table, the numbers perhaps only a part of it.
+            if any(a < first <= b or a <= last < b for a, b in found):
+                continue
+            found = [(a, b) for a, b in found if b < first or a > last] + [(first, last)]
+        for first, last in sorted(found):
             box = _words_bbox([w for row in rows[first : last + 1] for w in row], page)
             if any(
                 _inside(box, tb) and not _misses_column(rows[first : last + 1], tb)
@@ -301,7 +517,8 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     for tb in sorted(table_boxes, key=lambda b: -b.area):
         if not any(_inside(tb, other) for other in kept + text_tables):
             kept.append(tb)
-    # A word is in the table around its centre or in the text flow, never in neither.
+    figures = _find_figures(page, page_num, words, kept + text_tables)
+    # A word is in the table or figure around its centre or in the text flow, never in neither.
     table_words: List[List[Dict[str, Any]]] = [[] for _ in kept]
 
     def _in_flow(word: Dict[str, Any]) -> bool:
@@ -310,7 +527,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
             if tb.x0 <= x <= tb.x1 and tb.y0 <= y <= tb.y1:
                 inside.append(word)
                 return False
-        return True
+        return not any(f.x0 <= x <= f.x1 and f.y0 <= y <= f.y1 for f in figures)
 
     regions = [
         [
@@ -351,44 +568,20 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 max(l.bottom for l in blines),
                 page,
             )
-            text = " ".join(l.text for l in blines)
-            if block["kind"] == "header":
+            if block["kind"] == "caption":
+                _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"], order)
+            elif block["kind"] != "body" and not _is_pull_quote(blines):
                 conf = config.GEOMETRY_CONFIDENCE["header"]
                 if any(l.bold for l in blines):
                     conf += config.HEADER_BOLD_BONUS
                 _add("header", bbox, conf, order)
-            elif _is_caption(text):
+            elif _is_picture_text(blines, bbox, body_median, figures):
                 _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"], order)
             else:
                 _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"], order)
             order += 1
 
-    # Figures: raster images plus clustered vector graphics.
-    graphic_boxes = [
-        (g["x0"], g["top"], g["x1"], g["bottom"])
-        for g in (page.images + page.curves + page.rects + page.lines)
-    ]
-    if len(graphic_boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
-        _log.warning(
-            "page %d: %d graphic primitives exceeds cap %d; skipping figure clustering",
-            page_num, len(graphic_boxes), config.FIGURE_CLUSTER_MAX_PRIMITIVES,
-        )
-        graphic_boxes = []
-    for x0, top, x1, bottom in _cluster_graphics(graphic_boxes, config.FIGURE_CLUSTER_GAP):
-        bbox = _to_bbox(x0, top, x1, bottom, page)
-        if bbox.area < page_area * config.FIGURE_MIN_AREA_RATIO:
-            continue
-        if any(bbox_overlap(bbox, tb) > 0.5 for tb in table_boxes):
-            continue
-        line_bboxes = [_to_bbox(l.x0, l.top, l.x1, l.bottom, page) for l in lines]
-        if config.FIGURE_OVERLAP_BY_AREA:
-            covered = math.fsum(bbox_intersection_area(bbox, lb) for lb in line_bboxes)
-            if bbox.area > 0 and covered / bbox.area > config.FIGURE_MAX_TEXT_OVERLAP:
-                continue
-        else:
-            text_overlap = sum(1 for lb in line_bboxes if bbox_overlap(bbox, lb) > 0)
-            if lines and text_overlap / max(len(lines), 1) > config.FIGURE_MAX_TEXT_OVERLAP:
-                continue
-        _add("figure", bbox, config.GEOMETRY_CONFIDENCE["figure"])
+    for box in figures:
+        _add("figure", box, config.GEOMETRY_CONFIDENCE["figure"])
 
     return proposals

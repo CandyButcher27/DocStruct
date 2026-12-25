@@ -23,7 +23,7 @@ def _word(text, x0, top, x1, bottom, size=10.0, font="Times-Roman"):
     }
 
 
-def _line(x0, x1, top=0.0, bottom=12.0, size=10.0, bold=False, text="x"):
+def _line(x0, x1, top=0.0, bottom=12.0, size=10.0, bold=False, text="Results"):
     return _Line([], x0, x1, top, bottom, size, bold, text)
 
 

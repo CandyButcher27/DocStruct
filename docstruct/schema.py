@@ -11,7 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-Label = Literal["text", "header", "table", "figure", "caption"]
+# "furniture" is a running header, footer or page number: kept as a block, never in a chunk.
+Label = Literal["text", "header", "table", "figure", "caption", "furniture"]
 
 
 @dataclass
@@ -73,6 +74,13 @@ class Block:
     table_data: list[list[str]] | None = None
     font_size: float | None = None
     is_bold: bool | None = None
+    # Every part of a block that goes on over a page break, the first one included:
+    # {"page": 0-based page, "bbox": [x0, y0, x1, y1], "lines": lines of text}.
+    parts: list[dict] | None = None
+
+    @property
+    def last_page(self) -> int:
+        return self.parts[-1]["page"] if self.parts else self.page_num
 
 
 @dataclass
@@ -89,7 +97,7 @@ class Chunk:
     """A retrieval-ready unit with section-hierarchy metadata."""
 
     chunk_id: str
-    chunk_type: Literal["text", "table", "figure_caption", "abstract", "references"]
+    chunk_type: Literal["text", "table", "figure_caption", "figure", "abstract", "references"]
     content: str
     section_path: SectionPath
     page_num: int
