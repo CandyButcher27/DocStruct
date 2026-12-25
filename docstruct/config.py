@@ -322,6 +322,7 @@ FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and t
 FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
 FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
 FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
+FURNITURE_NUMBERED_MAX_WORDS = 30  # measured running lines with a leading page number reach about 20 words
 FURNITURE_MIN_PAGES = 3
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 

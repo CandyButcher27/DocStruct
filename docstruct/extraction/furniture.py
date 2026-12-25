@@ -11,10 +11,11 @@ from __future__ import annotations
 import re
 import statistics
 from collections import defaultdict
+from dataclasses import replace
 from typing import Dict, List
 
 from docstruct import config
-from docstruct.schema import Block
+from docstruct.schema import Block, BoundingBox
 
 _DIGITS_RE = re.compile(r"\d+")
 _WS_RE = re.compile(r"\s+")
@@ -56,12 +57,57 @@ def _set_apart(block: Block, page: List[Block]) -> bool:
     return gap >= config.FURNITURE_MIN_GAP * block.bbox.height / len(block.text.splitlines())
 
 
-def _is_outermost(block: Block, page: List[Block]) -> bool:
+def _is_outermost(block: Block, page: List[Block], max_words: int = config.FURNITURE_MAX_WORDS) -> bool:
     return (
-        len(block.text.split()) <= config.FURNITURE_MAX_WORDS
+        len(block.text.split()) <= max_words
         and (all(b.bbox.y0 >= block.bbox.y1 for b in page if b is not block)
              or all(b.bbox.y1 <= block.bbox.y0 for b in page if b is not block))
     )
+
+
+def _split_edge_numbered_lines(blocks: List[Block], usual: float) -> List[Block]:
+    split = []
+    changed = False
+    for block in blocks:
+        text = (block.text or "").splitlines()
+        if block.label not in ("text", "header") or len(text) < 2:
+            split.append(block)
+            continue
+        edge = 0 if block.bbox.y0 <= block.bbox.page_height / 2 else -1
+        margin = config.FURNITURE_MARGIN * block.bbox.page_height
+        if edge == 0 and block.bbox.y0 > margin or edge == -1 and block.bbox.y1 < block.bbox.page_height - margin:
+            split.append(block)
+            continue
+        line = text[edge].strip()
+        height = block.bbox.height / len(text)
+        if (
+            len(line.split()) > config.FURNITURE_MAX_WORDS
+            or not _WITH_PAGE_NUMBER_RE.fullmatch(line)
+            or height > config.FURNITURE_MAX_SIZE * usual
+        ):
+            split.append(block)
+            continue
+        cut = block.bbox.y0 + height if edge == 0 else block.bbox.y1 - height
+        line_box = BoundingBox(
+            block.bbox.x0, block.bbox.y0 if edge == 0 else cut,
+            block.bbox.x1, cut if edge == 0 else block.bbox.y1,
+            block.bbox.page_width, block.bbox.page_height,
+        )
+        body_box = BoundingBox(
+            block.bbox.x0, cut if edge == 0 else block.bbox.y0,
+            block.bbox.x1, block.bbox.y1 if edge == 0 else cut,
+            block.bbox.page_width, block.bbox.page_height,
+        )
+        line_block = replace(block, bbox=line_box, block_id=f"{block.block_id}_furniture", text=line)
+        body_text = "\n".join(text[1:] if edge == 0 else text[:-1])
+        body = replace(block, bbox=body_box, text=body_text)
+        changed = True
+        split.extend((line_block, body) if edge == 0 else (body, line_block))
+    if changed:
+        split = sorted(split, key=lambda block: block.reading_order)
+        for order, block in enumerate(split):
+            block.reading_order = order
+    return split
 
 
 def mark_page_furniture(blocks: List[Block]) -> List[Block]:
@@ -93,14 +139,35 @@ def mark_page_furniture(blocks: List[Block]) -> List[Block]:
         for b in blocks if b.label == "text" and (b.text or "").strip() and not _in_margin(b)
     ]
     usual = statistics.median(line_heights) if line_heights else 0.0
+    if len(pages) < config.FURNITURE_MIN_PAGES and usual:
+        blocks = _split_edge_numbered_lines(blocks, usual)
+        pages = defaultdict(list)
+        for block in blocks:
+            if block.label == "figure" or (block.text or "").strip():
+                pages[block.page_num].append(block)
+        lines = [
+            b for b in blocks
+            if (b.text or "").strip() and _in_margin(b) and (
+                b.label in ("text", "header")
+                or b.label == "caption" and not re.match(config.CAPTION_PREFIX_PATTERN, b.text, re.IGNORECASE)
+            )
+            and len(b.text.splitlines()) <= 2 and not NUMBERED_HEADING_RE.fullmatch(_normalize(b.text))
+        ]
     for block in lines:
         band = block.bbox.y0 / config.FURNITURE_Y_TOLERANCE
         times = max(
             len(repeated[_normalize(block.text), near]) for near in (int(band - 0.5), int(band + 0.5))
         )
         small = block.bbox.height / len(block.text.splitlines()) <= config.FURNITURE_MAX_SIZE * usual
+        numbered_long = (
+            len(pages) < config.FURNITURE_MIN_PAGES
+            and len(block.text.split()) <= config.FURNITURE_NUMBERED_MAX_WORDS
+            and re.match(r"^\W*\d{1,6}\b", block.text.strip())
+            and _is_outermost(block, pages[block.page_num], config.FURNITURE_NUMBERED_MAX_WORDS)
+        )
         if (
             _PAGE_NUMBER_RE.fullmatch(block.text.strip())
+            or numbered_long
             or small and (
                 times >= config.FURNITURE_MIN_PAGES
                 or len(pages) < config.FURNITURE_MIN_PAGES and (

@@ -68,6 +68,72 @@ def test_journal_line_with_the_page_number(strip_on):
     assert kept == {"body", "end"}
 
 
+def test_numbered_first_line_is_split_from_body(strip_on):
+    block = _blk("joined", "Second World Congress of Nonlinear Analysts 5401\nFirst body line\nSecond body line", 30, 0)
+    block.bbox = make_bbox(50, 30, 550, 90)
+    block.font_size, block.reading_order = 9.0, 4
+    blocks = [block]
+
+    result = mark_page_furniture(blocks)
+
+    assert [(b.text, b.label) for b in result] == [
+        ("Second World Congress of Nonlinear Analysts 5401", "furniture"),
+        ("First body line\nSecond body line", "text"),
+    ]
+    assert result[0].bbox.y1 == result[1].bbox.y0
+    assert len({b.block_id for b in result}) == 2
+    assert sum(len(b.text.split()) for b in result) == len(block.text.split())
+    assert [b.reading_order for b in result] == [0, 1]
+    assert all(b.page_num == block.page_num and b.font_size == block.font_size for b in result)
+
+
+def test_numbered_last_line_is_split_from_body(strip_on):
+    block = _blk("joined", "First body line\nSecond body line\nJ. Smith et al. 5401", 710, 0)
+    block.bbox = make_bbox(50, 710, 550, 770)
+
+    result = mark_page_furniture([block])
+
+    assert [(b.text, b.label) for b in result] == [
+        ("First body line\nSecond body line", "text"),
+        ("J. Smith et al. 5401", "furniture"),
+    ]
+    assert result[0].bbox.y1 == result[1].bbox.y0
+    assert sum(len(b.text.split()) for b in result) == len(block.text.split())
+
+
+def test_long_numbered_margin_line_is_furniture(strip_on):
+    header = _blk("header", "69434 Federal Register Vol 81 No 194 Thursday October 6 2016 Rules and Regulations", 20, 0)
+    body = _blk("body", "Ordinary body content", 150, 0)
+
+    result = mark_page_furniture([header, body])
+
+    assert result[0].label == "furniture"
+    assert result[1].label == "text"
+
+
+def test_real_title_at_page_edge_stays(strip_on):
+    title = _blk("title", "Putting It All Together", 20, 0)
+    title.bbox = make_bbox(50, 20, 550, 42)
+    body = _blk("body", "Ordinary body content", 150, 0)
+
+    assert all(b.label == "text" for b in mark_page_furniture([title, body]))
+
+
+def test_three_page_document_does_not_split_joined_line(strip_on):
+    blocks = []
+    for page in range(3):
+        block = _blk(f"joined{page}", f"Running header {page + 1}\nBody on page {page}", 20, page)
+        block.bbox = make_bbox(50, 20, 550, 60)
+        blocks.append(block)
+
+    result = mark_page_furniture(blocks)
+
+    assert len(result) == 3
+    assert [(b.text, b.label, b.block_id, b.reading_order) for b in result] == [
+        (b.text, b.label, b.block_id, b.reading_order) for b in blocks
+    ]
+
+
 def test_running_header_stands_once_in_a_chunk_and_page_numbers_do_not():
     from docstruct.chunking.assembler import build_chunks
 
