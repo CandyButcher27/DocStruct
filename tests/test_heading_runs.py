@@ -18,6 +18,25 @@ def test_heading_above_such_a_paragraph_stays_a_heading():
     assert _kinds([_line(0, 12, 1, bold=True)] + [_line(i, 10) for i in range(1, 7)]) == [("header", 1), ("body", 6)]
 
 
+def test_body_size_heading_changes_face_before_prose():
+    lines = [_line(i, 8) for i in range(3)]
+    lines[0].bottom = 108
+    for line, text in zip(lines, ["Plans for Expansion", "We expect the next quarter to", "bring further growth."]):
+        line.text = text
+        line.words = [{"fontname": "Serif"} for _ in text.split()]
+    assert _kinds(lines) == [("body", 3)]
+    for word in lines[0].words:
+        word["fontname"] = "Sans"
+    assert _kinds(lines) == [("title", 1), ("body", 2)]
+    lines[0].x0 = 130
+    assert _kinds(lines) == [("body", 3)]
+    lines[0].x0 = 72
+    for line in lines[1:]:
+        for word in line.words:
+            word["fontname"] = "Serif-Italic"
+    assert _kinds(lines) == [("body", 3)]
+
+
 def _scan(*rows):
     return [
         _Line([{"drawn": None}] * len(text.split()), 72, 300, top, top + 10, size, False, text)
