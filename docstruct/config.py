@@ -291,7 +291,7 @@ GEOMETRY_CONFIDENCE = {
 # y on at least FURNITURE_MIN_PAGES pages is furniture, not content. Deterministic,
 # document-global, no model. [MEASURE — noise removal, plausible
 # retrieval gain and a definite doc.text/markdown quality gain]
-STRIP_PAGE_FURNITURE = True
+STRIP_PAGE_FURNITURE = False
 FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and the bottom
 FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
 FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
