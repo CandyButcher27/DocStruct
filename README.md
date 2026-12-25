@@ -28,7 +28,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-437-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-472-brightgreen">
 </p>
 
 ---
@@ -471,7 +471,7 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 
 ```
 docstruct/          the library (geometry, chunking, eval, cli)
-tests/              pytest suite, 437 tests
+tests/              pytest suite, 472 tests
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
 reports/            benchmark summaries; raw per-question files up to 0.7.0 are in tag v0.7.0
@@ -486,7 +486,7 @@ ROADMAP.md          current work queue
 ```bash
 pip install uv
 uv venv && uv pip install -e ".[all,dev]"
-uv run pytest -q                                     # 437 tests, ~2 min
+uv run pytest -q                                     # 472 tests, ~2 min
 ```
 
 Tests that need optional extras, real PDFs or an LLM self-skip when those are absent,
