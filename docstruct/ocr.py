@@ -111,7 +111,16 @@ def _paddle_engine(model: str):
         "Rec.model_type": ModelType.MOBILE,
         "Global.return_word_box": True,
         "Global.log_level": "error",
+        "Global.text_score": 0.0,  # OCR_MIN_CONFIDENCE decides
     })
+
+
+@functools.lru_cache(maxsize=1)
+def _warn_devanagari() -> None:
+    _log.warning(
+        "PaddleOCR reads Hindi, Marathi, Nepali and Sanskrit poorly: 52%% of the characters on "
+        "18 test images, against 84%% for extraction_backend=\"tesseract\"."
+    )
 
 
 def paddleocr(image, languages: Tuple[str, ...]) -> List[Word]:
@@ -129,6 +138,8 @@ def paddleocr(image, languages: Tuple[str, ...]) -> List[Word]:
             'or extraction_backend="tesseract"'
         )
     models = list(dict.fromkeys(_PADDLE_MODELS[code] for code in languages))
+    if "devanagari" in models:
+        _warn_devanagari()
     if len(models) > 1 and "en" in models:
         models.remove("en")
     pixels = np.asarray(image.convert("RGB"))[:, :, ::-1]

@@ -246,6 +246,9 @@ FORM_TEXT_SIZE = 11.0  # points, at most, for the text of a fillable field
 FORM_GAP = 1.0  # unvalidated; word heights between two entries on one row
 FORM_LABEL_WORDS = 8  # unvalidated
 FORM_MIN_PAIRS = 3  # unvalidated; fewer "label: value" pairs on a page are ordinary prose
+TABLE_NOTE_WORDS = 80  # unvalidated; in one footnote under a table
+TABLE_NOTE_GAP = 2.0  # unvalidated; line heights between a table and its footnotes
+WARNING_MAX_WORDS = 80  # unvalidated; a longer warning is a section of its own
 # Slides: landscape pages with few words. Each becomes one chunk.
 SLIDE_MIN_ASPECT = 1.2  # unvalidated; width over height
 SLIDE_MAX_WORDS = 150  # unvalidated; median per page

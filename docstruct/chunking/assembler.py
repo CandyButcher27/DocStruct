@@ -39,7 +39,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
-from docstruct.chunking.references import link_references
+from docstruct.chunking.references import WARNING_RE, link_references
 from docstruct.extraction.furniture import NUMBERED_HEADING_RE, _normalize
 from docstruct.geometry.tables import is_number
 
@@ -55,6 +55,9 @@ _CITATION_MARK_RE = re.compile(
     r"|(?i:\bdoi\b|arxiv|https?://|\bet al\b|\bpp\.|\bin:"
     r"|\b(?:proceedings|conference|journal)\b)",
     re.MULTILINE,
+)
+_NOTE_RE = re.compile(
+    r"\s*(?:[*\u2020\u2021\u00a7#]|\(?[a-z0-9]\)\s|[a-z]\s+[A-Z]|[\u00b9\u00b2\u00b3]|(?i:notes?|sources?)\b\s*[:.\-])"
 )
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
@@ -186,6 +189,27 @@ def _is_slides(ordered: List[Block]) -> bool:
     )
 
 
+def _table_notes(ordered: List[Block], index: int) -> List[Block]:
+    """The footnotes and the source line right under a table."""
+    table = ordered[index]
+    bottom = table.parts[-1]["bbox"][3] if table.parts else table.bbox.y1
+    notes: List[Block] = []
+    for block in ordered[index + 1:]:
+        lines = (block.text or "").splitlines()
+        if (
+            not lines
+            or block.label not in ("text", "caption")
+            or block.page_num != table.last_page
+            or not _NOTE_RE.match(block.text)
+            or len(block.text.split()) > config.TABLE_NOTE_WORDS
+            or not 0 <= block.bbox.y0 - bottom + 1 <= config.TABLE_NOTE_GAP * block.bbox.height / len(lines) + 1
+        ):
+            break
+        notes.append(block)
+        bottom = block.bbox.y1
+    return notes
+
+
 def _snapshot(section: SectionPath) -> SectionPath:
     return SectionPath(section.h1, section.h2, section.h3)
 
@@ -295,6 +319,11 @@ def build_chunks(
         if len(buffer) == carried:
             buffer, buffer_section, carried = [], None, 0
             return
+        # A warning belongs to the step after it.
+        held = []
+        if keep_overlap and len(buffer) > carried + 1 and WARNING_RE.match(buffer[-1].text or ""):
+            if len(buffer[-1].text.split()) <= config.WARNING_MAX_WORDS:
+                held = [buffer.pop()]
         chunk_type = "abstract" if _in_abstract(path) else "text"
         content = "\n".join(b.text for b in buffer if b.text)
         emit(chunk_type, content, buffer, section_path=path)
@@ -312,15 +341,20 @@ def build_chunks(
             carried = len(overlap)
         else:
             buffer, buffer_section, carried = [], None, 0
+        for block in held:
+            buffer_append(block)
 
     def boundary_flush() -> None:
         flush_text(keep_overlap=config.OVERLAP_ON_BOUNDARY, force=False)
 
     slides = _is_slides(ordered)
+    noted: Set[str] = set()  # footnotes that went into the chunk of their table
     for index, block in enumerate(ordered):
         if slides and buffer and block.page_num != buffer[-1].page_num:
             if _token_count(buffer) >= config.SLIDE_MIN_WORDS:
                 flush_text()
+        if block.block_id in noted:
+            continue
         if block.label == "header":
             # A running header on a bibliography page does not end the bibliography,
             # nor does a lower-level heading (often a misread entry) that is followed
@@ -356,8 +390,11 @@ def build_chunks(
                 context = _table_context(ordered, index)
                 words = [w for b in context for w in (b.text or "").split()]
                 lead = " ".join(words[-config.TABLE_CONTEXT_TOKENS :])
+            notes = _table_notes(ordered, index)
+            noted.update(b.block_id for b in notes)
+            tail = "".join(f"\n{b.text}" for b in notes)
             for segment, first, last in _table_segments(block):
-                emit("table", f"{lead}\n{segment}", [block, *context], pages=(first, last))
+                emit("table", f"{lead}\n{segment}{tail}", [block, *context, *notes], pages=(first, last))
 
         elif block.label == "caption":
             if config.BREAK_TEXT_ON_CAPTION:

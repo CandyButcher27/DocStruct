@@ -28,3 +28,27 @@ def test_procedures_and_warnings_are_marked():
     assert steps.metadata["contains"] == ["warning", "steps"]
     prose, = build_chunks([_blk("a", "text", "The warning signs were clear.\n2021 was a good year.", 0)])
     assert "contains" not in prose.metadata
+
+
+def test_footnotes_go_into_the_chunk_of_their_table():
+    blocks = [
+        _blk("t", "table", "Year  Sales\n2021  4*", 0),
+        _blk("n", "text", "* Without the Asian branches.", 1),
+        _blk("s", "text", "Source: company reports", 2),
+        _blk("p", "text", "The next section is about costs.", 3),
+    ]
+    table, prose = build_chunks(blocks)
+    assert table.content.endswith("2021  4*\n* Without the Asian branches.\nSource: company reports")
+    assert prose.content == "The next section is about costs."
+
+
+def test_a_warning_stays_with_the_step_after_it():
+    from docstruct import config
+
+    with config.override(MAX_CHUNK_TOKENS=20, CHUNK_OVERLAP_TOKENS=0):
+        first, second = build_chunks([
+            _blk("a", "text", "1. " + "Turn the handle slowly. " * 4, 0),
+            _blk("w", "text", "CAUTION: the plate is hot.", 1),
+            _blk("b", "text", "2. Lift the plate.", 2),
+        ])
+    assert second.content == "CAUTION: the plate is hot.\n2. Lift the plate."
