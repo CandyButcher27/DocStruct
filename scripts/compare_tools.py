@@ -46,7 +46,7 @@ def _docstruct(backend, path, languages):
     try:
         doc = docstruct.parse(path, extraction_backend=backend, languages=list(languages))
     except ExtractionBackendError as exc:
-        if "language" in str(exc):
+        if "no model for" in str(exc):
             raise Unsupported(str(exc)) from exc
         raise
     kinds = {"header": "heading", "caption": "caption", "table": "table", "furniture": "furniture"}

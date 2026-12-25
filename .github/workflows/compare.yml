@@ -93,11 +93,11 @@ jobs:
           case "${{ matrix.system }}" in
             docstruct_paddle|bare_paddle) uv pip install -q -e ".[ocr]" ;;
             docstruct_tesseract|bare_tesseract) tesseract; uv pip install -q -e ".[ocr]" ;;
-            docling) uv pip install -q docling ;;
+            docling) uv pip install -q docling onnxruntime ;;  # its first choice for RapidOCR; the torch one fails to load
             docling_tesseract) tesseract; uv pip install -q docling ;;
             unstructured) tesseract; uv pip install -q "unstructured[pdf]" ;;
             ppstructure) sudo apt-get update -q >/dev/null; sudo apt-get install -y -q libgl1 >/dev/null
-                         uv pip install -q paddlepaddle "paddleocr[doc-parser]" ;;
+                         uv pip install -q paddlepaddle "paddleocr[doc-parser]" "tokenizers<1" ;;  # 1.0 dropped a call that paddlex makes
             pymupdf4llm) tesseract; uv pip install -q pymupdf4llm rapidocr onnxruntime ;;
             easyocr) uv pip install -q easyocr ;;
           esac
