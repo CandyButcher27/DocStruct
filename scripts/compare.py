@@ -32,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 CACHE = ROOT / ".cache" / "compare"
-PAGE_SECONDS = 300
+PAGE_SECONDS = 900
 MARGIN = 0.02
 
 # kind: (deciding suite and measure, guard suite and measure)

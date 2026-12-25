@@ -2880,6 +2880,8 @@ without these both fail on every page. For Indian languages PP-StructureV3 gets 
 no page flattening: its default garbled a Hindi test page. On scans with very
 large pages it ran out of memory even with 31 GB, so it gets those at 2400 pixels. A page that
 still runs out counts as failed.
+The limit per page went from 300 to 900 seconds, since that tool came close to it on Kaggle, where its
+old scans run; its seconds per page there are not comparable.
 
 **Generated PDFs** cover what no dataset labels: tables over pages, warnings with their step,
 fillable forms, a chunk per slide, chart words. We wrote them, knowing what DocStruct does, so
