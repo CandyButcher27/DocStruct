@@ -1,0 +1,57 @@
+name: smoke
+on:
+  push:
+    branches: ["bench/smoke-**"]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q uv && uv pip install --system -q pyarrow huggingface_hub pillow && python scripts/smoke_data.py
+  pmc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PASS: ${{ secrets.PMC_PASSPHRASE }}
+    steps:
+      - run: |
+          gh release download pmc-data-v1 -R "$GITHUB_REPOSITORY" -p pmc.tar.gpg
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 -d pmc.tar.gpg 3<<<"$PASS" | tar -t | grep -c '\.pdf$'
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [docstruct_paddle, docstruct_tesseract, pymupdf4llm, unstructured, ppstructure, docling, ocrmypdf, camelot, tabula, llamaindex]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          pip install -q uv
+          export UV_SYSTEM_PYTHON=1 UV_TORCH_BACKEND=cpu
+          apt() { for i in 1 2 3; do sudo timeout -k 5 60 apt-get update -q >/dev/null && sudo timeout -k 5 240 apt-get install -y -q "$@" >/dev/null && return; sudo dpkg --configure -a; done; return 1; }
+          uv pip install -q pymupdf numpy pillow pypdfium2
+          case "${{ matrix.tool }}" in
+            docstruct_paddle) uv pip install -q -e ".[ocr]" ;;
+            docstruct_tesseract) apt tesseract-ocr; uv pip install -q -e ".[ocr]" ;;
+            pymupdf4llm) apt tesseract-ocr; uv pip install -q pymupdf4llm rapidocr onnxruntime ;;
+            unstructured) apt tesseract-ocr poppler-utils libgl1; uv pip install -q "unstructured[pdf]" ;;
+            ppstructure) apt libgl1; uv pip install -q paddlepaddle "paddleocr[doc-parser]" "tokenizers<1" ;;
+            docling) uv pip install -q docling onnxruntime ;;
+            ocrmypdf) apt ocrmypdf ;;
+            camelot) apt ghostscript libgl1; uv pip install -q "camelot-py[base]" ;;
+            tabula) uv pip install -q tabula-py jpype1 ;;
+            llamaindex) uv pip install -q llama-index-core ;;
+          esac
+          python scripts/smoke_tools.py "${{ matrix.tool }}"
