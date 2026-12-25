@@ -68,6 +68,8 @@ def _parse(job):
     import compare_tools
 
     system, pdf, languages = job
+    if sys.platform == "linux":  # out of memory, the kernel ends this process and not the runner
+        Path("/proc/self/oom_score_adj").write_text("1000")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp, "page.pdf")
         path.write_bytes(pdf)

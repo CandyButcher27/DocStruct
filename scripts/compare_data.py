@@ -273,7 +273,7 @@ def manuals(limit):
     # Two manuals are in the validation split. The training split has more, but the layout models
     # of Docling and unstructured were trained on it.
     return _doclaynet("manuals", {"manuals"}, limit * 3, lambda r: heading & set(r["category_id"]),
-                      "data/train-0000*.parquet")
+                      "data/train-0005*.parquet")
 
 
 def figures(limit):

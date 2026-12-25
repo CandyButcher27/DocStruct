@@ -118,6 +118,9 @@ jobs:
           restore-keys: cmpout-${{ env.NAME }}-${{ needs.plan.outputs.limit }}-${{ hashFiles('scripts/compare_data.py', 'scripts/compare_tools.py', 'docstruct/**/*.py') }}-
       - name: Parse and score
         run: |
+          # PP-StructureV3 needs more than the 16 GB of the runner on large scans.
+          sudo fallocate -l 16G /mnt/more && sudo chmod 600 /mnt/more && sudo mkswap -q /mnt/more && sudo swapon /mnt/more || true
+          free -g
           python scripts/compare.py run ${{ matrix.system }} ${{ matrix.suite }} ${{ needs.plan.outputs.limit }} \
             --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --out "$NAME.json"
       - uses: actions/cache/save@v4
