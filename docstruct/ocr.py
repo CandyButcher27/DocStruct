@@ -521,7 +521,8 @@ def _to_chars(page, words: List[Word], ink, unit: float) -> List[dict]:
         grouped.setdefault(word.line, []).append(word)
     lines = [_measure(line, ink) for line in grouped.values()]
     _level(lines)
-    usual = statistics.median(line.stroke for line in lines) if lines else 0.0
+    # By words, so that the many short cells of a table do not outvote the prose.
+    usual = statistics.median(line.stroke for line in lines for _ in line.words) if lines else 0.0
     chars = []
     for line in lines:
         font = "OCR-Bold" if line.stroke > config.OCR_BOLD_STROKE * usual > 0 else "OCR"
