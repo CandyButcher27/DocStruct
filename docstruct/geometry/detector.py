@@ -228,7 +228,7 @@ def _is_read_title(run: List[_Line], below: _Line | None, body_median: float, re
     if size >= config.OCR_TITLE_RATIO * body_median:
         return True
     # A place or a rubric in small capitals over the line that sums the article up.
-    if len(run) > 1 and run[0].text.isupper() and run[1].size >= config.OCR_HEADER_RATIO * run[0].size:
+    if len(run) > 1 and run[0].text.isupper() and all(l.size >= config.OCR_HEADER_RATIO * run[0].size for l in run[1:]):
         return True
     capitals = text.isupper() and sum(c.isalpha() for c in text) >= config.HEADER_MIN_CAPITALS
     return size >= config.OCR_TITLE_STYLED * body_median and (capitals or 2 * sum(l.bold for l in run) > len(run))
@@ -348,6 +348,7 @@ def _group_lines_into_blocks(
         if n in titles or n - 1 in titles:
             header_ok = titles.get(n) == titles.get(n - 1)
             same_kind = same_kind and header_ok
+            close_gap = close_gap or header_ok
         if same_kind and close_gap and header_ok:
             current["lines"].append(line)
         else:
@@ -526,12 +527,15 @@ def _find_figures(
     """Raster images and clusters of vector graphics, with the labels drawn on them."""
     page_area = page.width * page.height
     everything = page.images + page.curves + page.rects + page.lines
-    strips = [(g["top"], g["bottom"]) for g in everything if _is_edge_band(g, words, page)]
+    strips = [g for g in everything if _is_edge_band(g, words, page)]
     graphics = [
         g for g in everything
         # The page's own background or border.
         if (g["x1"] - g["x0"]) * (g["bottom"] - g["top"]) < config.FIGURE_BACKGROUND_RATIO * page_area
-        and not any(top <= g["top"] and g["bottom"] <= bottom for top, bottom in strips)
+        and not any(
+            s["x0"] <= g["x0"] and g["x1"] <= s["x1"] and s["top"] <= g["top"] and g["bottom"] <= s["bottom"]
+            for s in strips
+        )
     ]
     boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in graphics]
     if len(boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:

@@ -168,10 +168,12 @@ def _running_line(block: Block, page: List[Block], usual: float) -> bool:
     small = height <= config.FURNITURE_MAX_SIZE * usual
     if not small and height > config.FURNITURE_LINE_HEIGHT * box.page_height:
         return False
-    if _in_margin(block) and _PUBLICATION_ID_RE.search(text) or (dated and _COPYRIGHT_RE.search(text)):
+    if dated and "\u00a9" in text:
         return True
     if not _in_margin(block):
         return False
+    if _PUBLICATION_ID_RE.search(text) or dated and _COPYRIGHT_RE.search(text):
+        return True
     if numbered or (dated and len(rows) == 1 and any(c.isalpha() for c in text) and _is_outermost(block, page)):
         return True
     return (
