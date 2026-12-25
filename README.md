@@ -33,14 +33,15 @@
 
 ---
 
-DocStruct turns born-digital PDFs into retrieval-ready chunks that respect document
+DocStruct turns PDFs, digital or scanned, into retrieval-ready chunks that respect document
 structure. It finds layout blocks with geometry rules over the PDF's own text, lines
 and images, orders them into real reading order, and emits chunks annotated with their
 section path.
 
 Three properties define the project:
 
-- **No LLM or model calls in the pipeline.** Same PDF in → same chunks out, for one
+- **No LLM in the pipeline, and no model for digital PDFs.** Scanned pages are read by an OCR
+  engine you choose, on the CPU; everything after it is rules. Same PDF in → same chunks out, for one
   Python and dependency set (measured: 95/95 documents byte-identical across
   independent processes; [what can change it](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely)).
 - **Fully local.** No API, no internet at parse time. Runs air-gapped.
@@ -70,6 +71,7 @@ import name is unchanged. Core install pulls two dependencies (`pdfplumber`, `nu
 and needs no network at parse time; everything else is an extra:
 
 ```bash
+pip install "docstruct-rag[ocr]"          # scanned pages: PaddleOCR models on the CPU
 pip install "docstruct-rag[retrieval]"    # docstruct index / query (ChromaDB)
 pip install "docstruct-rag[viz]"          # docstruct visualize (PyMuPDF)
 pip install "docstruct-rag[langchain]"    # doc.to_langchain()
@@ -106,11 +108,43 @@ doc.to_json("chunks.json")
 ```
 
 Failures raise a typed hierarchy (`DocStructError`, `InvalidPDFError`,
-`EncryptedPDFError`) so you never catch pdfminer internals. Scanned PDFs parse but
-flag themselves in `doc.diagnostics["likely_scanned"]` — DocStruct is born-digital
-only; run a deterministic OCR pass (e.g. `ocrmypdf`) first.
+`EncryptedPDFError`) so you never catch pdfminer internals.
 `parse(..., cache_dir=".cache")` caches detector output and populated blocks by PDF
 content hash.
+
+### Chunks as records
+
+```python
+document = docstruct.rag("annual_report.pdf")
+document.chunks[0]
+# {"id": "chunk_0000", "text": "...", "type": "table", "section": ["Financial Results", "Revenue"],
+#  "page_start": 12, "page_end": 13, "metadata": {...},
+#  "source_regions": [{"page": 12, "bbox": [72.0, 90.5, 540.0, 700.1], "type": "table"}, ...]}
+```
+
+### Scanned PDFs
+
+```python
+docstruct.parse("scan.pdf", extraction_backend="paddleocr")
+docstruct.parse("scan.pdf", extraction_backend="tesseract", languages=["hi", "en"])
+docstruct.parse("scan.pdf", extraction_backend=my_ocr)   # your own function
+```
+
+Only pages that need it are read: scans, pages whose text is unreadable, and large pictures.
+Digital pages of the same file stay as they are. For Hindi, Marathi, Nepali and Sanskrit use
+Tesseract; for Tamil and Telugu both work.
+
+### Kinds of documents
+
+| | What DocStruct does |
+|---|---|
+| Scans | levels crooked pages, finds ruled lines, pictures and checkboxes, keeps OCR confidence |
+| Tables | joins a table that runs over pages, repeats its header in every part, keeps its caption and footnotes |
+| Manuals | marks chunks with steps and warnings, keeps a warning with the step after it, links "see Table 3" to its chunk |
+| Forms | reads fillable fields and checkboxes; lists "label: value" pairs in `doc.fields` |
+| Charts | keeps axis numbers, legend and labels with the caption (the text, not the plotted values) |
+| Magazines | columns, small print under pictures as captions, running headers and page numbers apart |
+| Slides | one chunk per slide, with speaker notes stored as PDF notes |
 
 **Full API reference, including retrieval and the CLI: [`docs/API.md`](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md).**
 
@@ -387,9 +421,10 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 
 ## Scope and limitations
 
-- **In scope:** born-digital, prose-structured PDFs — papers, reports, manuals, books.
-- **Out of scope:** scanned documents (no OCR, by design), slide decks,
-  forms/invoices.
+- Best on digital papers, reports, manuals and books. Scans, forms, slides and magazines work,
+  with more errors: see [scores by kind of document](#kinds-of-documents-measured).
+- Handwriting is only as good as the OCR engine, which is poor on it. Charts give their labels,
+  not their values. Formulas are not turned into LaTeX.
 - Unruled tables are found from the positions of their words; a header that spans several
   columns stands in the first of them.
 - Section hierarchy is font-driven, so it can conflate title, author and section

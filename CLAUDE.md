@@ -6,6 +6,8 @@ DocStruct is a **local, deterministic, structure-aware PDF chunking library for 
 It is *not* a RAG framework. The core contract is:
 
 > No LLM calls in the pipeline. Same PDF in → same chunks out. Fully local, auditable.
+> The one model allowed is an OCR engine that the caller picks with `extraction_backend`, for
+> pages that need reading. Digital pages never reach it.
 
 `indexing/`, `query/` and `eval/` exist to *prove* the chunks are retrieval-good,
 not as product surfaces. `docstruct run` and `docstruct.parse()` are the primary entry
@@ -59,6 +61,7 @@ python -m docstruct.cli run data/raw-pdfs/doc1.pdf
 python scripts/ablate.py --name try --set MIN_CHUNK_TOKENS=300
 python scripts/fetch_ohrbench.py --limit 3     # also fetch_financebench.py, fetch_pmc.py
 python scripts/gold_reachability.py --gold data/qa/ohrbench.json --pdfs-dir data/ohrbench
+python scripts/score_types.py pages --limit 3  # scans; also layout, tables, forms, indic
 python scripts/slice_results.py --results reports/run.json --out reports/slices.md
 ```
 

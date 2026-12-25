@@ -13,6 +13,7 @@ name is unchanged. Distribution name and import name need not match — the same
 
 ```bash
 pip install docstruct-rag                    # core: no model, no network
+pip install "docstruct-rag[ocr]"             # + scanned pages with extraction_backend="paddleocr"
 pip install "docstruct-rag[retrieval]"       # + docstruct index / query
 pip install "docstruct-rag[viz]"             # + docstruct visualize
 pip install "docstruct-rag[langchain]"       # + Document.to_langchain()
@@ -58,6 +59,7 @@ pdf.search(question, max_words=6000)   # list[Passage], best first
 pdf.prompt(question, max_words=6000)   # question + numbered passages, as one string
 pdf.ask(question, llm, max_words=6000) # llm(prompt); llm is any function str -> str
 pdf.documents                          # the parsed Documents
+pdf.chunks                             # every chunk as a dict, see Document.records()
 ```
 
 A `Passage` has `.text`, `.citation` ("report.pdf, page 4, Results"), `.score`, `.source` and
@@ -96,6 +98,8 @@ doc = docstruct.parse(
     "paper.pdf",
     cache_dir=".cache",               # cache parsed blocks by content hash
     password="secret",                # encrypted PDF (never cached)
+    extraction_backend="paddleocr",   # read scanned pages; also "tesseract" or a function
+    languages=["en"],                 # for the OCR engine
     config={"MIN_CHUNK_TOKENS": 300}, # per-call config override, thread-safe
     on_page=lambda i, n: print(i, n), # progress callback, every page
 )
@@ -107,6 +111,31 @@ mutation, so two threads can parse with different settings.
 Passing `password` turns `cache_dir` off for that call. Cache files are plain JSON, so
 the text of a protected document is never written there, and a cache hit can never stand
 in for the password check.
+
+#### Scanned pages
+
+Without `extraction_backend` nothing is read by OCR, and a scan gives an empty document with
+`diagnostics["likely_scanned"]`. With it, a page is read when it has no text ("scanned"), when
+its text is unreadable, as with old Indian fonts ("garbled"), or when a large picture without
+text of its own is on it ("images"). `diagnostics["ocr"]` lists the pages with the reason, the
+angle the page was turned by, the number of words and the mean confidence.
+
+| Backend | Needs | Languages |
+|---|---|---|
+| `"paddleocr"` | the `ocr` extra; downloads its models on first use | en, zh, European languages, Tamil, Telugu; Devanagari poorly |
+| `"tesseract"` | the `ocr` extra, the `tesseract` program and its language files | 100+, Hindi, Tamil and Telugu among them |
+| a function | the `ocr` extra | yours |
+
+A function gets a PIL image and the languages, and returns `docstruct.ocr.Word` objects:
+
+```python
+from docstruct.ocr import Word
+
+def my_ocr(image, languages):
+    return [Word("Hello", x0=10, top=12, x1=80, bottom=30, confidence=0.98, line=0)]
+```
+
+`line` is the same number for the words of one printed line.
 
 ### `parse_bytes(data, *, name="<bytes>", **options) -> Document`
 
@@ -169,8 +198,9 @@ only the batch iteration order that varies.
 | `.pages()` | `dict[int, str]` | Text keyed by page number |
 | `.sections()` | `list[str]` | Section paths in document order |
 | `.tables` | `list[(rows, page, section)]` | Tables as cell grids, ruled or not. When neither the rules nor the word positions give columns, each row is one text line in a single cell |
+| `.fields` | `list[dict]` | Form entries with `name`, `value`, `page` and `bbox`: the fields of a fillable form (a checkbox is ☑ or ☐), or the "label: value" pairs of a page laid out as a form |
 | `.figures` | `list[(page, bbox)]` | Figure regions |
-| `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure_caption`/`abstract`/`references` |
+| `.chunks_of_type(t)` | `list[Chunk]` | Filter by `text`/`table`/`figure`/`figure_caption`/`abstract`/`references` |
 | `.diagnostics` | `dict` | `pages` (all pages, blank ones included), `n_blocks`, `n_chunks`, `likely_scanned`, and `rotated_pages` when there are any |
 
 `len(doc)` is the chunk count and `iter(doc)` iterates chunks, so `for c in doc:` works.
@@ -179,6 +209,7 @@ only the batch iteration order that varies.
 
 | Method | Output |
 |---|---|
+| `.records()` | One dict per chunk with its pages, section and source regions, see below |
 | `.to_dict()` | Plain dict — path, diagnostics, chunks |
 | `.to_json(path=None, indent=2)` | JSON string, optionally written to disk |
 | `.to_jsonl(path=None)` | One `{id, text, metadata}` object per line |
@@ -187,6 +218,28 @@ only the batch iteration order that varies.
 
 A write to the input PDF itself is refused with `shutil.SameFileError`; any other existing
 file is overwritten.
+
+#### Records
+
+```python
+{
+  "id": "chunk_0007",
+  "text": "...",
+  "type": "table",
+  "section": ["Financial Results", "Revenue"],
+  "page_start": 12, "page_end": 13,             # counted from 1
+  "metadata": {"source": "annual_report.pdf", "mean_confidence": 0.81, ...},
+  "source_regions": [{"page": 12, "bbox": [x0, top, x1, bottom], "type": "table"}, ...],
+}
+```
+
+Boxes are in points from the top left corner of the page as it is in the file, also when a
+crooked scan was levelled. `metadata` can also hold:
+
+- `contains`: `"steps"` and `"warning"`
+- `refers_to`: `{"Table 3": "chunk_0012"}`, the chunks its text points to
+- `fields`: form entries inside the chunk
+- `ocr_confidence`: mean confidence of the OCR engine on the pages of the chunk
 
 ### Framework hand-off
 
@@ -237,6 +290,7 @@ anywhere near our code. There is a test pinning this.
 
 ```bash
 docstruct run paper.pdf                            # chunk and print
+docstruct run scan.pdf --extraction-backend tesseract --languages hi,en --format records --out chunks.json
 docstruct index corpus/ --db ./chroma              # build a vector index
 docstruct query "how does X work?" --db ./chroma   # retrieve
 docstruct visualize paper.pdf --out boxes.pdf      # copy of the PDF with blocks drawn on it
@@ -267,11 +321,11 @@ All inherit `DocStructError`, so one `except` catches everything:
 | `EncryptedPDFError` | Password-protected and no/wrong password |
 | `EmptyDocumentError` | Never raised by DocStruct; there for your code to raise |
 
-**A scan is not an error.** DocStruct is **born-digital only**: a scanned page has no text
-layer, and we do not run OCR. Such a document parses normally, with a logged warning and
-`doc.diagnostics["likely_scanned"]` set to `True` when fewer than half of its pages have
-text. Check that flag, route those files to an OCR pipeline and come back. To treat it as
-an error instead:
+**A scan is not an error.** Without `extraction_backend` a scanned page has no text to read.
+Such a document parses normally, with a logged warning and `doc.diagnostics["likely_scanned"]`
+set to `True` when fewer than half of its pages have text. Check that flag, or pass a backend.
+An OCR engine that is missing or fails raises `ExtractionBackendError`. To treat a scan as an
+error yourself:
 
 ```python
 if doc.diagnostics["likely_scanned"]:
@@ -330,9 +384,10 @@ flushing on every boundary — the largest measured gain in the system.
 
 ## What is deliberately not here
 
-- **No OCR.** Born-digital only. Out of scope, not a missing feature.
+- **No OCR of our own.** An engine is plugged in with `extraction_backend`; DocStruct works out
+  the structure from the words it returns.
 - **No generation.** DocStruct stops at chunks. It is not a RAG framework.
-- **No LLM anywhere on the parse path.** This is the contract. A proposal that puts a
-  model call in the pipeline is rejected rather than implemented.
+- **No LLM anywhere on the parse path.** This is the contract. The only models are those of the
+  OCR engine you pick, for pages that need it. A proposal that puts another model in the pipeline is rejected rather than implemented.
 - **No async API.** Parsing is CPU-bound; `parse_many` with processes is the right
   parallelism. An `async def` wrapper around blocking CPU work would be theatre.
