@@ -54,17 +54,16 @@ paddlex 3.8.0 and paddlepaddle 3.3.1, pymupdf4llm 2.3, easyocr 1.7.2, rapidocr 3
 
 ### 2 Complex tables: teds on tables_crops (decides)
 
+Run again on 2026-12-26 after a fault in our gold tables was fixed (`notes.md`, Stage 54).
+
 | system | score | DocStruct minus it | verdict for DocStruct | pages | failed | no language | s per page |
 |---|---|---|---|---|---|---|---|
-| docling | 0.746 | -0.155 [-0.208, -0.107] | behind | 160 | 0 | 0 | 4.3 |
-| docstruct_paddle | 0.591 | +0.000 [+0.000, +0.000] | level | 160 | 0 | 0 | 1.5 |
-| docstruct | 0.591 |  |  | 160 | 0 | 0 | 1.5 |
-| ppstructure | 0.563 | +0.028 [-0.033, +0.088] | unclear | 160 | 0 | 0 | 29.1 |
-| docstruct_tesseract | 0.437 | +0.155 [+0.115, +0.193] | ahead | 160 | 0 | 0 | 0.6 |
-| pymupdf4llm | 0.353 | +0.238 [+0.161, +0.314] | ahead | 160 | 0 | 0 | 2.4 |
-| unstructured | 0.328 | +0.263 [+0.202, +0.323] | ahead | 160 | 0 | 0 | 3.7 |
-| bare_paddle | 0.000 | +0.591 [+0.542, +0.638] | ahead | 160 | 0 | 0 | 1.1 |
-| bare_tesseract | 0.000 | +0.591 [+0.542, +0.638] | ahead | 160 | 0 | 0 | 0.5 |
+| docling | 0.902 | -0.195 [-0.255, -0.140] | behind | 160 | 0 | 0 | 5.7 |
+| docstruct_paddle | 0.708 | +0.000 [+0.000, +0.000] | level | 160 | 0 | 0 | 1.2 |
+| docstruct | 0.708 |  |  | 160 | 0 | 0 | 1.2 |
+| ppstructure | 0.689 | +0.018 [-0.055, +0.088] | unclear | 160 | 0 | 0 | 32.7 |
+| pymupdf4llm | 0.433 | +0.275 [+0.188, +0.359] | ahead | 160 | 0 | 0 | 1.5 |
+| unstructured | 0.388 | +0.320 [+0.252, +0.386] | ahead | 160 | 0 | 0 | 2.9 |
 
 ### 2 Complex tables: cell_tests on tables_real (guard)
 
