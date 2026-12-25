@@ -135,7 +135,8 @@ PADDLE_LANGUAGES = {"en", "hi", "mr", "ne", "sa", "ta", "te", "ur"}
 def _ppstructure(language):
     from paddleocr import PPStructureV3
 
-    return PPStructureV3(lang=language, device="cpu")
+    # Paddle 3.3 raises NotImplementedError with oneDNN on.
+    return PPStructureV3(lang=language, device="cpu", enable_mkldnn=False)
 
 
 def ppstructure(path, languages):
