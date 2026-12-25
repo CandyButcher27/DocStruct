@@ -1,8 +1,18 @@
 {
-  "base": "main",
-  "candidate": "HEAD",
-  "limit": 0,
-  "doc_timeout": 3600,
-  "corpora": ["ohrbench", "financebench", "uda", "mmlongbench"],
-  "shards": {"ohrbench": 4, "financebench": 12, "uda": 6, "mmlongbench": 4}
+ "base": "39254d3156ba6554652bf7230b958df05ffa3020",
+ "candidate": "bc3ddec91937345a746854c8449aa6fbc39fbe8e",
+ "limit": 0,
+ "doc_timeout": 3600,
+ "corpora": [
+  "ohrbench",
+  "financebench",
+  "uda",
+  "mmlongbench"
+ ],
+ "shards": {
+  "ohrbench": 4,
+  "financebench": 12,
+  "uda": 6,
+  "mmlongbench": 4
+ }
 }
