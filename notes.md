@@ -2927,3 +2927,30 @@ pages. PP-StructureV3 reads 8 of the 15 languages; its row and difference cover 
 
 **Next.** The text lost in Indian languages first, since the engine already reads it; then headers and
 footers in magazines, captions, headings of manuals, tables with merged cells.
+
+## Stage 52 -- Indian words that OCR is unsure of are kept (2026-12-25)
+
+**Why.** In Stage 51 plain Tesseract got more characters right than DocStruct with Tesseract.
+`read_page` dropped every word below a confidence of 0.5, a value nobody had measured. In Indian
+scripts Tesseract is unsure of words that it reads almost right. Word F1 hid the loss, since those
+words are rarely right to the last sign.
+
+**What.** `OCR_MIN_CONFIDENCE_INDIC = 0.0` for words with a letter of an Indian script or of the script
+of Urdu. Other words keep 0.5.
+
+**Chosen on** 150 tuning images, characters right by cutoff for all words: 0.0 0.684, 0.1 0.667, 0.2 0.665,
+0.3 0.644, 0.4 0.629, 0.5 0.618; plain Tesseract 0.688. With the cutoff by script: 0.673.
+
+**Held-out blocks** (600, Actions 51814819862): characters 0.688 to 0.742 (+0.054 [+0.045, +0.063]),
+word F1 0.640 to 0.643 (level). Bengali 0.690 to 0.804, Sanskrit 0.243 to 0.433. All 14 languages other
+than English gain or stay; no English block, form or old scan changed (257 pages, both engines). Against the
+other tools: ahead of PP-StructureV3 and pymupdf4llm, was unclear; EasyOCR unclear (-0.042), was behind. With
+PaddleOCR alone characters go 0.582 to 0.595 and word F1 0.495 to 0.487.
+
+**Noise.** Worst case: 36 English pages with pictures, read as Hindi and English. Words in the wrong
+script go from 79 to 180 of about 17,300. Pictures found do not change, tables go from 12 to 16.
+Real Indian pages with pictures are not tested, since no labelled ones are at hand.
+
+The held-out scores are what pointed to this bug, so these blocks are no longer fully unseen.
+
+**Kept.**

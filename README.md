@@ -261,15 +261,16 @@ says where DocStruct stands against that tool.
 | Magazines (passages in order) | 0.778 | 0.863 (**behind**) | 0.844 (unclear) | 0.826 (unclear) | 0.551 (ahead) |
 | Slides (words of titles) | 0.654 | 0.762 (unclear) | 0.574 (unclear) | 0.681 (unclear) | 0.460 (unclear) |
 | Mixed pages (passages in order) | 0.848 | 0.882 (unclear) | 0.887 (unclear) | 0.741 (ahead) | 0.793 (unclear) |
-| Indian languages (characters right) | 0.688 | 0.714 (unclear) | 0.729 (unclear) | 0.618 (unclear) | 0.655 (unclear) |
+| Indian languages (characters right) | 0.742 | 0.714 (unclear) | 0.729 (unclear) | 0.618 (ahead) | 0.655 (ahead) |
 
 - Ahead or behind: the whole 95% interval of the difference, corrected for the number of tools,
   lies beyond 0.02. Unclear: these pages cannot settle it (42 to 160 pages a kind, 600 text
   blocks for the languages).
 - **Docling is the strongest rival**: ahead of DocStruct on four of the eight kinds, behind it on forms.
 - **For Indian languages, EasyOCR gets more characters right** on the nine languages it could read
-  (by 0.080), and DocStruct more whole words (by 0.104). Tesseract alone also beats DocStruct (0.737):
-  DocStruct loses text that Tesseract had read.
+  (by 0.042, unclear), and DocStruct more whole words (by 0.107). The first run of this row gave
+  DocStruct 0.688: it threw away words that Tesseract was unsure of. That was fixed after the comparison, on other
+  images, and only this row was run again.
 - **Headers and footers leak into the text of magazines**: 0.474 of them are kept out, against 0.859 for Docling.
 - On real pages with tables, DocStruct passes 0.583 of the cell tests, Docling 0.782, PP-StructureV3 0.723.
 - The language row has 15 languages, English and Nepali among them, and PP-StructureV3 reads 8 of them. Docling
