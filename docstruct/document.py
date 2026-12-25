@@ -275,6 +275,19 @@ class Document:
             self._write(path, payload)
         return payload
 
+    def structure(self) -> Dict:
+        """The elements of the document and the relations between them, as a plain dict."""
+        from docstruct.structure import build_structure
+
+        return build_structure(self)
+
+    def to_structure_json(self, path: Optional[str] = None) -> str:
+        """Return :meth:`structure` as JSON, optionally writing it to ``path``."""
+        payload = json.dumps(self.structure(), indent=2, ensure_ascii=False)
+        if path:
+            self._write(path, payload)
+        return payload
+
     def to_jsonl(self, path: Optional[str] = None) -> str:
         """One chunk per line -- the shape most vector-store ingest scripts expect."""
         lines = []

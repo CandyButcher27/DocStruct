@@ -70,6 +70,8 @@ def _cmd_run(args) -> int:
             payload = doc.to_markdown()
         elif fmt == "text":
             payload = doc.text
+        elif fmt == "structure":
+            payload = doc.to_structure_json()
         else:
             payload = json.dumps(doc.records(), indent=2, ensure_ascii=False) if fmt == "records" else doc.to_json()
         with open(out, "w", encoding="utf-8") as fh:
@@ -250,8 +252,9 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.add_argument("pdf", help="path to a PDF")
     run_p.add_argument("--cache-dir", default=None, help="cache detector proposals here")
     run_p.add_argument("--json", default=None, help="(deprecated) alias for --format json --out")
-    run_p.add_argument("--format", choices=("json", "md", "text", "records"), default="json",
-                       help="output format for --out; records: chunks with their source regions")
+    run_p.add_argument("--format", choices=("json", "md", "text", "records", "structure"), default="json",
+                       help="output format for --out; records: chunks with their source regions; "
+                            "structure: elements and the relations between them")
     _add_ocr_options(run_p)
     run_p.add_argument("--out", default=None, help="write converted output to this file")
     run_p.add_argument("--limit", type=int, default=15, help="chunks to preview")
