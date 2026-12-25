@@ -80,3 +80,11 @@ def test_report_compares_pages_both_finished():
     line = next(r for r in compare.table(rows + compare.recommended(rows), "slides", "headings") if r["system"] == "docling")
     assert (line["both"], line["failed"], line["verdict"]) == (4, 1, "ahead")
     assert "| 7 Presentations | ahead |" in compare.report(rows)
+
+
+def test_table_head_takes_no_cell_text():
+    import compare_data
+
+    tags = ["<thead>", "<tr>", "<td>", "</td>", "<td", ' colspan="2"', ">", "</td>", "</tr>", "</thead>"]
+    markup = compare_data._table_html(tags, [{"tokens": ["a"]}, {"tokens": ["<b>", "b", "</b>"]}])
+    assert m.tables(markup) == [[[("a", 1, 1), ("b", 1, 2)]]]
