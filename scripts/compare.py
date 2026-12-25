@@ -200,7 +200,7 @@ def table(rows, suite, measure):
                 gaps[found[ident][1]].append(ours[ident][0] - found[ident][0])
             low, high = interval(list(gaps.values()), len(rivals) if system in rivals else 1)
             line.update(gap=statistics.fmean(g for gs in gaps.values() for g in gs), low=low, high=high, both=len(both),
-                        docs=len(gaps), verdict=verdict(low, high))
+                        docs=len(gaps), verdict="" if measure == "chunk_words" else verdict(low, high))
         out.append(line)
     return out
 
