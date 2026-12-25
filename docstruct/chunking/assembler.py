@@ -40,7 +40,7 @@ from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.references import link_references
-from docstruct.extraction.furniture import _normalize
+from docstruct.extraction.furniture import NUMBERED_HEADING_RE, _normalize
 from docstruct.geometry.tables import is_number
 
 # The whole heading must match: "References to Prior Work" is an ordinary section.
@@ -56,8 +56,6 @@ _CITATION_MARK_RE = re.compile(
     r"|\b(?:proceedings|conference|journal)\b)",
     re.MULTILINE,
 )
-# "Exhibit 1", "Exhibit 2" on consecutive pages are headings, not one running header.
-_NUMBERED_HEADING_RE = re.compile(r"(?!page\b)[a-z]+ #\W*")
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 
@@ -89,7 +87,7 @@ def _running_line_ids(blocks: List[Block]) -> Set[str]:
     for block in blocks:
         if block.label in ("header", "text"):
             line = _normalize(block.text or "")
-            if _NUMBERED_HEADING_RE.fullmatch(line):
+            if NUMBERED_HEADING_RE.fullmatch(line):
                 continue
             band = round(block.bbox.y0 / config.FURNITURE_Y_TOLERANCE)
             lines[(line, band)].append(block)

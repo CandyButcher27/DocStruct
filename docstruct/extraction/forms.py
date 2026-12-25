@@ -136,7 +136,11 @@ def find_pairs(page) -> List[dict]:
     rows = [_segments(row, em) for row in group_rows(words)]
 
     def is_label(segment: List[dict]) -> bool:
-        return segment[-1]["text"].endswith(":") and len(segment) <= config.FORM_LABEL_WORDS
+        return (
+            segment[-1]["text"].endswith(":")
+            and len(segment) <= config.FORM_LABEL_WORDS
+            and any(c.isalpha() for w in segment for c in w["text"])
+        )
 
     pairs = []
     for n, row in enumerate(rows):

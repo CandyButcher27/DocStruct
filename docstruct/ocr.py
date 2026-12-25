@@ -311,6 +311,64 @@ def find_rules(ink, scale: float) -> List[Tuple[int, int, int, int]]:
     return rules
 
 
+def find_checkboxes(ink, scale: float) -> List[Tuple[int, int, int, int, bool]]:
+    """Small printed squares, as boxes in pixels, and whether there is a mark in each."""
+    import numpy as np
+
+    cv2 = _cv2()
+    low, high = config.OCR_CHECKBOX_SIZE[0] * scale, config.OCR_CHECKBOX_SIZE[1] * scale
+    # The white inside of a square is a hole in the ink. A mark that touches the sides
+    # cuts it up, so squares are looked for by their four sides instead.
+    side = max(3, int(0.8 * low))
+    across = cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (side, 1)))
+    down = cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, side)))
+    found = []
+    for x0, y0, x1, y1 in _components(cv2.bitwise_or(across, down)):
+        w, h = x1 - x0, y1 - y0
+        if not (low <= w <= high and low <= h <= high and max(w, h) <= 1.25 * min(w, h)):
+            continue
+        t = max(2, round(0.18 * min(w, h)))  # where a side may lie
+        box = ink[y0:y1, x0:x1] > 0
+        sides = (box[:t].any(axis=0), box[-t:].any(axis=0), box[:, :t].any(axis=1), box[:, -t:].any(axis=1))
+        if min(float(np.mean(s)) for s in sides) < config.OCR_CHECKBOX_SIDES:
+            continue
+        # The corners tell a square from a round letter, and straight sides from "B" or "8".
+        corner = [box[:t, :t], box[:t, -t:], box[-t:, :t], box[-t:, -t:]]
+        if not all(c.any() for c in corner) or max(_bend(box[:t]), _bend(box[-t:][::-1])) > t / 2:
+            continue
+        # How far the sides reach in, which at a low resolution is a good part of the box.
+        views = (box, box[::-1], box.T, box.T[::-1])
+        stroke = int(max(np.median(np.where(v.all(axis=0), len(v), v.argmin(axis=0))) for v in views))
+        if 2 * stroke + 4 >= min(w, h):
+            continue
+        inside = box[stroke + 1: -stroke - 1, stroke + 1: -stroke - 1]
+        filled = float(inside.mean()) if inside.size else 0.0
+        if filled <= config.OCR_CHECKBOX_FULL:
+            found.append((x0, y0, x1, y1, filled >= config.OCR_CHECKBOX_MARK))
+    return found
+
+
+def _bend(edge) -> float:
+    """How far the outline of a horizontal side is from straight, in pixels."""
+    import numpy as np
+
+    first = np.where(edge.any(axis=0), edge.argmax(axis=0), edge.shape[0])
+    return float(np.quantile(first, 0.9) - np.quantile(first, 0.1))
+
+
+def _with_checkboxes(words: List[Word], boxes) -> List[Word]:
+    """Words with a ballot box for each square, in place of what OCR made of it."""
+    line = max((w.line for w in words), default=0)
+    out = []
+    for word in words:
+        x, y = (word.x0 + word.x1) / 2, (word.top + word.bottom) / 2
+        if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] and len(word.text) <= 2 for b in boxes):
+            out.append(word)
+    for n, (x0, y0, x1, y1, marked) in enumerate(boxes, line + 1):
+        out.append(Word("\u2611" if marked else "\u2610", x0, y0, x1, y1, 1.0, n))
+    return out
+
+
 def find_pictures(ink, words: Sequence[Word], rules, scale: float) -> List[Tuple[int, int, int, int]]:
     """Large areas of ink that are neither words nor ruled lines."""
     cv2 = _cv2()
@@ -483,6 +541,7 @@ def read_page(page, page_num: int, document) -> dict | None:
     ]
     ink = _ink(gray, scale)
     rules = find_rules(ink, scale)
+    words = _with_checkboxes(words, find_checkboxes(ink, scale))
     if whole:
         objects = page.objects
         # The scan itself is not a figure, and drawn letters are the text just read.

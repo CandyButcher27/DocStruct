@@ -25,6 +25,10 @@ _PAGE_NUMBER_RE = re.compile(
 )
 
 
+# "Exhibit 1", "Exhibit 2" on consecutive pages are headings, not one running header.
+NUMBERED_HEADING_RE = re.compile(r"(?!page\b)[a-z]+ #\W*(?:#\W*)?")
+
+
 def _normalize(text: str) -> str:
     return _WS_RE.sub(" ", _DIGITS_RE.sub("#", text.lower())).strip()
 
@@ -60,7 +64,7 @@ def mark_page_furniture(blocks: List[Block]) -> List[Block]:
     lines = [
         b for b in blocks
         if b.label in ("text", "header") and (b.text or "").strip() and _in_margin(b)
-        and len(b.text.splitlines()) <= 2
+        and len(b.text.splitlines()) <= 2 and not NUMBERED_HEADING_RE.fullmatch(_normalize(b.text))
     ]
     repeated: Dict[tuple, set] = defaultdict(set)
     for block in lines:

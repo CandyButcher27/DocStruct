@@ -93,6 +93,10 @@ OCR_MAX_SIDE = 5000  # pixels; a larger page is drawn at a lower resolution
 OCR_MIN_CONFIDENCE = 0.5  # unvalidated
 OCR_MIN_CHARS = 20  # unvalidated; fewer native characters than this is a scanned page
 OCR_GARBLED_SHARE = 0.3  # unvalidated; unmapped glyphs above this share: read the page image
+OCR_CHECKBOX_SIZE = (5.0, 16.0)  # unvalidated; points, smallest and largest side
+OCR_CHECKBOX_SIDES = 0.9  # unvalidated; share of each side that is inked
+OCR_CHECKBOX_MARK = 0.08  # unvalidated; ink inside a ticked box
+OCR_CHECKBOX_FULL = 0.8  # unvalidated; more ink is a bullet or a block, not a box
 OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
 OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
 OCR_MAX_SKEW = 7.0  # degrees; unvalidated
@@ -154,6 +158,7 @@ PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
+HEADER_LONG_RATIO = 1.3         # unvalidated; over HEADER_MAX_WORDS words, a heading is at least this large
 HEADER_MAX_WIDTH = 0.7          # unvalidated; of its column, for a heading in capitals of body size
 HEADER_MIN_CAPITALS = 4         # unvalidated
 HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
@@ -171,6 +176,7 @@ FIGURE_CLUSTER_MAX_PRIMITIVES = 5000
 # Words on a graphic are its labels when hardly any of them stand in runs longer than
 # LABEL_WORDS; otherwise the graphic is a coloured box behind prose.
 FIGURE_MAX_AREA_RATIO = 0.6  # unvalidated; a larger one with words on it is a background
+FIGURE_BAND_WIDTH = 0.8  # unvalidated; of the graphic, for a shape that is the shading of a row
 FIGURE_LABEL_GAP = 1.0  # unvalidated; word heights between two labels on one row
 FIGURE_AXIS_REACH = 2.5  # unvalidated; word heights from a plot to the numbers on its axes
 FIGURE_LABEL_WORDS = 5  # unvalidated

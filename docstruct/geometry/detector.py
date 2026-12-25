@@ -13,7 +13,7 @@ import logging
 import re
 import statistics
 from bisect import bisect_left, bisect_right
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
@@ -146,10 +146,10 @@ def _group_lines_into_blocks(
 
     if current is not None:
         blocks.append(current)
-    return _demote_paragraphs(blocks)
+    return _demote_paragraphs(blocks, body_median)
 
 
-def _demote_paragraphs(blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _demote_paragraphs(blocks: List[Dict[str, Any]], body_median: float) -> List[Dict[str, Any]]:
     """Turn a long unbroken run of heading-like lines into body text.
 
     On a page of mostly small print, the normal paragraphs are the large text. A real
@@ -169,7 +169,8 @@ def _demote_paragraphs(blocks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             words[round(l.size), l.bold] += len(l.words)
         style, count = words.most_common(1)[0]
         sentence = lines[-1].text.rstrip().endswith(".") and len(lines) > 1
-        limit = config.HEADER_MAX_WORDS if sentence else config.HEADER_RUN_MAX_WORDS
+        small = style[0] < config.HEADER_LONG_RATIO * body_median and not style[1]
+        limit = config.HEADER_MAX_WORDS if sentence or small else config.HEADER_RUN_MAX_WORDS
         if run[0]["kind"] != "header" or count <= limit:
             out += run
             continue
@@ -302,12 +303,16 @@ def _find_figures(
             w for w in words
             if x0 <= (w["x0"] + w["x1"]) / 2 <= x1 and top <= (w["top"] + w["bottom"]) / 2 <= bottom
         ]
-        # Lines alone, with text between them, are the rules of a table or a form.
-        drawn = any(
-            g["object_type"] != "line"
-            and g["x1"] >= x0 and g["x0"] <= x1 and g["bottom"] >= top and g["top"] <= bottom
-            for g in graphics
-        )
+        # Lines alone, with text between them, are the rules of a table or a form, and
+        # shapes that together reach from side to side are the shading of its rows.
+        bands: Dict[Tuple[int, int], float] = defaultdict(float)
+        for g in graphics:
+            if g["x1"] >= x0 and g["x0"] <= x1 and g["bottom"] >= top and g["top"] <= bottom:
+                if g["object_type"] == "image":
+                    bands[-1, -1] = 0.0
+                elif g["object_type"] != "line" and g["bottom"] - g["top"] > config.GUTTER_MAX_RULE_HEIGHT:
+                    bands[round(g["top"]), round(g["bottom"])] += g["x1"] - g["x0"]
+        drawn = any(width < config.FIGURE_BAND_WIDTH * (x1 - x0) for width in bands.values())
         if (drawn or not inside) and _is_drawing(inside, box, page):
             found.append(_with_axis_labels(box, words, page))
     return found

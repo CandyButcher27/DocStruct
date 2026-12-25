@@ -84,3 +84,19 @@ def test_unknown_backend_and_language():
         docstruct.ocr.get_backend("nope")
     with pytest.raises(ExtractionBackendError, match="'bn'"):
         docstruct.ocr.paddleocr(None, ("bn",))
+
+
+def test_printed_squares_are_checkboxes_and_letters_are_not():
+    import cv2
+    import numpy as np
+
+    from docstruct.ocr import find_checkboxes
+
+    ink = np.zeros((200, 700), np.uint8)
+    for x in (20, 80):
+        cv2.rectangle(ink, (x, 20), (x + 28, 48), 255, 2)
+    cv2.line(ink, (84, 24), (104, 44), 255, 3)
+    cv2.line(ink, (104, 24), (84, 44), 255, 3)
+    cv2.rectangle(ink, (140, 20), (168, 48), 255, -1)  # a bullet
+    cv2.putText(ink, "BODHQ80E", (20, 150), cv2.FONT_HERSHEY_SIMPLEX, 1.6, 255, 3)
+    assert [(round(b[0], -1), b[4]) for b in sorted(find_checkboxes(ink, 3.0))] == [(20, False), (80, True)]
