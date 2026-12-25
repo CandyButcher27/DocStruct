@@ -254,7 +254,7 @@ says where DocStruct stands against that tool.
 | Kind (deciding measure) | DocStruct | Docling | unstructured | PP-StructureV3 | pymupdf4llm |
 |---|---|---|---|---|---|
 | Scans (passages that can be read) | 0.710 | 0.741 (unclear) | 0.459 (ahead) | 0.663 (unclear) | 0.564 (ahead) |
-| Complex tables (TEDS) | 0.591 | 0.746 (**behind**) | 0.328 (ahead) | 0.563 (unclear) | 0.353 (ahead) |
+| Complex tables (TEDS) | 0.708 | 0.902 (**behind**) | 0.388 (ahead) | 0.689 (unclear) | 0.433 (ahead) |
 | Manuals (words of headings) | 0.720 | 0.890 (**behind**) | 0.790 (unclear) | 0.792 (unclear) | 0.862 (**behind**) |
 | Forms (answer after its question) | 0.617 | 0.542 (ahead) | 0.460 (ahead) | 0.555 (unclear) | 0.456 (ahead) |
 | Reports (words of captions) | 0.483 | 0.782 (**behind**) | 0.679 (**behind**) | 0.554 (unclear) | 0.609 (unclear) |

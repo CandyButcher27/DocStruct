@@ -23,6 +23,8 @@ All notable changes are documented here. This project adheres to
   header repeated. Footnotes go into the chunk of their table.
 - Words on a chart belong to its figure and go into the chunk of its caption.
 - Tables with three rules and no numbers are found.
+- More headings are found: bold LaTeX fonts, numbered headings in bold or italic, small bold capitals.
+- Text at a photo or on top of a chart is a caption, also without "Figure 1".
 - Chunks change on most PDFs, so rebuild existing indexes.
 
 ### Fixed

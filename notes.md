@@ -2991,3 +2991,41 @@ this change: a numbered section marked as text, the date line of a letter, an ad
 These held-out pages have now been scored for several candidates, so they are no longer fully unseen.
 
 **Kept.**
+
+## Stage 54 -- a wrong gold table, more headings, more captions (2026-12-26)
+
+**Correction to Stage 51.** Our reader of the PubTabNet gold took `<thead>` for a cell, so every such gold table was
+shifted by one cell, for all tools alike. TEDS on `tables_crops` again, same 160 tables, same code of DocStruct (Actions
+51844848756): Docling 0.902 (was 0.746), DocStruct 0.708 (0.591), PP-StructureV3 0.689 (0.563), pymupdf4llm 0.433
+(0.353), unstructured 0.388 (0.328). The order stays, the distance to Docling grows from 0.155 to 0.195.
+
+**Headings.** Bold fonts of LaTeX count as bold. On digital pages: section numbers in bold or italic at any width, small
+bold capitals over the text, letters of an index, names of commands; lines of a table of contents and code prompts do not
+count.
+
+**Captions without a number.** Text under, over or beside a photo, names under portraits, titles on top of charts. A page
+that numbers its captions is left alone. Lines read by OCR differ in height, which first made one-line captions out of
+newspaper articles; false links on 40 scanned pages went from 33 to 13 with the same 8 right ones.
+
+**Word F1, before and after.** Hidden pages were not looked at while the rules were made.
+
+| Pages | headings, tuning | headings, hidden | captions, tuning | captions, hidden |
+|---|---|---|---|---|
+| Papers (100 and 80) | 0.638 to 0.954 | 0.390 to 0.793 | 0.902 (same) | 0.873 (same) |
+| Manuals (93 and 108) | 0.778 to 0.833 | 0.959 (same) | 0.348 (same) | 0.771 (same) |
+| Annual reports (62 and 36) | 0.418 to 0.510 | 0.510 to 0.515 | 0.065 to 0.468 | 0.029 to 0.511 |
+| Annual reports (20 and 23) | 0.604 to 0.627 | 0.480 to 0.511 | 0.182 to 0.550 | 0.044 to 0.490 |
+| Magazines, scanned (40 and 60) | 0.492 to 0.491 | 0.516 (same) | 0.057 to 0.287 | 0.036 to 0.087 |
+
+Text lost: unchanged on all sets (word F1 within 0.0002). No interval was computed for these pages.
+
+**Retrieval** (Actions 51847322398, before the caption fix for scans, which digital pages do not use). MRR and Recall@5: no
+clear change on OHR-Bench, FinanceBench, UDA-QA or MMLongBench-Doc in any mode. Recall within 1,000 words rises on OHR-Bench
+(span +0.005 [+0.002, +0.008], page +0.005 [+0.001, +0.009]) and on UDA-QA pages (+0.014 [+0.003, +0.026]). One slice
+falls: MRR of OHR-Bench manuals under span, 0.802 to 0.787 (-0.015 [-0.029, -0.001]; by document [-0.050, +0.008]).
+More, smaller chunks: 5,967 to 6,377 on OHR-Bench.
+
+**Tried and dropped.** Reading "demi" in a font name as bold (annual reports 0.604 to 0.577). Any change of font as a sign of a
+heading. Large numbers such as "42%" as headings. Demanding another font for long captions (captions 0.631 to 0.607).
+
+**Kept.**
