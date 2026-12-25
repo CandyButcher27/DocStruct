@@ -445,7 +445,14 @@ def _measure(words: List[Word], ink) -> _Line:
 
     def body(ink):
         amount = ink.sum(axis=1, dtype=np.float64)
-        rows = np.flatnonzero(amount > 0.45 * np.quantile(amount, 0.9))
+        # A loose box also holds slivers of the rows above and below, or a rule: keep the
+        # tallest band.
+        inked = np.pad(amount > config.OCR_BLANK_ROW * amount.max(), 1).astype(np.int8)
+        starts, ends = np.flatnonzero(np.diff(inked) == 1), np.flatnonzero(np.diff(inked) == -1)
+        if len(starts) > 1:
+            tallest = int(np.argmax(ends - starts))
+            amount[: starts[tallest]] = amount[ends[tallest]:] = 0
+        rows = np.flatnonzero(amount > 0.45 * np.quantile(amount[amount > 0], 0.9)) if amount.any() else []
         return (int(rows[0]), int(rows[-1])) if len(rows) else (0, len(amount) - 1)
 
     first, last = body(crop)

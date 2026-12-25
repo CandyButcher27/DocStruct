@@ -102,6 +102,7 @@ OCR_TIGHT_PITCH = 1.15  # unvalidated; line distances, for a line that goes on w
 OCR_SURE_HEADER = 1.5  # unvalidated; times the body size, a heading wherever it stands
 OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
 OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
+OCR_BLANK_ROW = 0.05  # unvalidated; ink of a blank pixel row, as a share of the fullest row
 OCR_MAX_SKEW = 7.0  # degrees; unvalidated
 OCR_MIN_RULE = 30.0  # points; unvalidated
 OCR_MAX_RULE_WIDTH = 4.0  # points; unvalidated

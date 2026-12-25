@@ -100,3 +100,16 @@ def test_printed_squares_are_checkboxes_and_letters_are_not():
     cv2.rectangle(ink, (140, 20), (168, 48), 255, -1)  # a bullet
     cv2.putText(ink, "BODHQ80E", (20, 150), cv2.FONT_HERSHEY_SIMPLEX, 1.6, 255, 3)
     assert [(round(b[0], -1), b[4]) for b in sorted(find_checkboxes(ink, 3.0))] == [(20, False), (80, True)]
+
+
+def test_loose_box_is_measured_by_its_own_row():
+    import numpy as np
+
+    from docstruct.ocr import _measure
+
+    ink = np.zeros((60, 200), dtype=np.uint8)
+    for top, bottom in ((0, 6), (12, 24), (30, 33)):  # sliver of the row above, the row, a rule
+        ink[top:bottom, 10:190] = 255
+    loose = _measure([Word("June", 10, 0, 90, 40, line=0), Word("thirty", 100, 0, 190, 40, line=0)], ink)
+    tight = _measure([Word("June", 10, 11, 90, 25, line=0), Word("thirty", 100, 11, 190, 25, line=0)], ink)
+    assert loose.span == tight.span and loose.size == tight.size
