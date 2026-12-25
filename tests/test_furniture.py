@@ -59,3 +59,10 @@ def test_off_changes_nothing(monkeypatch):
     monkeypatch.setattr(config, "STRIP_PAGE_FURNITURE", False)
     blocks = [_blk(f"f{p}", "same footer 1", 780, p) for p in range(5)]
     assert all(b.label == "text" for b in mark_page_furniture(blocks))
+
+
+def test_journal_line_with_the_page_number(strip_on):
+    blocks = [_blk("top", "J. Smith et al. / Sensors 105 (2005) 341", 60, 0), _blk("body", "content", 78, 0),
+              _blk("end", "sales rose in 2024", 700, 0)]
+    kept = {b.block_id for b in mark_page_furniture(blocks) if b.label != "furniture"}
+    assert kept == {"body", "end"}

@@ -19,6 +19,7 @@ import csv
 import functools
 import io
 import logging
+import os
 import re
 import statistics
 import subprocess
@@ -74,7 +75,10 @@ def tesseract(image, languages: Tuple[str, ...]) -> List[Word]:
     image.save(png, "PNG")
     command = ["tesseract", "stdin", "stdout", "-l", codes, "--dpi", str(config.OCR_DPI), "-c", "tessedit_create_tsv=1"]
     try:
-        run = subprocess.run(command, input=png.getvalue(), capture_output=True, check=True)
+        # Its own threads make one page no faster, and many times slower when several
+        # processes read pages at once.
+        run = subprocess.run(command, input=png.getvalue(), capture_output=True, check=True,
+                             env={"OMP_THREAD_LIMIT": "1", **os.environ})
     except FileNotFoundError as exc:
         raise ExtractionBackendError("the tesseract program is not installed or not on PATH") from exc
     except subprocess.CalledProcessError as exc:

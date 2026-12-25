@@ -29,6 +29,10 @@ _PAGE_NUMBER_RE = re.compile(
 NUMBERED_HEADING_RE = re.compile(r"(?!page\b)[a-z]+ #\W*(?:#\W*)?")
 
 
+# "342  J. Smith et al. / Journal 105 (2005)" or the same with the number at the end.
+_WITH_PAGE_NUMBER_RE = re.compile(r"\d{1,4}\s+\D.*|.*[^\W\d].*\s\d{1,4}")
+
+
 def _normalize(text: str) -> str:
     return _WS_RE.sub(" ", _DIGITS_RE.sub("#", text.lower())).strip()
 
@@ -52,6 +56,14 @@ def _set_apart(block: Block, page: List[Block]) -> bool:
     return gap >= config.FURNITURE_MIN_GAP * block.bbox.height / len(block.text.splitlines())
 
 
+def _is_outermost(block: Block, page: List[Block]) -> bool:
+    return (
+        len(block.text.split()) <= config.FURNITURE_MAX_WORDS
+        and (all(b.bbox.y0 >= block.bbox.y1 for b in page if b is not block)
+             or all(b.bbox.y1 <= block.bbox.y0 for b in page if b is not block))
+    )
+
+
 def mark_page_furniture(blocks: List[Block]) -> List[Block]:
     """Relabel running headers, footers and page numbers, in place."""
     if not config.STRIP_PAGE_FURNITURE:
@@ -63,7 +75,10 @@ def mark_page_furniture(blocks: List[Block]) -> List[Block]:
             pages[block.page_num].append(block)
     lines = [
         b for b in blocks
-        if b.label in ("text", "header") and (b.text or "").strip() and _in_margin(b)
+        if (b.text or "").strip() and _in_margin(b) and (
+            b.label in ("text", "header")
+            or b.label == "caption" and not re.match(config.CAPTION_PREFIX_PATTERN, b.text, re.IGNORECASE)
+        )
         and len(b.text.splitlines()) <= 2 and not NUMBERED_HEADING_RE.fullmatch(_normalize(b.text))
     ]
     repeated: Dict[tuple, set] = defaultdict(set)
@@ -88,7 +103,11 @@ def mark_page_furniture(blocks: List[Block]) -> List[Block]:
             _PAGE_NUMBER_RE.fullmatch(block.text.strip())
             or small and (
                 times >= config.FURNITURE_MIN_PAGES
-                or len(pages) < config.FURNITURE_MIN_PAGES and _set_apart(block, pages[block.page_num])
+                or len(pages) < config.FURNITURE_MIN_PAGES and (
+                    _set_apart(block, pages[block.page_num])
+                    or block.label == "text" and _WITH_PAGE_NUMBER_RE.fullmatch(block.text.strip())
+                    and _is_outermost(block, pages[block.page_num])
+                )
             )
         ):
             block.label = "furniture"

@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import re
 import statistics
+import unicodedata
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -88,8 +89,28 @@ def _is_caption(text: str) -> bool:
     return re.match(config.CAPTION_PREFIX_PATTERN, text, re.IGNORECASE) is not None
 
 
+_WORD_RE = re.compile(r"[^\W\d_]{3}|[^\W\d_\x00-\x7f]{2}")
+
+
+def _reads_as_title(line: _Line, body_median: float) -> bool:
+    """Not a formula, a number, or the rest of a sentence."""
+    text = line.text.strip()
+    if not _WORD_RE.search(text) or any(unicodedata.category(c) == "Sm" and c not in "+|~<>" for c in text):
+        return False
+    solid = [c for c in text if not c.isspace()]
+    # Vowel signs of Indian scripts are marks, not letters.
+    if sum(unicodedata.category(c)[0] in "LM" for c in solid) < config.HEADER_MIN_LETTERS * len(solid):
+        return False
+    return not text[0].islower() or line.size >= config.OCR_SURE_HEADER * body_median
+
+
 def _line_kind(line: _Line, body_median: float) -> str:
-    if body_median > 0 and line.size > body_median * config.HEADER_SIZE_RATIO:
+    if not _reads_as_title(line, body_median):
+        return "body"
+    # OCR gives type sizes with an error, enough to make a heading of any line.
+    read = any(w.get("drawn", 0) is None for w in line.words[:1])
+    ratio = config.OCR_HEADER_RATIO if read else config.HEADER_SIZE_RATIO
+    if body_median > 0 and line.size > body_median * ratio:
         return "header"
     # A short, fully-bold line at body size is a numbered/styled section header.
     if (
@@ -99,6 +120,38 @@ def _line_kind(line: _Line, body_median: float) -> str:
     ):
         return "header"
     return "body"
+
+
+_CAPTION_START_RE = re.compile(
+    config.CAPTION_PREFIX_PATTERN + r"[a-z]?\s*(?:[.:|\-\u2013\u2014]|$)", re.IGNORECASE
+)
+
+
+def _opens_caption(line: _Line, kind: str, new: bool) -> bool:
+    """Whether a caption begins with this line. "Table 3 shows" within a paragraph does
+    not; "Table 3: Results" does anywhere, and so does "Table 3 Results" in bold or on
+    its own."""
+    if _CAPTION_START_RE.match(line.text):
+        return True
+    return (new or kind == "header") and _is_caption(line.text)
+
+
+def _is_run_in_title(line: _Line, above: _Line | None, below: _Line | None, column: _Line, usual: float) -> bool:
+    """A heading that only its place gives away: a few words on a line of their own,
+    with space above, over a paragraph."""
+    width = column.x1 - column.x0
+    text = line.text.strip()
+    return (
+        below is not None
+        and len(line.words) <= config.HEADER_PLAIN_WORDS
+        and line.x1 - line.x0 <= config.HEADER_PLAIN_WIDTH * width
+        and below.x1 - below.x0 >= config.HEADER_PLAIN_BELOW * width
+        and (text[:1].isupper() or text[:1].isdigit())
+        and any(c.isalpha() for c in text)
+        and text[-1:].isalnum()
+        and (above is None or line.top - above.bottom >= max(line.top - below.bottom, 0) + config.HEADER_PLAIN_GAP * usual)
+        and abs(line.x0 - column.x0) <= 3 * line.size
+    )
 
 
 def _is_title_line(line: _Line, column: _Line) -> bool:
@@ -125,9 +178,29 @@ def _group_lines_into_blocks(
     current: Dict[str, Any] | None = None
     column = max(lines, key=lambda l: l.x1 - l.x0, default=None)
 
-    for line in sorted(lines, key=lambda l: l.top):
+    lines = sorted(lines, key=lambda l: l.top)
+    pitches = [b.bottom - a.bottom for a, b in zip(lines, lines[1:]) if b.bottom > a.bottom]
+    pitch = statistics.median(pitches) if pitches else 0.0
+    read = bool(lines) and lines[0].words[0].get("drawn", 0) is None
+    play = 1.2 if read else 1.05
+    for n, line in enumerate(lines):
         kind = _line_kind(line, body_median)
-        if _is_title_line(line, column):
+        if (
+            read and kind == "header" and current and current["kind"] == "body"
+            and line.bottom - lines[n - 1].bottom <= config.OCR_TIGHT_PITCH * pitch
+            and line.size < config.OCR_SURE_HEADER * body_median
+        ):
+            kind = "body"
+        above = lines[n - 1] if n else None
+        below = lines[n + 1] if n + 1 < len(lines) else None
+        far = above is None or line.top - above.bottom > config.PARAGRAPH_GAP_FACTOR * median_line_height
+        if _opens_caption(line, kind, far):
+            kind = "caption"
+        elif current and current["kind"] == "caption" and not far and line.size <= play * above.size:
+            kind = "caption"
+        elif _is_title_line(line, column) or kind == "body" and _is_run_in_title(
+            line, above, below, column, median_line_height
+        ):
             kind = "title"  # apart from the lines below, whatever their size
         if current is None:
             current = {"kind": kind, "lines": [line]}
@@ -136,7 +209,9 @@ def _group_lines_into_blocks(
         gap = line.top - current["lines"][-1].bottom
         same_kind = kind == current["kind"]
         close_gap = gap <= config.PARAGRAPH_GAP_FACTOR * median_line_height
-        header_ok = current["kind"] == "body" or len(current["lines"]) < config.HEADER_MAX_LINES
+        if kind == "caption" and _opens_caption(line, "body", False):
+            same_kind = False  # the next caption
+        header_ok = current["kind"] in ("body", "caption") or len(current["lines"]) < config.HEADER_MAX_LINES
 
         if same_kind and close_gap and header_ok:
             current["lines"].append(line)
@@ -179,6 +254,20 @@ def _demote_paragraphs(blocks: List[Dict[str, Any]], body_median: float) -> List
             out.append({"kind": "header", "lines": lines[:start]})
         out.append({"kind": "body", "lines": lines[start:]})
     return out
+
+
+def _is_picture_text(
+    lines: List[_Line], box: BoundingBox, body_median: float, figures: List[BoundingBox]
+) -> bool:
+    """Small print right under a picture and no wider than it, as in magazines."""
+    size = statistics.median(l.size for l in lines)
+    if sum(len(l.words) for l in lines) > config.CAPTION_MAX_WORDS or size >= config.CAPTION_MAX_SIZE * body_median:
+        return False
+    return any(
+        -0.5 * size <= box.y0 - f.y1 <= config.CAPTION_MAX_GAP * size
+        and f.x0 - size <= box.x0 and box.x1 <= f.x1 + size
+        for f in figures
+    )
 
 
 def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:
@@ -471,13 +560,14 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 max(l.bottom for l in blines),
                 page,
             )
-            text = " ".join(l.text for l in blines)
-            if block["kind"] != "body":
+            if block["kind"] == "caption":
+                _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"], order)
+            elif block["kind"] != "body":
                 conf = config.GEOMETRY_CONFIDENCE["header"]
                 if any(l.bold for l in blines):
                     conf += config.HEADER_BOLD_BONUS
                 _add("header", bbox, conf, order)
-            elif _is_caption(text):
+            elif _is_picture_text(blines, bbox, body_median, figures):
                 _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"], order)
             else:
                 _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"], order)

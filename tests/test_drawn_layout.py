@@ -47,3 +47,11 @@ def test_plot_takes_its_axis_numbers(tmp_path):
     assert figure.text.split() == ["2019", "2020", "2021", "2022", "2023"]
     chunk, = (c for c in doc.chunks if c.chunk_type == "figure_caption")
     assert chunk.content.startswith("Figure 1: Sales by year\n")
+
+
+def test_formulas_numbers_and_sentence_ends_are_not_headings(tmp_path):
+    line = "A line of ordinary prose with a good number of words in it, as in any text."
+    body = b"".join(text(72, 700 - 14 * i, line) for i in range(5))
+    large = [text(72, 600 - 40 * i, t, 16) for i, t in enumerate(["f(x) = x + 1", "0.9", "of the prose", "Real heading"])]
+    doc = _parse(tmp_path, body, *large)
+    assert [b.text for b in doc.blocks if b.label == "header"] == ["Real heading"]

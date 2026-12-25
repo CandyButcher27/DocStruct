@@ -97,6 +97,9 @@ OCR_CHECKBOX_SIZE = (5.0, 16.0)  # unvalidated; points, smallest and largest sid
 OCR_CHECKBOX_SIDES = 0.9  # unvalidated; share of each side that is inked
 OCR_CHECKBOX_MARK = 0.08  # unvalidated; ink inside a ticked box
 OCR_CHECKBOX_FULL = 0.8  # unvalidated; more ink is a bullet or a block, not a box
+OCR_HEADER_RATIO = 1.2  # unvalidated; HEADER_SIZE_RATIO for text that was read by OCR
+OCR_TIGHT_PITCH = 1.15  # unvalidated; line distances, for a line that goes on with the one above
+OCR_SURE_HEADER = 1.5  # unvalidated; times the body size, a heading wherever it stands
 OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
 OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
 OCR_MAX_SKEW = 7.0  # degrees; unvalidated
@@ -159,6 +162,14 @@ HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
 HEADER_LONG_RATIO = 1.3         # unvalidated; over HEADER_MAX_WORDS words, a heading is at least this large
+HEADER_MIN_LETTERS = 0.5        # unvalidated; share of letters among its characters
+HEADER_PLAIN_WORDS = 8          # unvalidated; a heading in plain body type over a paragraph
+HEADER_PLAIN_WIDTH = 0.6        # unvalidated; of its column, at most
+HEADER_PLAIN_BELOW = 0.8        # unvalidated; of its column, for the line under it
+HEADER_PLAIN_GAP = 0.8          # unvalidated; line heights of space above it
+CAPTION_MAX_WORDS = 60          # unvalidated; small print under a picture
+CAPTION_MAX_SIZE = 0.95         # unvalidated; of the body size
+CAPTION_MAX_GAP = 2.0           # unvalidated; type sizes below the picture
 HEADER_MAX_WIDTH = 0.7          # unvalidated; of its column, for a heading in capitals of body size
 HEADER_MIN_CAPITALS = 4         # unvalidated
 HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
@@ -275,7 +286,7 @@ CAPTION_PREFIX_PATTERN = (
     r"|\u0924\u093e\u0932\u093f\u0915\u093e|\u0938\u093e\u0930\u0923\u0940"
     r"|\u0baa\u0b9f\u0bae\u0bcd|\u0b85\u0b9f\u0bcd\u0b9f\u0bb5\u0ba3\u0bc8"
     r"|\u0c2a\u0c1f\u0c02|\u0c1a\u0c3f\u0c24\u0c4d\u0c30\u0c02|\u0c2a\u0c1f\u0c4d\u0c1f\u0c3f\u0c15)"
-    r"\s*\.?\s*\d+"
+    r"\s*\.?\s*(?:\d+|[IVX]+\b)"
 )
 
 GEOMETRY_CONFIDENCE = {
