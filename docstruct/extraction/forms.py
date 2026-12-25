@@ -103,10 +103,47 @@ def _annotations(page) -> Iterator[Tuple[dict, dict]]:
         }
 
 
+def _label_near(words: List[dict], box: dict, button: bool) -> str:
+    """The printed text that says what a field is for: to the right of a checkbox, to the
+    left of or above any other field."""
+    if not words:
+        return ""
+    em = statistics.median(w["bottom"] - w["top"] for w in words)
+    y = (box["top"] + box["bottom"]) / 2
+
+    def run(row: List[dict], step: int) -> str:
+        """Words from the field outwards, up to a wide gap."""
+        out: List[dict] = []
+        edge = box["x1"] if step > 0 else box["x0"]
+        for w in sorted(row, key=lambda w: step * w["x0"]):
+            gap = w["x0"] - edge if step > 0 else edge - w["x1"]
+            if gap < -em or gap > (1.5 if out else 3) * em or len(out) == config.FORM_LABEL_WORDS:
+                break
+            out.append(w)
+            edge = w["x1"] if step > 0 else w["x0"]
+        return " ".join(w["text"] for w in sorted(out, key=lambda w: w["x0"])).strip(" :")
+
+    row = [w for w in words if w["top"] - 2 <= y <= w["bottom"] + 2]
+    right = [w for w in row if w["x0"] >= box["x1"] - em / 2]
+    left = [w for w in row if w["x1"] <= box["x0"] + em / 2]
+    if label := run(right, 1) if button else run(left, -1):
+        return label
+    above = [
+        w for w in words
+        if -em / 2 <= box["top"] - w["bottom"] <= 1.5 * em and w["x1"] > box["x0"] - em and w["x0"] < box["x1"]
+    ]
+    if button or not above:
+        return run(left, -1) if button else ""
+    lowest = max(w["bottom"] for w in above)
+    line = [w for w in above if lowest - w["bottom"] < em / 2]
+    return " ".join(w["text"] for w in sorted(line, key=lambda w: w["x0"])[: config.FORM_LABEL_WORDS]).strip(" :")
+
+
 def read_annotations(page) -> Tuple[List[dict], List[str]]:
     """Write the fields of a page on it. Returns the fields, and the notes pinned to it."""
     fields: List[dict] = []
     notes: List[str] = []
+    words: Optional[List[dict]] = None
     for data, annot in _annotations(page):
         if int(resolve1(data.get("F")) or 0) & _HIDDEN:
             continue
@@ -121,11 +158,17 @@ def read_annotations(page) -> Tuple[List[dict], List[str]]:
             value = _field_value(data)
             if value is None:
                 continue
+            if words is None:  # before any value is written among them
+                found = page.filter(lambda o: o.get("upright", True)).extract_words()
+                words = [w for w in found if any(c.isalnum() for c in w["text"])]  # no dot leaders
+            label = _string(_inherited(data, "TU")) or _label_near(words, annot, value in (CHECKED, UNCHECKED))
             if value:
                 _write(page, value, annot)
-            name = _string(_inherited(data, "TU")) or _string(_inherited(data, "T"))
+            name = _string(_inherited(data, "T"))
             box = [round(annot[k], 1) for k in ("x0", "top", "x1", "bottom")]
-            fields.append({"name": name, "value": value, "page": page.page_number - 1, "bbox": box})
+            fields.append({
+                "name": label or name, "value": value, "page": page.page_number - 1, "bbox": box, "field": name,
+            })
     return fields, notes
 
 

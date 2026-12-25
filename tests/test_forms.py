@@ -16,10 +16,10 @@ def _widget(page, kind, name, rect, value):
 def test_fillable_fields_are_read_next_to_their_labels(tmp_path):
     pdf = fitz.open()
     page = pdf.new_page()
-    page.insert_text((72, 100), "Full name")
-    page.insert_text((72, 130), "I agree")
-    page.insert_text((72, 160), "Send mail")
-    _widget(page, fitz.PDF_WIDGET_TYPE_TEXT, "name", (200, 88, 400, 104), "Asha Rao")
+    page.insert_text((150, 100), "Full name:")
+    page.insert_text((216, 130), "I agree")
+    page.insert_text((216, 160), "Send mail")
+    _widget(page, fitz.PDF_WIDGET_TYPE_TEXT, "name", (210, 88, 400, 104), "Asha Rao")
     _widget(page, fitz.PDF_WIDGET_TYPE_CHECKBOX, "agree", (200, 118, 212, 130), True)
     _widget(page, fitz.PDF_WIDGET_TYPE_CHECKBOX, "mail", (200, 148, 212, 160), False)
     page.add_freetext_annot(fitz.Rect(72, 200, 300, 220), "typed on the page")
@@ -27,12 +27,13 @@ def test_fillable_fields_are_read_next_to_their_labels(tmp_path):
     pdf.save(str(tmp_path / "a.pdf"))
     doc = docstruct.parse(str(tmp_path / "a.pdf"))
     assert [(f["name"], f["value"], f["page"]) for f in doc.fields] == [
-        ("name", "Asha Rao", 1), ("agree", CHECKED, 1), ("mail", UNCHECKED, 1)]
-    for line in ("Full name Asha Rao", f"I agree {CHECKED}", f"Send mail {UNCHECKED}", "typed on the page"):
+        ("Full name", "Asha Rao", 1), ("I agree", CHECKED, 1), ("Send mail", UNCHECKED, 1)]
+    assert [f["field"] for f in doc.fields] == ["name", "agree", "mail"]
+    for line in ("Full name: Asha Rao", f"{CHECKED} I agree", f"{UNCHECKED} Send mail", "typed on the page"):
         assert line in doc.text
     assert doc.text.endswith("Remember to mention the budget.")
     fields = {k: v for r in doc.records() for k, v in r["metadata"].get("fields", {}).items()}
-    assert fields == {"name": "Asha Rao", "agree": CHECKED, "mail": UNCHECKED}
+    assert fields == {"Full name": "Asha Rao", "I agree": CHECKED, "Send mail": UNCHECKED}
 
 
 def test_label_value_pairs_of_a_flat_form(tmp_path):
