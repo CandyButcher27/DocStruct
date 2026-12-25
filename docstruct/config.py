@@ -180,7 +180,11 @@ HEADER_MAX_WIDTH = 0.7          # unvalidated; of its column, for a heading in c
 HEADER_MIN_CAPITALS = 4         # unvalidated
 HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
 # Font-weight markers that signal emphasis (headers), beyond plain "bold".
-BOLD_FONT_MARKERS = ("bold", "black", "heavy", "semibold", "medium", "-medi")
+# "bx" fonts are the bold ones of LaTeX, whose names never say so. Headings of 100 papers
+# (tuning pages): word F1 0.638 to 0.709.
+BOLD_FONT_MARKERS = (
+    "bold", "black", "heavy", "semibold", "medium", "-medi", "cmbx", "sfbx", "ecbx", "cmssbx",
+)
 HEADER_BOLD_BONUS = 0.05        # confidence bump for bold headers
 GEOMETRY_CONFIDENCE_CEIL = 0.95
 FIGURE_BACKGROUND_RATIO = 0.8   # unvalidated; share of the page above which a graphic is its background
