@@ -85,24 +85,6 @@
    "made_charts",
    "indic"
   ],
-  "ppstructure": [
-   "scans_real",
-   "scans_made",
-   "tables_crops",
-   "tables_real",
-   "manuals",
-   "forms",
-   "figures",
-   "magazines",
-   "slides",
-   "mixed",
-   "made_tables",
-   "made_manuals",
-   "made_forms",
-   "made_slides",
-   "made_charts",
-   "indic"
-  ],
   "docling_tesseract": [
    "indic"
   ],
