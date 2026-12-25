@@ -3085,6 +3085,11 @@ bars ("next page", "contents") and small print alone at the very top are headers
 The tuning gain on the first set does not carry over to hidden pages: that part was fitting. Text lost: none. Scans do not
 change.
 
+**Retrieval** (Actions 51860550449, third corpus round of the night, all documents). No clear loss. Clear gains: Recall@5 by page
+on OHR-Bench +0.003 [+0.001, +0.005], recall within 2,000 words on UDA-QA +0.006 [+0.002, +0.011], MRR on MMLongBench-Doc
++0.009 [+0.000, +0.018]. FinanceBench leans down in Recall@5 (span -0.020 [-0.053, +0.010], region -0.027
+[-0.060, +0.003]) and up within 1,000 words (page +0.027 [-0.003, +0.061]); 150 questions cannot settle it.
+
 **Tried and dropped.** Any change of face as a heading (affiliations of papers). Taking every heading before a lower-case
 line for text.
 
