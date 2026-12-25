@@ -6,6 +6,7 @@ from docstruct.geometry.columns import group_rows
 from docstruct.geometry.detector import (
     _Line,
     _cluster_graphics,
+    _group_lines_into_blocks,
     _is_caption,
     _line_kind,
     _lines,
@@ -100,6 +101,33 @@ def test_chart_title_and_units_stop_before_ticks_and_legend(monkeypatch):
 def test_line_kind_header_by_size():
     assert _line_kind(_line(0, 100, size=18.0), body_median=10.0) == "header"
     assert _line_kind(_line(0, 100, size=10.5), body_median=10.0) == "body"
+
+
+def test_numbered_heading_wraps_in_smaller_bold_type():
+    lines = _lines([
+        [_word("IV.", 0, 0, 15, 10, font="Arial-Bold"), _word("FLOW THROUGH", 20, 0, 190, 10, font="Arial-Bold")],
+        [_word("POROUS MEDIA.", 0, 14, 90, 24, font="Arial-Bold")],
+        [_word("We compare the two models.", 0, 40, 200, 52, size=12)],
+    ])
+    blocks = _group_lines_into_blocks(lines, 12, 12)
+    assert [(b["kind"], len(b["lines"])) for b in blocks] == [("title", 2), ("body", 1)]
+
+
+def test_styled_number_does_not_promote_ocr_or_addresses():
+    for marker, drawn in [("3.2.", 0), ("3.2.", None), ("35", 0)]:
+        lines = _lines([[
+            dict(_word(marker, 0, 0, 20, 10, font="Times-Italic"), drawn=drawn),
+            dict(_word("South Avenue", 25, 0, 100, 10, font="Times-Italic"), drawn=drawn),
+        ]])
+        block, = _group_lines_into_blocks(lines, 12, 12)
+        assert block["kind"] == ("title" if marker.endswith(".") and drawn is not None else "body")
+
+
+def test_prompt_and_contents_entry_are_body_even_in_bold():
+    for text in (">>> print(value)", "2. First steps . . . . . 15"):
+        lines = _lines([[_word(text, 0, 0, 160, 10, font="Arial-Bold")]])
+        block, = _group_lines_into_blocks(lines, 10, 10)
+        assert block["kind"] == "body"
 
 
 def test_cluster_graphics_merges_overlap_and_keeps_separate():

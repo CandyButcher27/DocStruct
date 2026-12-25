@@ -164,6 +164,11 @@ GUTTER_MAX_SPLITS = 100
 LINE_Y_TOLERANCE = 3.0          # words within this vertical gap share a line
 PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
+# Rules on type and space for digital pages. Word F1 of headings on tuning pages, all together:
+# papers 0.709 to 0.954, manuals 0.778 to 0.833, reports 0.435 to 0.503. Single values not swept.
+HEADER_BOLD_RATIO = 0.999       # bold at the body size counts; 11.04 is not always 11.04
+HEADER_SMALL_TOP = 5            # type sizes from the top of the page; above it, small bold is a running header
+HEADER_ITALIC_MARKERS = ("italic", "oblique", "cmti", "-it")
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
 HEADER_LONG_RATIO = 1.3         # unvalidated; over HEADER_MAX_WORDS words, a heading is at least this large
@@ -176,6 +181,8 @@ HEADER_PLAIN_GAP = 0.8          # unvalidated; line heights of space above it
 CAPTION_MAX_WORDS = 60          # unvalidated; small print under a picture
 CAPTION_MAX_SIZE = 0.95         # unvalidated; of the body size
 CAPTION_MAX_GAP = 2.0           # unvalidated; type sizes below the picture
+# Captions without a number, found by their place at a picture (_picture_captions). Word F1 of captions
+# on reports: 0.065 to 0.468 (62 tuning pages), 0.029 to 0.511 (36 hidden ones). Single values not swept.
 CAPTION_IMAGE_AREA = 0.003  # minimum page share for a separate raster picture
 CAPTION_LINE_GAP = 0.8  # maximum gap in type sizes within a caption
 CAPTION_SHORT_WORDS = 14  # maximum words in a body-face caption

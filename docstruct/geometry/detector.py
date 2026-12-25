@@ -29,6 +29,7 @@ from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
 _log = logging.getLogger(__name__)
+_CODE_OR_CONTENTS_RE = re.compile(r"^>>>|^\.\.\. |(?:\.\s*){3,}\d+\s*$")
 
 
 @dataclass
@@ -116,7 +117,7 @@ def _line_kind(line: _Line, body_median: float) -> str:
     if (
         line.bold
         and len(line.words) <= config.HEADER_MAX_WORDS
-        and (body_median == 0 or line.size >= body_median)
+        and (body_median == 0 or line.size >= body_median * (1 if read else config.HEADER_BOLD_RATIO))
     ):
         return "header"
     return "body"
@@ -154,6 +155,18 @@ def _is_run_in_title(line: _Line, above: _Line | None, below: _Line | None, colu
     )
 
 
+def _is_numbered_title(line: _Line) -> bool:
+    """A section number with its dot, in bold or italic: "B. Anarchical A-terms"."""
+    face = line.words[0].get("fontname", "").lower()
+    return (
+        "." in line.text.split()[0]
+        and numbering_depth(line.text) is not None
+        and len(line.words) <= config.HEADER_RUN_MAX_WORDS
+        and _WORD_RE.search(line.text) is not None
+        and (line.bold or any(m in face for m in config.HEADER_ITALIC_MARKERS))
+    )
+
+
 def _is_title_line(line: _Line, column: _Line) -> bool:
     """A heading set in the size and weight of the text: capitals or a section number on
     a short line of its own."""
@@ -169,6 +182,29 @@ def _is_title_line(line: _Line, column: _Line) -> bool:
     middle = abs((line.x0 + line.x1) - (column.x0 + column.x1)) / 2
     centred = middle <= 2 * line.size and line.x0 - column.x0 > 2 * line.size
     return centred or numbering_depth(line.text) is not None
+
+
+def _is_styled_title(line: _Line, above: _Line | None, below: _Line | None, body_median: float, spaced: bool) -> bool:
+    """Headings that look unlike a title but are set apart by type and space."""
+    text = line.text.strip()
+    if spaced and line.bold and len(line.words) == 1 and text[:1].islower() and line.size > config.HEADER_SIZE_RATIO * body_median:
+        return True  # the name of a command
+    if below is None or len(line.words) > config.HEADER_MAX_WORDS:
+        return False
+    if spaced and len(text) == 1 and text.isupper() and (line.bold or below.text.startswith("\u2022")):
+        return True  # a letter of an index
+    # Bold in small type, over text that is no smaller. At the top it is a running header.
+    if not (
+        line.bold and _WORD_RE.search(text) and line.top > config.HEADER_SMALL_TOP * body_median
+        and line.size < config.HEADER_BOLD_RATIO * body_median and below.size >= line.size
+    ):
+        return False
+    if text.isupper():
+        return spaced or above is not None and above.bold and above.text.isupper()
+    return (
+        spaced and below.text[:1].isupper() and text[-1:].isalpha() and line.size < below.size
+        and line.words[0].get("fontname") == below.words[0].get("fontname")
+    )
 
 
 def _group_lines_into_blocks(
@@ -194,10 +230,29 @@ def _group_lines_into_blocks(
         above = lines[n - 1] if n else None
         below = lines[n + 1] if n + 1 < len(lines) else None
         far = above is None or line.top - above.bottom > config.PARAGRAPH_GAP_FACTOR * median_line_height
+        space = config.HEADER_PLAIN_GAP * median_line_height
+        spaced = above is None or line.top - above.bottom >= space
+        separated = spaced or below is not None and below.top - line.bottom >= space
         if _opens_caption(line, kind, far):
             kind = "caption"
         elif current and current["kind"] == "caption" and not far and line.size <= play * above.size:
             kind = "caption"
+        elif not read and (
+            _CODE_OR_CONTENTS_RE.search(line.text)
+            or below and re.search(r"\s\d+$", line.text) and re.search(r"(?:\.\s*){3,}", below.text)
+        ):
+            kind = "body"
+        elif not read and kind == "body" and _is_styled_title(line, above, below, body_median, spaced):
+            kind = "header"
+        elif not read and kind == "body" and separated and _is_numbered_title(line):
+            kind = "title"
+        elif (
+            not read and current and current["kind"] == "title" and not far
+            and numbering_depth(current["lines"][0].text) is not None
+            and above.bold and line.bold and line.text.isupper() and above.text.isupper()
+            and line.words[0].get("fontname") == above.words[0].get("fontname")
+        ):
+            kind = "title"  # its second line
         elif _is_title_line(line, column) or kind == "body" and _is_run_in_title(
             line, above, below, column, median_line_height
         ):
