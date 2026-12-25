@@ -19,6 +19,7 @@ like a text-extraction library rather than like its internals.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -33,6 +34,29 @@ from docstruct.utils.geometry import turn_back
 from docstruct.schema import Block, BoundingBox, Chunk, SectionPath
 
 _MD_ESCAPE_RE = re.compile(r"([#|*_`])")
+
+
+def table_to_html(rows, spans=None, header_rows=None) -> str:
+    attrs = {}
+    covered = set()
+    for span in spans or ():
+        r, c = span["row"], span["column"]
+        down, across = span["rows"], span["columns"]
+        attrs[r, c] = (f' rowspan="{down}"' if down > 1 else "") + (
+            f' colspan="{across}"' if across > 1 else ""
+        )
+        covered.update(
+            (i, j) for i in range(r, r + down) for j in range(c, c + across) if (i, j) != (r, c)
+        )
+    out = ["<table>"]
+    for r, row in enumerate(rows):
+        tag = "th" if r < (header_rows or 0) else "td"
+        out.append("<tr>")
+        for c, value in enumerate(row):
+            if (r, c) not in covered:
+                out.append(f"<{tag}{attrs.get((r, c), '')}>{html.escape(str(value or ''))}</{tag}>")
+        out.append("</tr>")
+    return "".join(out) + "</table>"
 
 
 def _escape_md(text: str) -> str:
@@ -137,6 +161,13 @@ class Document:
             block = by_id.get(chunk.source_block_ids[0]) if chunk.source_block_ids else None
             out.append((block.table_data if block else None, chunk.page_num, chunk.section_path))
         return out
+
+    @property
+    def tables_html(self) -> List[str]:
+        return [
+            table_to_html(b.table_data, b.table_spans, b.header_rows)
+            for b in self._ordered_blocks if b.table_data
+        ]
 
     @property
     def figures(self) -> List[Tuple[int, BoundingBox]]:

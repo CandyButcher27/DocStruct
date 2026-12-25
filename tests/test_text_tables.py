@@ -4,7 +4,7 @@ import random
 import time
 
 from docstruct.geometry.columns import group_rows
-from docstruct.geometry.tables import find_text_tables, text_grid
+from docstruct.geometry.tables import find_text_tables, text_grid, text_table
 
 EM = 10.0
 
@@ -81,6 +81,107 @@ def test_spanning_header_keeps_its_own_row():
     grid = text_grid(words)
     assert "Year ended December" in grid[0]
     assert grid[1:3] == [["", "2018", "2017", "2016"], ["Alpha", "10", "25", "31"]]
+
+
+def test_centred_parent_and_units_span_only_values():
+    words = _page([
+        ("",), ("", "2023", "2022", "2021"), ("",),
+        ("Alpha", "10", "25", "31"), ("Beta", "12", "21", "36"), ("Gamma", "11", "29", "30"),
+    ])
+    words += _write(380, 0, "Year") + _write(360, 26, "(in thousands)")
+    table = text_table(words)
+    assert table.header_rows == 3
+    assert table.data[0] == ["", "Year", "", ""]
+    assert table.spans == [dict(row=i, column=1, rows=1, columns=3) for i in (0, 2)]
+
+
+def test_statistics_are_values_and_keep_their_units():
+    words = _page([
+        ("Group", "Body weight gain", "Total food intake"),
+        ("C", "64.06 ± 4.18", "1108 ± 55.04"),
+        ("H", "94.86 ± 3.64*", "1405 ± 33.64*"),
+        ("HPF", "77.44 ± 2.26*", "1250 ± 34.50*"),
+    ])
+    assert _tables(words) == [(0, 3)]
+    assert text_grid(words)[1] == ["C", "64.06 ± 4.18", "1108 ± 55.04"]
+
+
+def test_narrow_gap_between_estimates():
+    words = _page([
+        ("Gene", "C/C (n = 7)", "HF/C (n = 7)"),
+        ("A", "118.10 ± 9.71", "60.31 ± 6.80**"),
+        ("B", "107.10 ± 5.45", "45.82 ± 4.28**"),
+        ("C", "164.68 ± 15.50", "80.29 ± 8.10**"),
+    ], columns=(200, 271))
+    assert text_grid(words)[1] == ["A", "118.10 ± 9.71", "60.31 ± 6.80**"]
+
+
+def test_stacked_header_lines_are_one_row_unless_they_span():
+    body = [("Alpha", "10,500", "25.10", "31.20"), ("Beta", "12,100", "21.40", "36.90"), ("Gamma", "9,900", "7.05", "3.20")]
+    words = _page([("",), ("", "Number", "Average", "Closing"), ("", "sold", "price", "price"), *body])
+    table = text_table(words + _right(400, 0, "Weighted"))
+    assert table.data[0] == ["", "Number sold", "Weighted Average price", "Closing price"]
+    assert (table.spans, table.header_rows) == ([], 1)
+
+    words = _page([("",), ("",), ("", "Number", "Price", "Number", "Price"), *[(*r, "1.5") for r in body]],
+                  columns=(200, 270, 340, 410))
+    table = text_table(words + _write(215, 0, "2003") + _write(355, 0, "2002"))
+    assert table.data[:2] == [["", "2003", "", "2002", ""], ["", "Number", "Price", "Number", "Price"]]
+    assert table.spans == [dict(row=0, column=c, rows=1, columns=2) for c in (1, 3)]
+
+
+def test_wrapped_label_that_goes_on_in_brackets():
+    words = _page([
+        ("Group", "ND", "DM"), ("Fat weight/tibia length", "0.4", "1.9"), ("(g per cm)",), ("Heart weight", "1.49", "1.52"),
+    ])
+    assert text_grid(words)[1] == ["Fat weight/tibia length (g per cm)", "0.4", "1.9"]
+
+
+def test_estimate_keeps_its_interval_across_a_narrow_gap():
+    words = _page([("Alpha", "", "", "0.04"), ("Beta", "", "", "0.22"), ("Gamma", "", "", "0.03")])
+    for i, interval in enumerate(("(1.08-1.53)", "(0.65-1.20)", "(0.91-1.15)")):
+        words += _write(300, 13 * i, "1.29") + _write(325, 13 * i, interval)
+    assert text_grid(words)[0] == ["Alpha", "1.29 (1.08-1.53)", "0.04"]
+
+
+def test_dollar_sign_read_as_a_letter_and_short_leaders_are_no_column():
+    words = _page([("Basic", "0.07", "0.16"), ("Diluted", "0.07", "0.16"), ("Total", "11.25", "12.40")])
+    words += _write(360, 0, "S") + _write(200, 13, "..")
+    assert text_grid(words) == [["Basic", "0.07", "S 0.16"], ["Diluted", "0.07", "0.16"], ["Total", "11.25", "12.40"]]
+
+
+def _left(lines, columns):
+    return [w for i, line in enumerate(lines) for x, t in zip(columns, line) if t for w in _write(x, 13 * i, t)]
+
+
+def test_tables_of_words():
+    places = [("Location", "Use", "Description"), ("Operations:",), ("Austin, Texas", "Owned", "Manufacturing facility"),
+              ("Johor, Malaysia", "Leased", "Manufacturing facility and offices"), ("Lyon", "Leased", "Laboratory"),
+              ("Singapore", "Owned", "Offices")]
+    assert _tables(_left(places, (50, 180, 260))) == [(0, 5)]
+    assert text_grid(_left(places, (50, 180, 260)))[1:3] == [["Operations:", "", ""], list(places[2])]
+
+    exhibits = [("10.9", "Registration rights agreement, dated as of"), ("", "February 5, among the initial purchasers"),
+                ("21", "List of subsidiaries of the registrant"), ("23.1", "Consent of the independent auditors"),
+                ("31.1", "Certification of the chief executive"), ("32.1", "Certification of the chief officer")]
+    assert _tables(_left(exhibits, (50, 100))) == [(0, 5)]
+    assert len(text_grid(_left(exhibits, (50, 100)))) == 5
+
+
+def test_lists_sections_and_prose_are_no_tables_of_words():
+    text = "licensee shall not be held to any of these terms"
+    marked = [(f"{i}.", text) for i in range(4, 11)]
+    numbered = [(str(i), text) for i in range(4, 11)]
+    sections = [(f"4.{i}", text) for i in range(1, 8)]
+    bullets = [("\u2022", "Short"), ("\u2022", "Also short")] * 4
+    prose = [(text, text)] * 8
+    for lines in (marked, numbered, sections, bullets, prose):
+        assert _tables(_left(lines, (50, 330 if lines is prose else 90))) == [], lines[0]
+
+
+def test_lines_of_a_table_without_labels_keep_apart():
+    words = _left([("Test", "Verdict"), ("", ""), ("", "NS"), ("", ""), ("", "Better")], (50, 200))
+    assert text_grid(words) == [["Test", "Verdict"], ["", "NS"], ["", "Better"]]
 
 
 def test_centred_section_heading_does_not_cut_the_table():

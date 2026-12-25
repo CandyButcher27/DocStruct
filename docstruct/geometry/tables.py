@@ -34,10 +34,14 @@ _NUMBER_RE = re.compile(
 _BLANK_RE = re.compile(rf"\$?(?:{_DASH}{{1,3}}|\*+)%?|N/?A|n/?a|N/?M|n/?m|\(X\)|nil")
 _CURRENCY_RE = re.compile(rf"\(?{_CURRENCY}\(?")
 _SUFFIX_RE = re.compile(r"[%)]+|\)%|pts?|bps")
-_LEADER_RE = re.compile(r"[.\u2026_ ]{3,}$|^[.\u00b7]$")
+_LEADER_RE = re.compile(r"[.\u2026_ ]{3,}$|^[.\u00b7]+$")
 _FOOTNOTE_RE = re.compile(r"\([a-z0-9]\)")
 _OPEN_ENDINGS = (",", "&", "/", "-", "\u2013", " and", " or", " of", " the", " to", " for", " in", " on")
-_YEAR_RE = re.compile(r"(?:19|20)\d\d(?:E|\(\w\))?")
+_LIST_MARK_RE = re.compile(r"[^\w\s]|[(\[]?\w{1,3}[.)\]]+")
+YEAR_RE = re.compile(r"(?:19|20)\d\d(?:E|\(\w\))?")
+_ESTIMATE_RE = re.compile(
+    rf"{_DASH}?[\d,.·]+%? *(?:± *[\d,.]+|[(\[] *[{_DASH[1:-1]}\d.,% ]+[)\]])[*†‡]*(?: *\(\w ?=? ?\d+\))?"
+)
 
 
 @dataclass
@@ -48,7 +52,8 @@ class _Cell:
 
     @property
     def number(self) -> bool:
-        return bool(_NUMBER_RE.fullmatch(self.text) or _BLANK_RE.fullmatch(self.text))
+        return bool(_NUMBER_RE.fullmatch(self.text) or _BLANK_RE.fullmatch(self.text)
+                    or _ESTIMATE_RE.fullmatch(self.text))
 
 
 def is_number(text: str) -> bool:
@@ -83,9 +88,17 @@ def _cells(row: Row, em: float, separators: List[Span] = ()) -> List[_Cell]:
                 gap >= config.TABLE_NARROW_GAP * em
                 and (
                     any(prev.x1 < hi and w["x0"] > lo for lo, hi in separators)
-                    or (prev.number and _starts_number(text) and not _FOOTNOTE_RE.fullmatch(text))
+                    or (
+                        prev.number
+                        and _starts_number(text)
+                        and not _FOOTNOTE_RE.fullmatch(text)
+                        and not _ESTIMATE_RE.fullmatch(f"{prev.text} {text}")
+                    )
                 )
             )
+            # OCR reads a dollar sign that stands apart from its number as an "S".
+            if len(cells) > 1 and prev.text in ("S", "s") and is_number(text):
+                wide = wide and gap > config.TABLE_CURRENCY_GAP * em
             if joins_next or suffix or not wide:
                 prev.x1 = w["x1"]
                 glue = "" if joins_next or suffix else " "
@@ -228,9 +241,12 @@ def _runs(rows: List[Row], cells: List[List[_Cell]], em: float) -> List[List[int
 
 
 def _header_start(
-    rows: List[Row], cells: List[List[_Cell]], first: int, floor: int, left: float, em: float
+    rows: List[Row], cells: List[List[_Cell]], first: int, floor: int, labels: float, left: float, em: float
 ) -> int:
-    """Index of the first header row above ``first``, not before ``floor``."""
+    """Index of the first header row above ``first``, not before ``floor``.
+
+    The labels end at ``labels`` and the values start at ``left``.
+    """
     start = first
     i = first - 1
     while i >= floor and first - i <= config.TABLE_MAX_HEADER_ROWS:
@@ -238,7 +254,9 @@ def _header_start(
             break
         row = cells[i]
         if any(c.x0 >= left - em for c in row):
-            if not all(c.x1 <= left or c.x0 >= left - em for c in row):
+            if not all(
+                c.x1 <= left or c.x0 >= left - em or len(row) > 1 and c.x0 >= labels for c in row
+            ):
                 break
             start = i
         elif not row or (
@@ -262,10 +280,102 @@ def find_text_tables(rows: List[Row], em: float) -> List[Tuple[int, int]]:
         if not _is_table(body, em):
             continue
         left = min(c.x0 for row in body for c in row[1:] if _is_value(c))
-        start = _header_start(rows, cells, run[0], floor, left, em)
+        labels = max(row[0].x1 for row in body)
+        start = _header_start(rows, cells, run[0], floor, labels, left, em)
         found.append((start, run[-1]))
         floor = run[-1] + 1
-    return found
+    return sorted(found + _word_tables(rows, em, found))
+
+
+def _is_word_table(rows: List[Row], strips: List[Span], em: float) -> bool:
+    """Columns that keep their edge, one of them of short words or, under a
+    header, of codes. Columns of prose are long, and a list has a mark before each entry."""
+    columns: List[Dict[int, _Cell]] = [{} for _ in range(len(strips) + 1)]
+    for i, row in enumerate(rows):
+        for w in row:
+            column = columns[sum(hi <= w["x0"] + 0.01 for _, hi in strips)]
+            if i in column:
+                column[i] = _Cell(column[i].x0, w["x1"], f"{column[i].text} {w['text']}")
+            else:
+                column[i] = _Cell(w["x0"], w["x1"], w["text"])
+    entries = [i for i in columns[0] if len(columns) == 2 or i in columns[1] or i in columns[2]]
+    full = [i for i in entries if all(i in c for c in columns[1:])]
+    if len(full) < config.TABLE_WORD_ROWS or 2 * len(full) < len(columns[0]):
+        return False
+    for column in columns[1:]:
+        edge = statistics.median(c.x0 for c in column.values())
+        aligned = sum(abs(c.x0 - edge) <= em / 2 for c in column.values())
+        if aligned < config.TABLE_WORD_ALIGNED * len(column):
+            return False
+
+    def share(column, test):
+        passed = sum(bool(test(column[i].text)) for i in full[1:])
+        return passed >= config.TABLE_WORD_ALIGNED * (len(full) - 1)
+
+    if 2 * sum(bool(_LIST_MARK_RE.fullmatch(columns[0][i].text)) for i in full) >= len(full):
+        return False
+    wide = min(hi - lo for lo, hi in strips) >= config.TABLE_BAND_GAP * em
+    if wide and any(
+        share(c, lambda t: len(t) <= config.TABLE_SHORT_CELL and re.fullmatch(r"\D*[^\W\d_]{3}\D*", t))
+        for c in columns[1:]
+    ):
+        return True
+    if not share(columns[0], lambda t: len(t) <= config.TABLE_SHORT_CELL and re.search(r"\d", t)):
+        return False
+    header = [column.get(0) for column in columns]
+    if all(c and not re.search(r"\d", c.text) for c in header):
+        return True
+    # Without a header: numbers that leave some out, unlike those of a list or of sections.
+    chapters = [int(m[1]) for i in full if (m := re.fullmatch(r"(\d{1,6})(?:\.\d+)*", columns[0][i].text))]
+    steps = [b - a for a, b in zip(chapters, chapters[1:])]
+    return len(chapters) == len(full) and min(steps) >= 0 and max(steps) > 1 and len(set(chapters)) > 2
+
+
+def _without(strips: List[Span], row: Row, width: float) -> List[Span]:
+    """What the words of one more row leave of the blank strips."""
+    for w in row:
+        strips = [
+            (lo, hi)
+            for x0, x1 in strips
+            for lo, hi in ([(x0, min(x1, w["x0"])), (max(x0, w["x1"]), x1)]
+                           if w["x0"] < x1 and w["x1"] > x0 else [(x0, x1)])
+            if hi - lo >= width
+        ]
+    return strips
+
+
+def _word_tables(rows: List[Row], em: float, found: List[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    """Ranges of rows, outside of ``found``, with blank strips between columns of words."""
+    tables: List[Tuple[int, int]] = []
+    width = config.TABLE_WORD_GAP * em
+    taken = {i for a, b in found for i in range(a, b + 1)}
+    start = 0
+    failed = [0, 0]  # the row that ended columns which made no table, and starts tried in them
+    while start < len(rows):
+        end = start
+        strips = [] if start in taken else _strips(rows[start:start + 1], width)
+        while strips:
+            left: List[Span] = []
+            if (
+                end + 1 < len(rows)
+                and end + 1 not in taken
+                and rows[end + 1][0]["top"] - rows[end][0]["top"] <= config.TABLE_ROW_GAP * em
+            ):
+                left = _without(strips, rows[end + 1], width)
+            if len(left) < len(strips):  # one column fewer from here on, or the end
+                last = end
+                while last > start and not any(w["x0"] >= strips[0][1] - 0.01 for w in rows[last]):
+                    last -= 1
+                if _is_word_table(rows[start:last + 1], strips, em):
+                    tables.append((start, last))
+                    end = last
+                    break
+            strips, end = left, end + 1
+        else:
+            failed = [end, failed[1] + 1 if end == failed[0] else 1]
+            end = start if failed[1] <= config.TABLE_MAX_HEADER_ROWS else max(start, end - 1)
+        start = end + 1
+    return tables
 
 
 def _strips(rows: List[Row], width: float) -> List[Span]:
@@ -337,23 +447,41 @@ def _is_band(rows, inside, middle, rules, em) -> bool:
 def _band_grid(rows: List[Row], em: float) -> List[List[str]] | None:
     """Grid of a table without numbers: its columns are the blank strips, and a line with
     nothing in the first column goes on with the row above."""
-    strips = _strips(rows, config.TABLE_BAND_GAP * em)
+    strips = _strips(rows, config.TABLE_WORD_GAP * em)
+    if not strips or not _is_word_table(rows, strips, em):
+        strips = _strips(rows, config.TABLE_BAND_GAP * em)
     if not strips:
         return None
     grid: List[List[str]] = []
+    above = 0.0
     for row in rows:
         cells = [""] * (len(strips) + 1)
         for w in row:
             column = sum(hi <= w["x0"] + 0.01 for _, hi in strips)
             cells[column] = f"{cells[column]} {w['text']}".strip()
-        if cells[0] or not grid:
+        pitch = row[0]["top"] - above
+        above = row[0]["top"]
+        wrapped = not any(cells[1:]) and cells[0][:1].islower()
+        if not grid or pitch > config.TABLE_WRAP_PITCH * em or cells[0] and not wrapped:
             grid.append(cells)
         else:
             grid[-1] = [f"{a}\n{b}".strip() for a, b in zip(grid[-1], cells)]
     return grid
 
 
+@dataclass
+class TableGrid:
+    data: list[list[str]]
+    spans: list[dict]
+    header_rows: int | None = None
+
+
 def text_grid(words: List[Word]) -> List[List[str]] | None:
+    table = text_table(words)
+    return table.data if table else None
+
+
+def text_table(words: List[Word]) -> TableGrid | None:
     """Cell grid of the words of one table: header rows, then one row per line.
 
     A label broken over several lines is one cell. A header that spans several columns
@@ -369,14 +497,20 @@ def text_grid(words: List[Word]) -> List[List[str]] | None:
     multi = [i for i, cells in enumerate(split) if len(cells) > 1]
     data = [i for i in multi if _has_number(split[i])]
     body = [
-        i for i in data if not all(_YEAR_RE.fullmatch(c.text) for c in split[i] if c.number)
+        i for i in data if not all(YEAR_RE.fullmatch(c.text) for c in split[i] if c.number)
     ]
     body = next((rows for rows in (body, data, multi) if len(rows) > 1), multi)
     if len(body) < 2 or 2 * len(data) < len(multi):
-        return _band_grid(rows, em)
-    separators = _separators([split[i] for i in sorted({*body, *data})], em)
+        grid = _band_grid(rows, em)
+        return TableGrid(grid, []) if grid else None
+    # A year over several columns stands between them; one year for each column helps.
+    widest = max(len(split[i]) for i in body)
+    separators = _separators(
+        [split[i] for i in sorted({*body, *data}) if i in body or len(split[i]) >= widest - 1], em
+    )
     if not separators:
-        return _band_grid(rows, em)
+        grid = _band_grid(rows, em)
+        return TableGrid(grid, []) if grid else None
     lines = [
         _Line([(c, *_covers(c, separators, em)) for c in _cells(row, em, separators)], row)
         for row in rows
@@ -384,14 +518,28 @@ def text_grid(words: List[Word]) -> List[List[str]] | None:
     header = body[0]
     while header and lines[header - 1].label_only:
         header -= 1  # a section heading that opens the body
-    merged = _merge_header(lines[:header], em) + _merge_wrapped(lines[header:], em)
+    while header + 1 < len(lines) and not any(
+        line.label or any(c.number for c, _, _ in line.cells[1:]) and line is not lines[header]
+        for line in lines[header:header + 2]
+    ):
+        header += 2  # a line of units under a line of misread years
+    head = _head_rows(lines[:header], lines[header:], separators, em)
+    merged = head + _merge_wrapped(lines[header:], em)
     grid: List[List[str]] = []
-    for line in merged:
+    spans = []
+    for r, line in enumerate(merged):
+        if r >= len(head) and (len(line.cells) > 1 or line.cells and line.cells[0][0].number):
+            line = _Line([(c, a, a) for c, a, _ in line.cells], line.row)
         out = [""] * (len(separators) + 1)
-        for cell, column, _ in line.cells:
+        ends = {}
+        for cell, column, end in line.cells:
             out[column] = f"{out[column]} {cell.text}".strip()
+            ends[column] = max(ends.get(column, column), end)
+        for column, end in sorted(ends.items()):
+            if column < end and not any(out[column + 1:end + 1]):
+                spans.append(dict(row=r, column=column, rows=1, columns=end - column + 1))
         grid.append(out)
-    return grid
+    return TableGrid(grid, spans, len(head))
 
 
 @dataclass
@@ -412,6 +560,156 @@ class _Line:
         return [(a, b) for _, a, b in self.cells if a != b]
 
 
+def _aligned(a: _Cell, b: _Cell, em: float) -> bool:
+    return min(abs(a.x0 - b.x0), abs(a.x1 - b.x1), abs(a.x0 + a.x1 - b.x0 - b.x1) / 2) <= em
+
+
+def _centre(cell: _Cell) -> float:
+    return (cell.x0 + cell.x1) / 2
+
+
+def _head_cells(line: _Line, under: Dict[int, _Cell], em: float) -> List[_Cell]:
+    """Cells of a header line, whose words may stand over a separator without being two."""
+    cells: List[_Cell] = []
+    fits = False
+    for cell, column, _ in line.cells:
+        on_edge = column in under and abs(cell.x0 - under[column].x0) <= config.TABLE_EDGE_PLAY * em
+        prev = cells[-1] if cells else None
+        if (
+            prev
+            and cell.x0 - prev.x1 < config.TABLE_HEAD_GAP * em
+            and not (fits and on_edge)
+            and not (prev.number and cell.number)
+        ):
+            cells[-1] = _Cell(prev.x0, cell.x1, f"{prev.text} {cell.text}")
+        else:
+            cells.append(cell)
+            fits = on_edge
+    return cells
+
+
+def _ranges(values: List[_Cell], near: List[Tuple[_Cell, int, int]], boxes: Dict[int, _Cell],
+            separators: List[Span], em: float, loose: bool, tight: bool):
+    """Columns each cell of a header line stands over, and whether it heads several cells.
+
+    A cell stands over several of the line below (``near``) when it reaches over them or
+    is centred on them. Of all the ways to share the columns out, the one that has the
+    most spanning headers, then the fewest columns without one, wins.
+    """
+    count = len(separators) + 1
+    owns = [_column(c, separators) for c in values]
+    # Headers over the left edge of the first of their columns.
+    starts = {a: c for c, a, _ in near}
+    complete = sum(b - a + 1 for _, a, b in near) == count - 1
+    if complete and len(near) > len(values) > 0 and owns[0] == 1:
+        ends = [o - 1 for o in owns[1:]] + [count - 1]
+        sizes = {b - a for a, b in zip(owns, ends)}
+        even = len(sizes) == 1 if len(values) > 1 else values[0].x1 > near[1][0].x0
+        if (loose or even) and all(
+            o in starts and abs(c.x0 - starts[o].x0) <= em / 2 for c, o in zip(values, owns)
+        ):
+            return [(a, b, a < b) for a, b in zip(owns, ends)]
+    options = []
+    for cell, own in zip(values, owns):
+        alone = [(own, own, False)]
+        for c, a, b in near:
+            if a < b and a <= own <= b and sum(a <= o <= b for o in owns) == 1 and _aligned(cell, c, em):
+                alone = [(a, b, False)]
+        found = []
+        for i, (left, a, _) in enumerate(near):
+            for right, _, b in near[i + 1:]:
+                if not a <= own <= b:
+                    continue
+                reaches = all(
+                    min(cell.x1, c.x1) - max(cell.x0, c.x0) >= (em / 2 if loose else (c.x1 - c.x0) / 2)
+                    for c in (left, right)
+                )
+                off = min(
+                    abs((x.x0 + y.x1) / 2 - _centre(cell))
+                    for x, y in ((left, right), (boxes.get(a, left), boxes.get(b, right)))
+                )
+                if reaches or off <= config.TABLE_SPAN_PLAY * em:
+                    found.append((a, b, True))
+        options.append(alone + found)
+
+    best = {0: (0, 0, [])}  # by last column: spanning headers, columns with a header, ranges
+    for ranges in options:
+        step = {}
+        for end, (spanning, filled, taken) in best.items():
+            for a, b, several in ranges:
+                score = spanning + several, filled + b - a + 1
+                if a > end and score > step.get(b, (-1, -1))[:2]:
+                    step[b] = (*score, taken + [(a, b, several)])
+        best = step
+    if not best:
+        return [(o, o, False) for o in owns]
+    _, filled, taken = max(best.values(), key=lambda v: v[:2])
+    full = filled == count - 1 and all(several for *_, several in taken) and not tight
+    for i, (cell, own) in enumerate(zip(values, owns)):
+        a, b, several = taken[i]
+        # A word over the middle one of three headers may be its first line.
+        if several and own in starts and not loose and not full and (
+            abs(_centre(cell) - _centre(starts[own])) <= em / 2
+        ):
+            taken[i] = options[i][0]
+    return taken
+
+
+def _head_rows(lines: List[_Line], body: List[_Line], separators, em: float):
+    """Rows of the header, from its lines: one for each level of a spanning header."""
+    boxes: Dict[int, _Cell] = {}
+    for line in body:
+        for c, a, b in line.cells:
+            if a == b:
+                box = boxes.setdefault(a, _Cell(c.x0, c.x1, ""))
+                box.x0, box.x1 = min(box.x0, c.x0), max(box.x1, c.x1)
+    rows: List[_Line] = []
+    near = sorted(((c, a, a) for a, c in boxes.items() if a), key=lambda n: n[1])
+    pitch = 0.0  # to the line below the one below, when both are lines of the same cells
+    above = body[0]
+    for line in reversed(lines):
+        cells = _head_cells(line, {**boxes, **{a: c for c, a, b in near if a == b}}, em)
+        labels = [c for c in cells if _column(c, separators) == 0]
+        values = [c for c in cells if _column(c, separators) > 0]
+        step = _pitch(line, above)
+        loose = bool(rows) and step > max(config.TABLE_WRAP_PITCH * em, config.TABLE_HEAD_SPACE * pitch)
+        tight = 0 < step <= config.TABLE_HEAD_SPACE * pitch
+        taken = _ranges(values, near, boxes, separators, em, loose, tight)
+        placed = [(c, a, b) for c, (a, b, _) in zip(values, taken)]
+        line = _Line([(c, 0, 0) for c in labels] + placed, line.row)
+        below = rows[0] if rows else None
+        close = step <= config.TABLE_WRAP_PITCH * em
+        joined = False
+        if (
+            below
+            and close
+            and not any(several for *_, several in taken)
+            and _stacked(line, below, em)
+            and not any(a <= y and x <= b and (a, b) != (x, y) for _, a, b in near for _, x, y in placed)
+        ):
+            rows[0] = _Line(line.cells + below.cells, line.row)
+            joined = True
+        else:
+            rows.insert(0, line)
+        pitch = step if joined else 0.0
+        if joined:
+            kept = [n for n in near if not any(a <= n[2] and n[1] <= b for _, a, b in placed)]
+            near = sorted(kept + placed, key=lambda n: n[1])
+        elif placed:
+            near = placed
+        above = line
+    for i in reversed(range(1, len(rows))):
+        upper, lower = rows[i - 1], rows[i]
+        if (
+            lower.label_only
+            and upper.label
+            and (lower.label.text[0].islower() or lower.label.text[0] == "(")
+            and _pitch(upper, lower) <= config.TABLE_WRAP_PITCH * em
+        ):
+            rows[i - 1:i + 1] = [_join(upper, lower)]
+    return rows
+
+
 def _pitch(upper: _Line, lower: _Line) -> float:
     return lower.row[0]["top"] - upper.row[0]["top"]
 
@@ -425,26 +723,10 @@ def _stacked(upper: _Line, lower: _Line, em: float) -> bool:
     above = {column: cell for cell, column, _ in upper.cells}
     pairs = [(above[column], cell) for cell, column, _ in lower.cells if column in above]
     return bool(pairs) and all(
-        not _YEAR_RE.fullmatch(a.text)
-        and min(abs(a.x0 - b.x0), abs(a.x1 - b.x1), abs(a.x0 + a.x1 - b.x0 - b.x1) / 2) <= em
+        not YEAR_RE.fullmatch(a.text)
+        and _aligned(a, b, em)
         for a, b in pairs
     )
-
-
-def _merge_header(lines: List[_Line], em: float) -> List[_Line]:
-    """Join stacked header lines, keeping apart the levels of a spanning header."""
-    merged: List[_Line] = []
-    for line in lines:
-        if (
-            merged
-            and merged[-1].spans == line.spans
-            and _stacked(merged[-1], line, em)
-            and _pitch(merged[-1], line) <= config.TABLE_WRAP_PITCH * em
-        ):
-            merged[-1] = _join(merged[-1], line)
-        else:
-            merged.append(line)
-    return merged
 
 
 def _merge_wrapped(lines: List[_Line], em: float) -> List[_Line]:
@@ -455,7 +737,7 @@ def _merge_wrapped(lines: List[_Line], em: float) -> List[_Line]:
         if not a or not b or _pitch(upper, lower) > config.TABLE_WRAP_PITCH * em:
             return False
         return not a.text.endswith(":") and (
-            b.text[0].islower() or a.text.endswith(_OPEN_ENDINGS)
+            b.text[0].islower() or b.text[0] == "(" or a.text.endswith(_OPEN_ENDINGS)
         )
 
     merged: List[_Line] = []
@@ -469,7 +751,12 @@ def _merge_wrapped(lines: List[_Line], em: float) -> List[_Line]:
             above
             and line.label_only
             and continues(above, line)
-            and (line.label.text[0].islower() or i + 1 == len(lines) or not continues(line, lines[i + 1]))
+            and (
+                line.label.text[0].islower()
+                or line.label.text[0] == "("
+                or i + 1 == len(lines)
+                or not continues(line, lines[i + 1])
+            )
         ):
             merged[-1] = _join(merged[-1], line)
         elif (

@@ -21,6 +21,26 @@ def _count(doc, word):
     return " ".join(b.text or "" for b in doc.blocks).split().count(word)
 
 
+def test_ruled_spans_preserve_real_blanks_and_escape_html(tmp_path):
+    doc = _parse(
+        tmp_path,
+        _rules([72, 200, 500], [700, 670, 610]),
+        b"350 610 m 350 670 l S 200 640 m 500 640 l S\n",
+        text(80, 680, "Name"), text(210, 680, "A & B"),
+        text(80, 650, "Long"), text(210, 650, "4"), text(360, 650, "7"),
+        text(360, 620, "2"),
+    )
+    block, = [b for b in doc.blocks if b.label == "table"]
+    assert block.table_data == [["Name", "A & B", ""], ["Long", "4", "7"], ["", "", "2"]]
+    assert block.table_spans == [
+        dict(row=0, column=1, rows=1, columns=2), dict(row=1, column=0, rows=2, columns=1)
+    ]
+    assert doc.tables_html == [
+        '<table><tr><th>Name</th><th colspan="2">A &amp; B</th></tr>'
+        '<tr><td rowspan="2">Long</td><td>4</td><td>7</td></tr><tr><td></td><td>2</td></tr></table>'
+    ]
+
+
 def test_footnotes_tight_under_a_table_are_kept(tmp_path):
     rows = [600 - 14 * i for i in range(7)]
     doc = _parse(

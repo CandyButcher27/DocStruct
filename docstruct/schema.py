@@ -77,6 +77,10 @@ class Block:
     # Every part of a block that goes on over a page break, the first one included:
     # {"page": 0-based page, "bbox": [x0, y0, x1, y1], "lines": lines of text}.
     parts: list[dict] | None = None
+    # Cells of ``table_data`` over more than one place: {"row", "column", "rows", "columns"}.
+    # The other places they cover hold "".
+    table_spans: list[dict] | None = None
+    header_rows: int | None = None  # rows at the top of ``table_data`` that are the head
 
     @property
     def last_page(self) -> int:

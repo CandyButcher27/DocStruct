@@ -106,6 +106,14 @@ _LAYOUT_CONFIG_KEYS = (
     "TABLE_ROW_GAP",
     "TABLE_MAX_HEADER_ROWS",
     "TABLE_WRAP_PITCH",
+    "TABLE_SPAN_PLAY",
+    "TABLE_HEAD_SPACE",
+    "TABLE_HEAD_GAP",
+    "TABLE_EDGE_PLAY",
+    "TABLE_CURRENCY_GAP",
+    "TABLE_WORD_ROWS",
+    "TABLE_WORD_GAP",
+    "TABLE_WORD_ALIGNED",
     "FORM_TEXT_SIZE",
     "FORM_GAP",
     "FORM_LABEL_WORDS",
@@ -178,6 +186,7 @@ def layout_config_fingerprint() -> str:
     """Short hash of everything besides the PDF that can change block output: the
     config values and the versions docs/API.md lists as limits of determinism."""
     versions = (
+        2,  # Block table span and header metadata
         docstruct.__version__,
         pdfplumber.__version__,
         pdfminer.__version__,
