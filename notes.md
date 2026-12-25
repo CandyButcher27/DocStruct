@@ -2954,3 +2954,40 @@ Real Indian pages with pictures are not tested, since no labelled ones are at ha
 The held-out scores are what pointed to this bug, so these blocks are no longer fully unseen.
 
 **Kept.**
+
+## Stage 53 -- headers and footers of one and two pages (2026-12-26)
+
+**Why.** Stage 51: 0.474 of the header and footer words of magazines were kept out of the text, Docling
+0.859. With fewer than three pages nothing repeats, so only the rules for a lone page decide. On tuning
+pages the misses were lines of more than 10 words, lines a little taller than the text, and, in 35 cases,
+a header that the reader had joined to the block of text below it.
+
+**What.** On documents under `FURNITURE_MIN_PAGES` pages: a first or last line with a page number is
+split off its block; longer lines with a publication number, or a date and another number, count; a line
+that reads as a sentence stays. Longer documents take none of the new rules.
+
+**Chosen on** 100 tuning pages: kept out 0.436 to 0.825 on scans, 0.740 to 0.989 on digital pages, text
+lost unchanged (0.0001 and 0.0007).
+
+**Held-out pages** (1,018, PaddleOCR, Actions 51830299101 and 51830370604), share kept out:
+
+| Pages | before | now | difference | Docling |
+|---|---|---|---|---|
+| Magazines | 0.474 | 0.656 | +0.182 [+0.051, +0.320] | 0.859 |
+| Mixed | 0.460 | 0.643 | +0.183 [+0.103, +0.273] | 0.943 |
+| Made scans | 0.411 | 0.675 | +0.265 [+0.183, +0.349] | 0.956 |
+| Manuals | 0.756 | 0.804 | +0.048 [+0.018, +0.085] | 0.961 |
+| Slides | 0.038 | 0.175 | +0.137 [+0.000, +0.333] | 0.426 |
+| Reports | 0.667 | 0.685 | +0.018 [-0.053, +0.090] | 0.890 |
+
+No other measure moves clearly. The largest drops are headings of mixed pages (0.616 to 0.605) and their order
+(0.848 to 0.841), both within the margin of error. Still clearly behind Docling.
+
+**Known loss.** A heading such as "50 Years of Innovation" at the edge of a page looks the same as
+"44 Running Title" and goes out. Protecting such headings as well was tried: magazines fell to 0.555,
+so it was dropped. Of 14 made-up lines that must stay in the text, 5 are thrown out, 4 of them also before
+this change: a numbered section marked as text, the date line of a letter, an address, a closing line.
+
+These held-out pages have now been scored for several candidates, so they are no longer fully unseen.
+
+**Kept.**

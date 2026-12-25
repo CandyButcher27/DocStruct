@@ -322,6 +322,13 @@ FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and t
 FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
 FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
 FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
+# Short PDFs, measured on the scan and digital tuning pages after text extraction.
+FURNITURE_LONG_WORDS = 20  # word count of whole publication lines including issue and date
+FURNITURE_MAX_LINES = 2  # wrapped publication details and page numbers on the tuning pages
+FURNITURE_MIN_DIGITS = 2  # mixed-case running lines with folios such as 33 and 41
+FURNITURE_NUMBERED_MARGIN = 0.135  # page height share reaching the numbered book and journal lines
+FURNITURE_LINE_HEIGHT = 0.02  # page height share of small print when body text is sparse
+FURNITURE_MASTHEAD_HEIGHT = 0.026  # page height share of dated magazine and all-caps book headers
 FURNITURE_MIN_PAGES = 3
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 

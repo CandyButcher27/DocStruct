@@ -271,7 +271,9 @@ says where DocStruct stands against that tool.
   (by 0.042, unclear), and DocStruct more whole words (by 0.107). The first run of this row gave
   DocStruct 0.688: it threw away words that Tesseract was unsure of. That was fixed after the comparison, on other
   images, and only this row was run again.
-- **Headers and footers leak into the text of magazines**: 0.474 of them are kept out, against 0.859 for Docling.
+- **Headers and footers still leak into the text of magazines**: 0.656 of them are kept out, against 0.859 for Docling.
+  It was 0.474 in this comparison and was improved afterwards. The table is from before that change, which moves its
+  numbers for DocStruct by 0.007 at most.
 - On real pages with tables, DocStruct passes 0.583 of the cell tests, Docling 0.782, PP-StructureV3 0.723.
 - The language row has 15 languages, English and Nepali among them, and PP-StructureV3 reads 8 of them. Docling
   ran with Tesseract there.
