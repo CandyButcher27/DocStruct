@@ -85,24 +85,27 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install
+        timeout-minutes: 25
         run: |
           pip install -q uv
           export UV_SYSTEM_PYTHON=1 UV_TORCH_BACKEND=cpu
           uv pip install -q numpy pillow pyarrow huggingface_hub pypdfium2 rapidfuzz apted
-          tesseract() { sudo apt-get update -q >/dev/null; sudo apt-get install -y -q tesseract-ocr tesseract-ocr-all poppler-utils libgl1 >/dev/null; }
+          # The package mirror sometimes hangs.
+          apt() { for i in 1 2 3; do sudo timeout -k 5 60 apt-get update -q >/dev/null && sudo timeout -k 5 240 apt-get install -y -q "$@" >/dev/null && return; sudo dpkg --configure -a; done; return 1; }
+          tesseract() { apt tesseract-ocr tesseract-ocr-all poppler-utils libgl1; }
           case "${{ matrix.system }}" in
             docstruct_paddle|bare_paddle) uv pip install -q -e ".[ocr]" ;;
             docstruct_tesseract|bare_tesseract) tesseract; uv pip install -q -e ".[ocr]" ;;
             docling) uv pip install -q docling onnxruntime ;;  # its first choice for RapidOCR; the torch one fails to load
             docling_tesseract) tesseract; uv pip install -q docling ;;
             unstructured) tesseract; uv pip install -q "unstructured[pdf]" ;;
-            ppstructure) sudo apt-get update -q >/dev/null; sudo apt-get install -y -q libgl1 >/dev/null
+            ppstructure) apt libgl1
                          uv pip install -q paddlepaddle "paddleocr[doc-parser]" "tokenizers<1" ;;  # 1.0 dropped a call that paddlex makes
             pymupdf4llm) tesseract; uv pip install -q pymupdf4llm rapidocr onnxruntime ;;
             easyocr) uv pip install -q easyocr ;;
           esac
           uv pip freeze | grep -iE "^(docling|docling-core|unstructured|unstructured-inference|paddleocr|paddlex|paddlepaddle|pymupdf|pymupdf4llm|easyocr|rapidocr|onnxruntime|torch|transformers|numpy)==" | tee versions.txt
-          (tesseract --version 2>/dev/null || true) | head -1
+          (command tesseract --version 2>/dev/null || true) | head -1
       - uses: actions/cache/restore@v4
         with:
           path: .cache/compare/data
