@@ -171,7 +171,7 @@ def _table_html(tags, cells) -> str:
     texts = iter(re.sub(r"<[^>]*>", "", "".join(c["tokens"])).strip() for c in cells)
     # Tags come as "<td>", "</td>" or in pieces: "<td", ' colspan="2"', ">", "</td>".
     return "<table>" + re.sub(
-        r"(<t[dh][^>]*>)", lambda m: m.group(1) + html.escape(html.unescape(next(texts, ""))), "".join(tags)
+        r"(<t[dh]\b[^>]*>)", lambda m: m.group(1) + html.escape(html.unescape(next(texts, ""))), "".join(tags)
     ) + "</table>"
 
 
