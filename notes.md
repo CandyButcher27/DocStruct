@@ -2876,7 +2876,7 @@ level when it lies within; else unclear. Failures are counted apart.
 **Changed after the smoke runs, before the full run.** OmniDocBench pages with Chinese text are
 out, though labelled English. Pages with a display formula get no word F1, since the gold has no
 plain text for it. Docling needs `onnxruntime`, PP-StructureV3 needs `tokenizers<1` and oneDNN off;
-without these both fail on every page. For Indian languages PP-StructureV3 gets its newer reader and
+without these both fail on every page. For Indian languages PP-StructureV3 gets its newer (v5) reader and
 no page flattening: its default garbled a Hindi test page. It needs over 16 GB on large scans, so
 the runner has swap; a page that still runs out counts as failed.
 

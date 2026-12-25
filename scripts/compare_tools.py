@@ -128,6 +128,7 @@ def unstructured(path, languages):
 _PADDLE = {"doc_title": "heading", "paragraph_title": "heading", "figure_title": "caption", "table_title": "caption",
            "chart_title": "caption", "figure_table_chart_title": "caption", "table": "table", "header": "furniture",
            "footer": "furniture", "number": "furniture", "header_image": "furniture", "footer_image": "furniture"}
+_READERS = {"ta": "ta", "te": "te", "ur": "arabic"}
 PADDLE_LANGUAGES = {"en", "hi", "mr", "ne", "sa", "ta", "te", "ur"}
 
 
@@ -139,7 +140,8 @@ def _ppstructure(language):
     # Its defaults for Indian languages are an older reader and a page flattening that garbles
     # short pictures. This is the better setting, to its advantage.
     better = {} if language == "en" else {
-        "ocr_version": "PP-OCRv5", "use_doc_unwarping": False, "use_doc_orientation_classify": False}
+        "text_recognition_model_name": _READERS.get(language, "devanagari") + "_PP-OCRv5_mobile_rec",
+        "text_detection_model_name": "PP-OCRv5_server_det", "use_doc_unwarping": False, "use_doc_orientation_classify": False}
     return PPStructureV3(lang=language, device="cpu", enable_mkldnn=False, **better)
 
 
