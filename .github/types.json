@@ -1,35 +1,12 @@
 {
-  "base": "9e638fb",
+  "base": "9e638fbc777c2900aa6c039c6849acb643947e63",
   "jobs": [
-    {
-      "suite": "pages",
-      "backend": "paddleocr",
-      "limit": 20
-    },
-    {
-      "suite": "pages",
-      "backend": "tesseract",
-      "limit": 20
-    },
-    {
-      "suite": "layout",
-      "backend": "none",
-      "limit": 40
-    },
-    {
-      "suite": "tables",
-      "backend": "paddleocr",
-      "limit": 40
-    },
-    {
-      "suite": "indic",
-      "backend": "paddleocr",
-      "limit": 25
-    },
-    {
-      "suite": "indic",
-      "backend": "tesseract",
-      "limit": 25
-    }
+    {"suite": "pages", "backend": "paddleocr", "limit": 20},
+    {"suite": "pages", "backend": "tesseract", "limit": 20},
+    {"suite": "layout", "backend": "none", "limit": 40},
+    {"suite": "tables", "backend": "paddleocr", "limit": 40},
+    {"suite": "forms", "backend": "paddleocr", "limit": 40},
+    {"suite": "indic", "backend": "paddleocr", "limit": 25},
+    {"suite": "indic", "backend": "tesseract", "limit": 25}
   ]
 }

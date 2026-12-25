@@ -1,0 +1,164 @@
+"""Form fields: what was typed or ticked in a fillable form, and "label: value" pairs.
+
+The content of a fillable field is stored beside the page, not on it, so reading the page
+alone returns an empty form. The same goes for text that a PDF viewer lets one type
+anywhere on a page. Both are put on the page here, at the place where a viewer shows them.
+"""
+
+from __future__ import annotations
+
+import statistics
+from typing import Any, Dict, List, Optional, Tuple
+
+from pdfminer.pdftypes import resolve1
+from pdfminer.psparser import PSLiteral
+from pdfminer.utils import decode_text
+
+from docstruct import config
+from docstruct.geometry.tables import group_rows
+
+CHECKED, UNCHECKED = "\u2611", "\u2610"
+_HIDDEN = 1 << 1
+_PUSH_BUTTON = 1 << 16
+
+
+def _inherited(field: dict, key: str) -> Any:
+    """A value of a field, which may be written on one of its parents."""
+    for _ in range(8):
+        if key in field:
+            return resolve1(field[key])
+        parent = resolve1(field.get("Parent"))
+        if not isinstance(parent, dict):
+            return None
+        field = parent
+    return None
+
+
+def _string(value: Any) -> str:
+    value = resolve1(value)
+    if isinstance(value, PSLiteral):
+        value = value.name
+    if isinstance(value, list):
+        return ", ".join(filter(None, map(_string, value)))
+    if isinstance(value, bytes):
+        value = decode_text(value)
+    return value.replace("\r\n", "\n").replace("\r", "\n").strip() if isinstance(value, str) else ""
+
+
+def _field_value(field: dict) -> Optional[str]:
+    kind = _string(_inherited(field, "FT"))
+    if kind == "Btn":
+        if int(_inherited(field, "Ff") or 0) & _PUSH_BUTTON:
+            return None
+        state = _string(field.get("AS")) or _string(_inherited(field, "V"))
+        return UNCHECKED if state in ("", "Off") else CHECKED
+    return _string(_inherited(field, "V")) if kind in ("Tx", "Ch") else None
+
+
+def _write(page, text: str, annot: dict) -> None:
+    """Put text on the page, inside the box of an annotation, a character object per word."""
+    lines = text.split("\n")
+    height = annot["bottom"] - annot["top"]
+    size = max(min(0.75 * height / len(lines), config.FORM_TEXT_SIZE), 1.0)
+    chars = page.objects.setdefault("char", [])
+    # One line stands in the middle of its field, several start at the top.
+    top = (annot["top"] + annot["bottom"] - size) / 2 if len(lines) == 1 else annot["top"]
+    for n, line in enumerate(lines):
+        words = line.split()
+        advance = min(size / 2, (annot["x1"] - annot["x0"]) / max(len(" ".join(words)), 1))
+        x = annot["x0"]
+        for word in " ".join(words).replace(" ", "\0 \0").split("\0"):
+            y0, x1 = top + n * 1.2 * size, x + advance * len(word)
+            chars.append({
+                "object_type": "char", "text": word, "fontname": "Form", "size": round(size, 1),
+                "upright": True, "x0": x, "x1": x1, "top": y0, "bottom": y0 + size,
+                "doctop": y0 + page.initial_doctop, "y0": page.height - y0 - size,
+                "y1": page.height - y0, "width": x1 - x, "height": size,
+            })
+            x = x1
+
+
+def read_annotations(page) -> Tuple[List[dict], List[str]]:
+    """Write the fields of a page on it. Returns the fields, and the notes pinned to it."""
+    fields: List[dict] = []
+    notes: List[str] = []
+    for annot in page.annots:
+        data = annot.get("data") or {}
+        if int(resolve1(data.get("F")) or 0) & _HIDDEN:
+            continue
+        kind = _string(data.get("Subtype"))
+        if kind == "Text":
+            if note := _string(data.get("Contents")):
+                notes.append(note)
+        elif kind == "FreeText":
+            if text := _string(data.get("Contents")):
+                _write(page, text, annot)
+        elif kind == "Widget":
+            value = _field_value(data)
+            if value is None:
+                continue
+            if value:
+                _write(page, value, annot)
+            name = _string(_inherited(data, "TU")) or _string(_inherited(data, "T"))
+            box = [round(annot[k], 1) for k in ("x0", "top", "x1", "bottom")]
+            fields.append({"name": name, "value": value, "page": page.page_number - 1, "bbox": box})
+    return fields, notes
+
+
+def _segments(row: List[dict], em: float) -> List[List[dict]]:
+    """Words of a row, cut at wide gaps and after a word that ends with a colon."""
+    out: List[List[dict]] = []
+    for word in row:
+        if (
+            not out
+            or out[-1][-1]["text"].endswith(":")
+            or word["x0"] - out[-1][-1]["x1"] > config.FORM_GAP * em
+        ):
+            out.append([])
+        out[-1].append(word)
+    return out
+
+
+def _span(words: List[dict]) -> List[float]:
+    return [min(w["x0"] for w in words), min(w["top"] for w in words),
+            max(w["x1"] for w in words), max(w["bottom"] for w in words)]
+
+
+def find_pairs(page) -> List[dict]:
+    """The "label: value" pairs of a page, if it has as many as a form has.
+
+    The value stands to the right of its label or, in a form with boxes, below it.
+    """
+    words = [w for w in page.filter(lambda o: o.get("upright", True)).extract_words() if w["text"].strip()]
+    if not words:
+        return []
+    em = statistics.median(w["bottom"] - w["top"] for w in words)
+    rows = [_segments(row, em) for row in group_rows(words)]
+
+    def is_label(segment: List[dict]) -> bool:
+        return segment[-1]["text"].endswith(":") and len(segment) <= config.FORM_LABEL_WORDS
+
+    pairs = []
+    for n, row in enumerate(rows):
+        for i, label in enumerate(row):
+            if not is_label(label):
+                continue
+            value: List[dict] = []
+            for segment in row[i + 1:]:
+                if is_label(segment):
+                    break
+                value += segment
+            if not value and n + 1 < len(rows):
+                x0, _, _, bottom = _span(label)
+                value = next((
+                    s for s in rows[n + 1]
+                    if not is_label(s) and abs(s[0]["x0"] - x0) <= 2 * em and s[0]["top"] - bottom <= 1.5 * em
+                ), [])
+            if value:
+                pairs.append({
+                    "name": " ".join(w["text"] for w in label).rstrip(" :"),
+                    "value": " ".join(w["text"] for w in value),
+                    "page": page.page_number - 1,
+                    "bbox": [round(v, 1) for v in _span(label + value)],
+                })
+    return pairs if len(pairs) >= config.FORM_MIN_PAIRS else []

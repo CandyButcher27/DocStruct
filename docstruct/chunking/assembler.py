@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import math
 import re
+import statistics
 from collections import defaultdict
 from dataclasses import replace
 from typing import Dict, List, Optional, Set, Tuple
@@ -173,6 +174,20 @@ def _table_context(ordered: List[Block], index: int) -> List[Block]:
     return context
 
 
+def _is_slides(ordered: List[Block]) -> bool:
+    """Pages wider than high that hold few words, as a presentation saved as PDF."""
+    words: Dict[int, int] = defaultdict(int)
+    wide: Dict[int, bool] = {}
+    for block in ordered:
+        words[block.page_num] += len((block.text or "").split())
+        wide[block.page_num] = block.bbox.page_width >= config.SLIDE_MIN_ASPECT * block.bbox.page_height
+    return (
+        bool(words)
+        and 2 * sum(wide.values()) > len(wide)
+        and statistics.median(words.values()) <= config.SLIDE_MAX_WORDS
+    )
+
+
 def _snapshot(section: SectionPath) -> SectionPath:
     return SectionPath(section.h1, section.h2, section.h3)
 
@@ -303,7 +318,11 @@ def build_chunks(
     def boundary_flush() -> None:
         flush_text(keep_overlap=config.OVERLAP_ON_BOUNDARY, force=False)
 
+    slides = _is_slides(ordered)
     for index, block in enumerate(ordered):
+        if slides and buffer and block.page_num != buffer[-1].page_num:
+            if _token_count(buffer) >= config.SLIDE_MIN_WORDS:
+                flush_text()
         if block.label == "header":
             # A running header on a bibliography page does not end the bibliography,
             # nor does a lower-level heading (often a misread entry) that is followed
@@ -311,7 +330,8 @@ def build_chunks(
             if refs_level is not None and block.block_id in running_lines:
                 skip_reference(block)
                 continue
-            boundary_flush()
+            if not slides:
+                boundary_flush()
             name = (block.text or "").strip()
             level = levels.get(block.block_id, config.HEADER_LEVELS)
             if refs_level is not None and (
@@ -353,7 +373,8 @@ def build_chunks(
 
         elif block.label == "figure":
             context = captions.get(block.block_id, [])
-            if context or len((block.text or "").split()) >= config.FIGURE_MIN_CHUNK_WORDS:
+            labels = len((block.text or "").split())
+            if context or labels >= config.FIGURE_MIN_CHUNK_WORDS and not slides:
                 lead = "".join(f"{b.text}\n" for b in context)
                 emit("figure_caption" if context else "figure", f"{lead}{block.text or ''}", [block, *context])
             else:

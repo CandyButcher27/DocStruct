@@ -224,6 +224,15 @@ TABLE_MISRULED_CELLS = 3
 # between columns at least this wide (word heights) from the first rule to the last.
 TABLE_BAND_PLAY = 5.0  # unvalidated
 TABLE_BAND_GAP = 1.0  # unvalidated
+# Forms
+FORM_TEXT_SIZE = 11.0  # points, at most, for the text of a fillable field
+FORM_GAP = 1.0  # unvalidated; word heights between two entries on one row
+FORM_LABEL_WORDS = 8  # unvalidated
+FORM_MIN_PAIRS = 3  # unvalidated; fewer "label: value" pairs on a page are ordinary prose
+# Slides: landscape pages with few words. Each becomes one chunk.
+SLIDE_MIN_ASPECT = 1.2  # unvalidated; width over height
+SLIDE_MAX_WORDS = 150  # unvalidated; median per page
+SLIDE_MIN_WORDS = 8  # unvalidated; a slide with fewer opens the next one
 # Finding table cells is quadratic in ruled-line intersections, so one 2 KB page with a
 # 120x120 grid took 32 s. Above this many merged lines, or this many intersections, a page
 # gets no table detection: its text is kept as text blocks and a warning is logged.

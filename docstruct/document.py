@@ -158,6 +158,12 @@ class Document:
         """Chunks of one kind: ``text``, ``table``, ``figure_caption``, ``abstract``."""
         return [c for c in self.chunks if c.chunk_type == chunk_type]
 
+    @property
+    def fields(self) -> List[Dict]:
+        """Form entries, each with name, value, page and bbox: the fields of a fillable
+        form, or the "label: value" pairs of a page laid out as a form."""
+        return [{**f, "page": f["page"] + 1} for f in self.diagnostics.get("fields") or []]
+
     def records(self) -> List[Dict]:
         """The chunks as plain dictionaries, each with the places it was read from.
 
@@ -185,6 +191,14 @@ class Document:
                         "bbox": [round(v, 1) for v in turn_back(part["bbox"], skew, box)],
                         "type": block.label,
                     })
+            entries = {
+                f["name"]: f["value"] for f in self.fields if f["name"] and any(
+                    r["page"] == f["page"]
+                    and r["bbox"][0] <= f["bbox"][2] and f["bbox"][0] <= r["bbox"][2]
+                    and r["bbox"][1] - 1 <= (f["bbox"][1] + f["bbox"][3]) / 2 <= r["bbox"][3] + 1
+                    for r in regions
+                )
+            }
             metadata = {k: v for k, v in chunk.metadata.items() if k not in ("h1", "h2", "h3")}
             out.append({
                 "id": chunk.chunk_id,
@@ -193,7 +207,7 @@ class Document:
                 "section": [name for name in (path.h1, path.h2, path.h3) if name],
                 "page_start": chunk.page_num + 1,
                 "page_end": last + 1,
-                "metadata": {"source": self.path, **metadata},
+                "metadata": {"source": self.path, **metadata, **({"fields": entries} if entries else {})},
                 "source_regions": regions,
             })
         return out

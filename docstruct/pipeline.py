@@ -14,7 +14,7 @@ from typing import Callable, Dict, List, Optional
 
 from docstruct import config as _config
 from docstruct.errors import load_page, open_pdf
-from docstruct.schema import Block, Chunk, Proposal
+from docstruct.schema import Block, BoundingBox, Chunk, ConfidenceBreakdown, Proposal
 from docstruct.geometry import detector as geometry_detector
 from docstruct.ocr import read_page
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
@@ -22,6 +22,7 @@ from docstruct.reading_order import assign_reading_order, attach_captions
 from docstruct.extraction.text_extractor import attach_scripts, is_mostly_rotated, populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
 from docstruct.utils.page_objects import use_slim_objects
+from docstruct.extraction.forms import find_pairs, read_annotations
 from docstruct.extraction.furniture import mark_page_furniture
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
@@ -107,6 +108,8 @@ def run_pipeline(
     all_blocks: List[Block] = []
     rotated_pages: List[int] = []
     read_pages: Dict[int, dict] = {}
+    fields: List[dict] = []
+    note_blocks: List[Block] = []
 
     # One pass: pdfplumber parses a page lazily and then holds every object on it, so
     # detection and extraction share that parse and the page is released afterwards.
@@ -121,6 +124,8 @@ def run_pipeline(
             if images is not None:
                 if (done := read_page(page, page_num, images)) is not None:
                     read_pages[page_num] = done
+            page_fields, notes = read_annotations(page)
+            fields += page_fields or find_pairs(page)
             if is_mostly_rotated(page):
                 rotated_pages.append(page_num)
             if cached is None:
@@ -130,7 +135,7 @@ def run_pipeline(
                 page_props = cached.get(page_num, [])
 
             blocks = blocks_from_proposals(page_props)
-            offset = len(all_blocks)
+            offset = len(all_blocks) + len(note_blocks)
             for i, block in enumerate(blocks):
                 block.block_id = f"block_{offset + i:04d}"
             assign_reading_order(blocks, page.width)
@@ -139,12 +144,21 @@ def run_pipeline(
             populate_text(page, blocks)
             populate_tables(page, blocks)
             attach_captions(blocks)
+            for order, note in enumerate(notes, offset + len(blocks)):
+                # Speaker notes and comments have no place in the text: they follow the page.
+                note_blocks.append(Block(
+                    bbox=BoundingBox(0, page.height, page.width, page.height, page.width, page.height),
+                    label="text", confidence=ConfidenceBreakdown(1.0, 1.0), page_num=page_num,
+                    block_id=f"block_{order:04d}", reading_order=order, text=note,
+                ))
             all_blocks.extend(blocks)
             page.close()
 
     if geo_cache is not None and cached is None:
         geo_cache.set(pdf_path, proposals)
     all_blocks = mark_page_furniture(all_blocks)
+    if note_blocks:
+        all_blocks = sorted(all_blocks + note_blocks, key=lambda b: b.reading_order)
     all_blocks = merge_multipage_tables(all_blocks)
     all_blocks = suppress_text_in_tables(all_blocks)
 
@@ -170,6 +184,8 @@ def run_pipeline(
     if read_pages:
         # JSON turns integer keys into strings, and a cached result must equal a fresh one.
         diagnostics["ocr"] = {str(n): done for n, done in read_pages.items()}
+    if fields:
+        diagnostics["fields"] = fields
     if rotated_pages:
         diagnostics["rotated_pages"] = rotated_pages
         logger.warning(

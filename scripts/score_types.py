@@ -7,6 +7,7 @@ suite    sample                                  measures
 pages    OmniDocBench page images                text, order, headings, captions, tables, intact
 layout   DocLayNet digital PDFs                  F1 of the words of each kind of block
 tables   PubTabNet and FinTabNet images          F1 of neighbouring cells
+forms    FUNSD scanned forms                     answers next to their question
 indic    Indian-language page images             characters and words read right
 
 text      1 - edit distance over the words of the page in reading order
@@ -230,6 +231,35 @@ def tables(item, backend):
     }
 
 
+def forms(item, backend):
+    """Question and answer pairs: in one chunk, next to each other, and as fields."""
+    doc = parse_image(item["image"], backend)
+    by_id = {b["id"]: b for b in item["form"]}
+    pairs = [
+        ("".join(words(by_id[q]["text"])), "".join(words(by_id[a]["text"])))
+        for b in item["form"] for q, a in b["linking"]
+        if q == b["id"] and by_id[q]["label"] == "question" and by_id[a]["label"] == "answer"
+    ]
+    pairs = [(q, a) for q, a in pairs if q and a]
+    if not pairs:
+        return {}
+    gold = [w for b in item["form"] for w in words(b["text"])]
+    chunks = ["".join(words(c.content)) for c in doc.chunks]
+    fields = [("".join(words(f["name"])), "".join(words(f["value"]))) for f in getattr(doc, "fields", [])]
+
+    def matches(pair, found):
+        return all(similarity(a, b) >= 0.75 for a, b in zip(pair, found))
+
+    hits = sum(any(matches(p, f) for f in fields) for p in pairs)
+    return {
+        "recall": sum((Counter(gold) & Counter(words(doc.text))).values()) / len(gold),
+        "same_chunk": statistics.fmean(any(q in c and a in c for c in chunks) for q, a in pairs),
+        "adjacent": statistics.fmean(any(q + a in c for c in chunks) for q, a in pairs),
+        "fields_recall": hits / len(pairs),
+        "fields_precision": statistics.fmean(any(matches(p, f) for p in pairs) for f in fields) if fields else None,
+    }
+
+
 def indic(item, backend):
     code = LANGUAGES.get(item["group"])
     if code is None:
@@ -246,6 +276,7 @@ SUITES = {
     "pages": (pages, ["omnidocbench"]),
     "layout": (layout, ["doclaynet"]),
     "tables": (tables, ["fintabnet", "pubtabnet"]),
+    "forms": (forms, ["funsd"]),
     "indic": (indic, ["indic_ocr_bench"]),
 }
 
