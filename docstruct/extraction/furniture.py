@@ -19,6 +19,7 @@ from docstruct.schema import Block, BoundingBox
 
 _DIGITS_RE = re.compile(r"\d+")
 _YEAR_RE = re.compile(r"\b(?:19|20)\d\d\b")
+_ABBREVIATION_RE = re.compile(r"\b(?:et al|Co|Inc|Ltd|Vol|No|Ed|Dept|[A-Z])\.$", re.IGNORECASE)
 _PUBLICATION_ID_RE = re.compile(
     r"\b10\.\d+/|\([A-Z]+-\d+\)|\b(?=[A-Z\d-]*[A-Z])[A-Z\d]+-[A-Z\d]+-\d+|^\d+-\d+\s"
 )
@@ -79,6 +80,20 @@ def _numbered_line(text: str) -> bool:
     return False
 
 
+def _sentence(line: str, following: str = "") -> bool:
+    line = line.strip()
+    if _PAGE_NUMBER_RE.fullmatch(line):
+        return False
+    if following.lstrip()[:1].islower() or line.endswith(("?", "!")):
+        return True
+    if not line.endswith(".") or _ABBREVIATION_RE.search(line):
+        return False
+    # Dated publication titles can end in a period with only connecting words in lowercase.
+    if _YEAR_RE.search(line) and not line.isupper():
+        return any(w.islower() and w not in ("of", "the", "in", "and", "for", "on", "to") for w in line.split())
+    return True
+
+
 def _split_edges(block: Block, page: List[Block], ids: set[str]) -> List[Block]:
     rows = block.text.splitlines()
     box = block.bbox
@@ -94,19 +109,22 @@ def _split_edges(block: Block, page: List[Block], ids: set[str]) -> List[Block]:
         while key in ids:
             key += "_"
         ids.add(key)
-        return replace(block, block_id=key, label="furniture", text=text, bbox=bbox)
+        return replace(
+            block, block_id=key, label="furniture", text=text, bbox=bbox,
+            caption_target_id=None, parts=None, table_data=None,
+        )
 
-    def joined(line: str) -> bool:
+    def joined(line: str, following: str = "") -> bool:
         line = line.strip()
         if _PAGE_NUMBER_RE.fullmatch(line):
             return bool(_DIGITS_RE.search(line) and not _YEAR_RE.fullmatch(line))
-        if not _numbered_line(line):
+        if not _numbered_line(line) or _sentence(line, following):
             return False
         words = line.split()
         return len(words) == 2 or any(word[0].isupper() for word in words[1:-1])
 
     before, after = [], []
-    if box.y0 < band and joined(rows[0]) and all(b.bbox.y1 > box.y0 for b in page):
+    if box.y0 < band and joined(rows[0], rows[1]) and all(b.bbox.y1 > box.y0 for b in page):
         before.append(edge("top", replace(box, y1=box.y0 + height), rows.pop(0)))
         box = replace(box, y0=box.y0 + height)
     if (
@@ -117,7 +135,10 @@ def _split_edges(block: Block, page: List[Block], ids: set[str]) -> List[Block]:
         box = replace(box, y1=box.y1 - height)
     if not before and not after:
         return [block]
-    return [*before, replace(block, text="\n".join(rows), bbox=box), *after]
+    body = "\n".join(rows)
+    if not body.strip():
+        return before + after
+    return [*before, replace(block, text=body, bbox=box), *after]
 
 
 def _running_line(block: Block, page: List[Block], usual: float) -> bool:
@@ -152,6 +173,14 @@ def _running_line(block: Block, page: List[Block], usual: float) -> bool:
     )
 
 
+def _by_page(blocks: List[Block]) -> Dict[int, List[Block]]:
+    pages: Dict[int, List[Block]] = defaultdict(list)
+    for block in blocks:
+        if block.label == "figure" or (block.text or "").strip():
+            pages[block.page_num].append(block)
+    return pages
+
+
 def mark_page_furniture(
     blocks: List[Block], *, page_count: int | None = None, notes: Sequence[Block] = (),
 ) -> List[Block]:
@@ -159,12 +188,43 @@ def mark_page_furniture(
     if not config.STRIP_PAGE_FURNITURE:
         return blocks
 
-    pages: Dict[int, List[Block]] = defaultdict(list)
-    for block in blocks:
-        if block.label == "figure" or (block.text or "").strip():
-            pages[block.page_num].append(block)
+    pages = _by_page(blocks)
+    if page_count is None:
+        page_count = len({b.page_num for b in blocks})
+    short = page_count < config.FURNITURE_MIN_PAGES
+    if short:
+        ids = {b.block_id for b in [*blocks, *notes]}
+        expanded = []
+        for block in blocks:
+            if block.label == "text" and (block.text or "").strip():
+                expanded.extend(_split_edges(block, pages[block.page_num], ids))
+            else:
+                expanded.append(block)
+        if expanded != blocks:
+            # Notes already occupy positions in the document but must not enter the margin tests.
+            for order, block in enumerate(sorted([*expanded, *notes], key=lambda b: b.reading_order)):
+                block.reading_order = order
+            blocks = expanded
+            pages = _by_page(blocks)
+
+    line_heights = [
+        b.bbox.height / len(b.text.splitlines())
+        for b in blocks if b.label == "text" and (b.text or "").strip() and not _in_margin(b)
+    ]
+    usual = statistics.median(line_heights) if line_heights else 0.0
+    candidates = blocks
+    if short:
+        candidates = []
+        for block in blocks:
+            if block.label in ("text", "header") and (block.text or "").strip():
+                rows = block.text.strip().splitlines()
+                if _sentence(rows[-1]) or len(rows) > 1 and _sentence(rows[0], rows[1]):
+                    continue
+                if _running_line(block, pages[block.page_num], usual):
+                    block.label = "furniture"
+            candidates.append(block)
     lines = [
-        b for b in blocks
+        b for b in candidates
         if (b.text or "").strip() and _in_margin(b) and (
             b.label in ("text", "header")
             or b.label == "caption" and not re.match(config.CAPTION_PREFIX_PATTERN, b.text, re.IGNORECASE)
@@ -178,31 +238,6 @@ def mark_page_furniture(
         for near in (int(band - 0.5), int(band + 0.5)):
             repeated[_normalize(block.text), near].add(block.page_num)
 
-    line_heights = [
-        b.bbox.height / len(b.text.splitlines())
-        for b in blocks if b.label == "text" and (b.text or "").strip() and not _in_margin(b)
-    ]
-    usual = statistics.median(line_heights) if line_heights else 0.0
-    if page_count is None:
-        page_count = len({b.page_num for b in blocks})
-    short = page_count < config.FURNITURE_MIN_PAGES
-    if short:
-        ids = {b.block_id for b in [*blocks, *notes]}
-        expanded = []
-        for block in blocks:
-            if block.label in ("text", "header") and (block.text or "").strip():
-                parts = _split_edges(block, pages[block.page_num], ids) if block.label == "text" else [block]
-                if len(parts) > 1:
-                    expanded.extend(parts)
-                    continue
-                if _running_line(block, pages[block.page_num], usual):
-                    block.label = "furniture"
-            expanded.append(block)
-        if len(expanded) != len(blocks):
-            # Notes already occupy positions in the document but must not enter the margin tests.
-            for order, block in enumerate(sorted([*expanded, *notes], key=lambda b: b.reading_order)):
-                block.reading_order = order
-            blocks = expanded
     for block in lines:
         # A title with a date on its own line can also be small and set apart.
         if short and "\n" in block.text and _YEAR_RE.search(block.text):

@@ -211,3 +211,72 @@ def test_blank_pages_count_toward_repetition_threshold(strip_on):
     joined = _blk("a", "Reports on Technology 18\nBody\ncontinued", 55, 0)
     joined.bbox.y1 = 100
     assert mark_page_furniture([joined], page_count=3) == [joined]
+
+
+@pytest.mark.parametrize("second", ["42", "Regional Studies 43"])
+def test_remaining_margin_line_is_checked_after_split(strip_on, second):
+    joined = _blk("a", f"Journal 12\n{second}", 20, 0)
+    assert [(b.text, b.label) for b in mark_page_furniture([joined])] == [
+        ("Journal 12", "furniture"), (second, "furniture"),
+    ]
+
+
+def test_gap_is_measured_to_the_split_body(strip_on):
+    top = _blk("top", "Running title", 35, 0)
+    joined = _blk("a", "Journal 12\nArticle text", 45, 0)
+    joined.bbox.y1 = 85
+    blocks = mark_page_furniture([top, joined])
+    assert [b.label for b in blocks] == ["furniture", "furniture", "text"]
+
+
+@pytest.mark.parametrize("text", ["Page 1\n\nPage 2", "Page 1\n  ", "  \nPage 2"])
+def test_split_does_not_leave_a_blank_body(strip_on, text):
+    joined = _blk("a", text, 20, 0)
+    joined.bbox.y1 = 780
+    blocks = mark_page_furniture([joined])
+    assert [b.text for b in blocks] == [line for line in text.splitlines() if line.strip()]
+    assert all(b.label == "furniture" for b in blocks)
+
+
+def test_split_only_keeps_body_metadata_on_body(strip_on):
+    joined = _blk("a", "Journal 12\nBody\nPage 12", 20, 0)
+    joined.bbox.y1 = 780
+    joined.caption_target_id = "table"
+    joined.parts = [{"page": 0, "bbox": [50, 20, 550, 780], "lines": 3}]
+    joined.table_data = [["Body"]]
+    top, body, bottom = mark_page_furniture([joined])
+    assert (body.caption_target_id, body.parts, body.table_data) == ("table", joined.parts, joined.table_data)
+    for edge in (top, bottom):
+        assert (edge.caption_target_id, edge.parts, edge.table_data) == (None, None, None)
+
+
+@pytest.mark.parametrize("text", [
+    "25 Countries signed the treaty.",
+    "In 2021, GDP grew by 3%.",
+    "(COVID-19) reshaped work.",
+    "42 Countries agreed?",
+    "42 Countries agreed!",
+    "25 Countries signed the treaty.\nThe delegates left.",
+    "12 Members shall be elected\n  by the assembly for a term of four years.",
+    "12 Members shall be elected\nby the assembly",
+])
+def test_margin_sentences_stay_intact(strip_on, text):
+    paragraph = _blk("a", text, 20, 0)
+    blocks = mark_page_furniture([paragraph, _blk("body", "Main content", 120, 0)])
+    assert [(b.text, b.label) for b in blocks] == [(text, "text"), ("Main content", "text")]
+
+
+@pytest.mark.parametrize("text", [
+    "44 Smith et al.", "44 Verlag Co.", "44 Vol. 3, No.", "50 Years of Innovation",
+    "Conference on Marine Biology, May 10, 2022, Lisbon.", "Page 12.",
+])
+def test_numbered_running_lines_and_abbreviations_still_match(strip_on, text):
+    assert mark_page_furniture([_blk("a", text, 20, 0)])[0].label == "furniture"
+
+
+def test_repeated_sentences_on_three_pages_still_match(strip_on):
+    blocks = []
+    for page in range(3):
+        blocks.append(_blk(f"top{page}", "25 Countries signed the treaty.", 20, page))
+        blocks.append(_blk(f"body{page}", "Main content", 100, page))
+    assert [b.label for b in mark_page_furniture(blocks)] == ["furniture", "text"] * 3
