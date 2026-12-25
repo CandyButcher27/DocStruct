@@ -192,7 +192,7 @@ FIGURE_LABEL_GAP = 1.0  # unvalidated; word heights between two labels on one ro
 FIGURE_AXIS_REACH = 2.5  # unvalidated; word heights from a plot to the numbers on its axes
 FIGURE_LABEL_WORDS = 5  # unvalidated
 FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
-FIGURE_MIN_CHUNK_WORDS = 5  # unvalidated; labels of a figure without a caption, to make a chunk
+FIGURE_MIN_CHUNK_WORDS = 1000000  # unvalidated; labels of a figure without a caption, to make a chunk
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
