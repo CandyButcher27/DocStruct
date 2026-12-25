@@ -93,6 +93,7 @@ OCR_LANGUAGES = ("en",)
 OCR_DPI = 200  # unvalidated
 OCR_MAX_SIDE = 5000  # pixels; a larger page is drawn at a lower resolution
 OCR_MIN_CONFIDENCE = 0.5  # unvalidated
+OCR_MIN_CONFIDENCE_INDIC = 0.0  # 150 tuning images, characters right: 0.684 at 0.0, 0.618 at 0.5, plain Tesseract 0.688
 OCR_MIN_CHARS = 20  # unvalidated; fewer native characters than this is a scanned page
 OCR_GARBLED_SHARE = 0.3  # unvalidated; unmapped glyphs above this share: read the page image
 OCR_CHECKBOX_SIZE = (5.0, 16.0)  # unvalidated; points, smallest and largest side

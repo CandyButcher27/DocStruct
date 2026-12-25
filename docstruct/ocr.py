@@ -31,6 +31,7 @@ from docstruct import config
 from docstruct.errors import DocStructError
 
 _log = logging.getLogger(__name__)
+_INDIC_OR_ARABIC = re.compile(r"[\u0900-\u0d7f\u0600-\u06ff]")
 
 
 class ExtractionBackendError(DocStructError):
@@ -560,7 +561,9 @@ def read_page(page, page_num: int, document) -> dict | None:
 
     words = [
         w for w in backend(image, tuple(config.OCR_LANGUAGES))
-        if w.text.strip() and w.confidence >= config.OCR_MIN_CONFIDENCE
+        if w.text.strip() and w.confidence >= (
+            config.OCR_MIN_CONFIDENCE_INDIC if _INDIC_OR_ARABIC.search(w.text) else config.OCR_MIN_CONFIDENCE
+        )
     ]
     ink = _ink(gray, scale)
     rules = find_rules(ink, scale)

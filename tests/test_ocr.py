@@ -43,6 +43,21 @@ def test_scanned_page_gets_text_and_headings(tmp_path):
     assert not doc.diagnostics["likely_scanned"]
 
 
+@pytest.mark.parametrize("threshold", [None, 0.4])
+def test_low_confidence_words_by_script(tmp_path, monkeypatch, threshold):
+    path, backend = _scan(tmp_path, PROSE)
+    words = backend(None, ())
+    for word, value in zip(words, ("भारत", "اردو", "noise")):
+        word.text = value
+        word.confidence = 0.2
+    if threshold is not None:
+        monkeypatch.setattr(docstruct.config, "OCR_MIN_CONFIDENCE_INDIC", threshold)
+    result = docstruct.parse(path, extraction_backend=backend).text
+    assert ("भारत" in result) == (threshold is None)
+    assert ("اردو" in result) == (threshold is None)
+    assert "noise" not in result
+
+
 def test_without_a_backend_a_scan_stays_empty(tmp_path):
     path, _ = _scan(tmp_path, PROSE)
     doc = docstruct.parse(path)
