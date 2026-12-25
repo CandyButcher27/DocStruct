@@ -12,6 +12,7 @@ from __future__ import annotations
 import functools
 import html
 import re
+from pathlib import Path
 
 TESSERACT = {
     "en": "eng", "hi": "hin", "ta": "tam", "te": "tel", "mr": "mar", "ne": "nep", "sa": "san", "bn": "ben",
@@ -203,6 +204,73 @@ def pymupdf4llm(path, languages):
     return {"elements": elements, "chunks": [c.text for c in tool.to_chunks(path, **options).chunks]}
 
 
+# --- MinerU ---------------------------------------------------------------------
+
+_MINERU = {"header": "furniture", "footer": "furniture", "page_number": "furniture", "aside_text": "furniture"}
+
+
+def mineru(path, languages):
+    """The pipeline backend. Its other ones ask a vision language model."""
+    import json
+
+    from mineru.cli.common import do_parse
+
+    if languages[0] != "en":
+        raise Unsupported(languages[0])
+    folder = Path(path).with_suffix("")
+    do_parse(str(folder), ["page"], [Path(path).read_bytes()], ["en"], backend="pipeline",
+             f_draw_layout_bbox=False, f_draw_span_bbox=False, f_dump_middle_json=False,
+             f_dump_model_output=False, f_dump_orig_pdf=False)
+    elements = []
+    for b in json.loads(next(folder.rglob("*_content_list.json")).read_text(encoding="utf-8")):
+        kind = b["type"]
+        for part in b.get(f"{kind}_caption") or []:
+            elements.append(element("caption", part))
+        if kind == "table":
+            elements.append(element("table", plain(b.get("table_body") or ""), b.get("table_body")))
+        elif kind == "list":
+            elements.append(element("text", "\n".join(b.get("list_items") or [])))
+        elif text := b.get("text"):
+            elements.append(element("heading" if b.get("text_level") else _MINERU.get(kind, "text"), text))
+        for part in b.get(f"{kind}_footnote") or []:
+            elements.append(element("text", part))
+    return {"elements": elements, "chunks": None}
+
+
+# --- Marker ---------------------------------------------------------------------
+
+_MARKER = {"SectionHeader": "heading", "Caption": "caption", "Table": "table", "TableOfContents": "table",
+           "PageHeader": "furniture", "PageFooter": "furniture"}
+
+
+@functools.lru_cache(1)
+def _marker():
+    from marker.config.parser import ConfigParser
+    from marker.converters.pdf import PdfConverter
+    from marker.models import create_model_dict
+
+    settings = ConfigParser({"output_format": "json", "use_llm": False, "disable_image_extraction": True})
+    return PdfConverter(config=settings.generate_config_dict(), artifact_dict=create_model_dict(),
+                        processor_list=settings.get_processors(), renderer=settings.get_renderer())
+
+
+def marker(path, languages):
+    elements = []
+
+    def walk(block):
+        # A group, such as a figure with its caption, only points to its members.
+        if block.children and not block.block_type.startswith("Table"):
+            for child in block.children:
+                walk(child)
+        elif block.html:
+            kind = _MARKER.get(block.block_type, "text")
+            elements.append(element(kind, plain(block.html), block.html if "<table" in block.html else None))
+
+    for page in _marker()(path).children:
+        walk(page)
+    return {"elements": elements, "chunks": None}
+
+
 # --- Floors: the text alone -------------------------------------------------------
 
 def _bare(backend, path, languages):
@@ -262,4 +330,6 @@ SYSTEMS = {
     "bare_paddle": functools.partial(_bare, "paddleocr"),
     "bare_tesseract": functools.partial(_bare, "tesseract"),
     "easyocr": easyocr,
+    "mineru": mineru,
+    "marker": marker,
 }
