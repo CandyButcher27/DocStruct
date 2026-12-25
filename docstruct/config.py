@@ -191,7 +191,7 @@ FIGURE_BAND_WIDTH = 0.8  # unvalidated; of the graphic, for a shape that is the 
 FIGURE_LABEL_GAP = 1.0  # unvalidated; word heights between two labels on one row
 FIGURE_AXIS_REACH = 2.5  # unvalidated; word heights from a plot to the numbers on its axes
 FIGURE_LABEL_WORDS = 5  # unvalidated
-FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
+FIGURE_MAX_PROSE_SHARE = -1.0  # unvalidated
 FIGURE_MIN_CHUNK_WORDS = 5  # unvalidated; labels of a figure without a caption, to make a chunk
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
