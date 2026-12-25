@@ -206,7 +206,8 @@ def pymupdf4llm(path, languages):
 
 # --- MinerU ---------------------------------------------------------------------
 
-_MINERU = {"header": "furniture", "footer": "furniture", "page_number": "furniture", "aside_text": "furniture"}
+_MINERU = {"header": "furniture", "footer": "furniture", "page_number": "furniture", "aside_text": "furniture",
+           "discarded": "furniture"}
 
 
 def mineru(path, languages):
