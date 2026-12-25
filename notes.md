@@ -3059,3 +3059,34 @@ papers fell from 0.793 to 0.780 (49 pages); not explained.
 the foot of a page: slides fell from 0.807 to 0.658 kept out. Such a paragraph can still break into blocks of one line.
 
 **Kept.**
+
+## Stage 56 -- merged cells, tables of words, and relations (2026-12-26)
+
+**Tables.** After the correction in Stage 54 Docling stood at a TEDS of 0.902, DocStruct at 0.708. We dropped merged cells,
+kept wrong levels of the header, and missed tables without numbers. Now `Block.table_spans` and `Block.header_rows` hold
+the merged cells and the header, `Document.tables_html` writes them, spanning headers are matched to the columns under
+them, and columns of words that keep their left edge are a table.
+
+| Tables, OCR answers replayed | before | now |
+|---|---|---|
+| Tuning (160), TEDS | 0.754 | 0.877 |
+| Hidden (200), TEDS | 0.735 | 0.811 |
+| of these FinTabNet plain / merged | 0.755 / 0.726 | 0.874 / 0.819 |
+| of these PubTabNet plain / merged | 0.769 / 0.691 | 0.818 / 0.735 |
+| Hidden, F1 of merged cells | 0 | 0.440 |
+| Hidden, right number of rows / columns | 0.580 / 0.770 | 0.675 / 0.815 |
+
+The hidden gain (+0.076) is smaller than the one on tuning tables (+0.123): part of that was fitting. Other hidden pages do
+not change, except that header words kept out fall from 0.697 to 0.659 on 26 pages of annual reports. The step 0.735 is the
+code after Stage 53. 40,000 random tables gave no error and no overlapping spans.
+
+**Still missed.** Tables that the search for columns cuts in two before they are looked at, exhibit lists numbered like
+sections, section rows over the whole width in PubTabNet (its gold is not of one mind there).
+
+**Relations.** `Document.structure()` and `docstruct run --format structure` give the elements (type, text, page, box,
+order, list items with depth, table cells and spans, form fields) and relations between them: `section_of`, `caption_of`,
+`refers_to`, `warns`, `next_step`. They are read from the finished blocks and change no parse. Checked by hand on one paper:
+8 of 8 caption links and 8 of 8 mentions are right. Not measured on labelled data: warnings and steps. False form fields
+occur in papers ("Title: Subtitle").
+
+**Kept.**

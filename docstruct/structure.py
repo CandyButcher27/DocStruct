@@ -107,7 +107,7 @@ def _block_element(doc, block: Block, levels: Dict[str, int]) -> Dict:
     if block.label == "header":
         element["level"] = levels[block.block_id]
     elif block.label == "table":
-        header_rows, spans = getattr(block, "header_rows", None), getattr(block, "table_spans", None)
+        header_rows, spans = block.header_rows, block.table_spans
         if block.table_data:
             element["rows"] = [[cell or "" for cell in row] for row in block.table_data]
         if header_rows is not None:
