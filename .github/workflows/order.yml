@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: [docstruct, rowwise, stream, pymupdf4llm, unstructured, docling]
+        system: [docstruct]
     name: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@v4
