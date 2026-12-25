@@ -69,7 +69,7 @@ def degrade(image: Image.Image, seed: str) -> Image.Image:
 # --- OmniDocBench: scans, magazines, slides, mixed ----------------------------
 
 FURNITURE = {"header", "footer", "page_number"}
-SKIP = {"figure", "equation_isolated", "equation_semantic", "equation_caption", "abandon"}
+SKIP = {"figure", "equation_caption", "abandon"}
 
 
 def _omni(groups: dict[str, int], suite: str, spoil=False, after: dict[str, int] | None = None):
@@ -87,7 +87,9 @@ def _omni(groups: dict[str, int], suite: str, spoil=False, after: dict[str, int]
     by_group = defaultdict(dict)
     for page in pages:
         info = page["page_info"]
-        if info["page_attribute"]["language"] == "english":
+        # Some pages called English hold Chinese text.
+        chinese = any(re.search("[\u3400-\u9fff]", b.get("text") or "") for b in page["layout_dets"])
+        if info["page_attribute"]["language"] == "english" and not chinese:
             by_group[info["page_attribute"]["data_source"]][info["image_path"]] = page
     chosen = []
     for group, n in groups.items():
@@ -105,7 +107,8 @@ def _omni(groups: dict[str, int], suite: str, spoil=False, after: dict[str, int]
                 continue
             blocks.append({
                 "kind": {"title": "heading", "table": "table", "figure_caption": "caption",
-                         "table_caption": "caption"}.get(kind, "furniture" if kind in FURNITURE else "text"),
+                         "table_caption": "caption", "equation_isolated": "formula",
+                         "equation_semantic": "formula"}.get(kind, "furniture" if kind in FURNITURE else "text"),
                 "order": b.get("order"), "html": b.get("html") or "",
                 "text": re.sub(r"\$[^$]*\$", " ", b.get("text") or ""),
             })

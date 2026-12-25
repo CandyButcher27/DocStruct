@@ -2873,6 +2873,11 @@ CPU cores. DocStruct is the code of 2a0b613 and is not changed during the test.
 Bonferroni for the number of tools. Ahead or behind only when the interval lies beyond 0.02;
 level when it lies within; else unclear. Failures are counted apart.
 
+**Changed after the smoke runs, before the full run.** OmniDocBench pages with Chinese text are
+out, though labelled English. Pages with a display formula get no word F1, since the gold has no
+plain text for it. Docling needs `onnxruntime`, PP-StructureV3 needs `tokenizers<1` and oneDNN off;
+without these both fail on every page.
+
 **Generated PDFs** cover what no dataset labels: tables over pages, warnings with their step,
 fillable forms, a chunk per slide, chart words. We wrote them, knowing what DocStruct does, so
 they are listed apart and decide nothing.

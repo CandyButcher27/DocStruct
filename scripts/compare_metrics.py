@@ -210,7 +210,7 @@ def blocks(item, out):
     def of(kind):
         return Counter(w for b in gold if b["kind"] == kind for w in words(b["text"]))
 
-    content = Counter(w for b in gold if b["kind"] not in ("furniture", "figure") for w in words(_block_text(b)))
+    content = Counter(w for b in gold if b["kind"] not in ("furniture", "figure", "formula") for w in words(_block_text(b)))
     text = body(out)
     got = Counter(words(text))
     leak = of("furniture") - content
@@ -222,8 +222,9 @@ def blocks(item, out):
     small = [t for t in gold_tables if sum(map(len, t)) <= 400]
     return {
         # Words of figures and of furniture are neither wanted nor held against a tool.
-        "word_f1": f1(content, got - (leak + figure)),
-        "ordered_pairs": ordered_pairs([b for b in gold if b["order"] is not None and b["kind"] not in ("furniture", "table")],
+        # A display formula has no gold as plain text, so its page cannot be scored by words.
+        "word_f1": None if any(b["kind"] == "formula" for b in gold) else f1(content, got - (leak + figure)),
+        "ordered_pairs": ordered_pairs([b for b in gold if b["order"] is not None and b["kind"] not in ("furniture", "table", "formula")],
                                        squash(text)),
         "headings": f1(of("heading"), of_kind(out, "heading")),
         "captions": f1(of("caption"), of_kind(out, "caption")),
