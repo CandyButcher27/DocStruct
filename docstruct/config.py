@@ -306,6 +306,9 @@ GEOMETRY_CONFIDENCE = {
 # document-global, no model. [MEASURE — noise removal, plausible
 # retrieval gain and a definite doc.text/markdown quality gain]
 STRIP_PAGE_FURNITURE = True
+# Running headers and footers once per chunk. Without them OHR-Bench page Recall@5 falls
+# from 0.907 to 0.896 (95 documents, run 51691973261).
+RUNNING_TEXT_IN_CHUNKS = True
 FURNITURE_MARGIN = 0.1  # unvalidated; share of the page height at the top and the bottom
 FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text and its margins
 FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page

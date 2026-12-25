@@ -66,3 +66,18 @@ def test_journal_line_with_the_page_number(strip_on):
               _blk("end", "sales rose in 2024", 700, 0)]
     kept = {b.block_id for b in mark_page_furniture(blocks) if b.label != "furniture"}
     assert kept == {"body", "end"}
+
+
+def test_running_header_stands_once_in_a_chunk_and_page_numbers_do_not():
+    from docstruct.chunking.assembler import build_chunks
+
+    blocks = []
+    for page in range(3):
+        for text, y0, label in (("Annual Report Chapter One", 20, "furniture"), (f"Body of page {page}.", 100, "text"),
+                                (f"Page {page + 1}", 780, "furniture")):
+            block = _blk(f"b{len(blocks)}", text, y0, page)
+            block.label, block.reading_order = label, len(blocks)
+            blocks.append(block)
+    chunk, = build_chunks(blocks)
+    assert chunk.content.splitlines() == [
+        "Annual Report Chapter One", "Body of page 0.", "Body of page 1.", "Body of page 2."]

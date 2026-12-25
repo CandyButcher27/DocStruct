@@ -7,6 +7,8 @@ Walks blocks in reading order maintaining a running :class:`SectionPath`:
 - text       -> accumulated under the current section up to MAX_CHUNK_TOKENS
 - table      -> atomic chunk (plaintext rows), never split, opened by its caption or,
                 without one, by the last ``TABLE_CONTEXT_TOKENS`` words before it
+- furniture  -> page numbers are left out; a running header or footer stands once in a
+                chunk, because its title or chapter name helps to find the chunk
 - caption    -> part of the chunk of its table or figure, or a figure_caption chunk
 - figure     -> its caption with the labels drawn on it; without a caption, the labels
 - abstract   -> emitted with chunk_type "abstract" (detected by section name)
@@ -59,6 +61,7 @@ _CITATION_MARK_RE = re.compile(
 _NOTE_RE = re.compile(
     r"\s*(?:[*\u2020\u2021\u00a7#]|\(?[a-z0-9]\)\s|[a-z]\s+[A-Z]|[\u00b9\u00b2\u00b3]|(?i:notes?|sources?)\b\s*[:.\-])"
 )
+_WORDS_RE = re.compile(r"[^\W\d_]{3,}")
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 
@@ -210,6 +213,11 @@ def _table_notes(ordered: List[Block], index: int) -> List[Block]:
     return notes
 
 
+def _is_running_text(block: Block) -> bool:
+    """A running header or footer that says something, unlike a page number."""
+    return config.RUNNING_TEXT_IN_CHUNKS and len(_WORDS_RE.findall(block.text or "")) >= 2
+
+
 def _snapshot(section: SectionPath) -> SectionPath:
     return SectionPath(section.h1, section.h2, section.h3)
 
@@ -232,7 +240,9 @@ def build_chunks(
     if levels is None:
         levels = assign_header_levels(blocks)
 
-    ordered = sorted((b for b in blocks if b.label != "furniture"), key=lambda b: b.reading_order)
+    ordered = sorted(
+        (b for b in blocks if b.label != "furniture" or _is_running_text(b)), key=lambda b: b.reading_order
+    )
     section = SectionPath()
     chunks: List[Chunk] = []
     buffer: List[Block] = []
@@ -354,6 +364,13 @@ def build_chunks(
             if _token_count(buffer) >= config.SLIDE_MIN_WORDS:
                 flush_text()
         if block.block_id in noted:
+            continue
+        if block.label == "furniture":
+            line = _normalize(block.text)
+            if refs_level is None and all(
+                b.label != "furniture" or _normalize(b.text) != line for b in buffer
+            ):
+                buffer_append(block)
             continue
         if block.label == "header":
             # A running header on a bibliography page does not end the bibliography,
