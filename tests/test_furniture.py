@@ -27,6 +27,40 @@ def test_normalize_maps_digits_to_hash():
     assert _normalize("Page 14 of 20") == "page # of #"
 
 
+@pytest.mark.parametrize("text", ["8 | 2 0 2 2 A N N U A L R E P O R T", "8\nS e a , I n c .", "8 Sea, Ltd."])
+def test_report_imprint_in_small_type(strip_on, text):
+    line = _blk("a", text, 760, 0)
+    mark_page_furniture([line])
+    assert line.label == "furniture"
+
+
+def test_small_running_line_over_photo_without_body_size(strip_on):
+    top = _blk("a", "travel / city guide", 20, 0)
+    top.bbox.y1 = 27
+    photo = _blk("b", "", 55, 0)
+    photo.label = "figure"
+    photo.bbox.y1 = 500
+    mark_page_furniture([top, photo])
+    assert top.label == "furniture"
+
+
+def test_navigation_links_in_margin(strip_on):
+    nav = _blk("a", "Contents   Previous page   Next page", 760, 0)
+    nav.label = "header"
+    mark_page_furniture([nav])
+    assert nav.label == "furniture"
+
+
+def test_margin_strip_preserves_captioned_graphic(strip_on):
+    strip = _blk("strip", "News   Markets   People", 20, 0)
+    chart = _blk("plot", "Sales   Costs   Profit", 20, 1)
+    strip.label = chart.label = "figure"
+    caption = _blk("caption", "Figure 1. Results", 85, 1)
+    caption.label, caption.caption_target_id = "caption", "plot"
+    mark_page_furniture([strip, chart, caption])
+    assert (strip.label, chart.label) == ("furniture", "figure")
+
+
 def test_repeated_footer_across_pages_is_dropped(strip_on):
     blocks = []
     for page in range(3):
@@ -91,6 +125,17 @@ def test_running_header_stands_once_in_a_chunk_and_page_numbers_do_not():
 def test_numbered_margin_without_body_text(strip_on, line):
     top = _blk("top", line, 25, 0)
     assert mark_page_furniture([top])[0].label == "furniture"
+
+
+@pytest.mark.parametrize("top,size,read,label", [
+    (50, 11, (), "header"), (20, 15, (), "header"), (20, 11, (), "furniture"), (50, 11, (0,), "furniture"),
+])
+def test_unnumbered_page_title_above_body(strip_on, top, size, read, label):
+    title = _blk("a", "Regional Review", top, 0)
+    title.label, title.font_size = "header", size
+    title.bbox.y1 = top + size
+    mark_page_furniture([title, _blk("body", "Content", 120, 0)], read_pages=read)
+    assert title.label == label
 
 
 def test_tall_dated_running_header_but_not_a_title(strip_on):
@@ -216,6 +261,13 @@ def test_blank_pages_count_toward_repetition_threshold(strip_on):
 def test_margin_rules_apply_to_remainder_after_split(strip_on):
     blocks = mark_page_furniture([_blk("a", "Journal 12\n42", 20, 0)])
     assert [(b.text, b.label) for b in blocks] == [("Journal 12", "furniture"), ("42", "furniture")]
+
+
+def test_wrapped_footer_joined_to_page_number(strip_on):
+    footer = _blk("a", "Year\nIn\nReview\n42", 740, 0)
+    footer.bbox.y1 = 786
+    parts = mark_page_furniture([footer])
+    assert [(b.text, b.label) for b in parts] == [("Year\nIn\nReview", "furniture"), ("42", "furniture")]
 
 
 def test_split_omits_blank_body(strip_on):
