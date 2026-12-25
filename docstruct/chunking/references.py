@@ -18,18 +18,18 @@ _MENTION_RE = re.compile(rf"\b(?P<kind>[Ff]ig(?:ure|\.)?|FIGURE|[Tt]able|TABLE|[
 _HEADING_RE = re.compile(rf"\s*(?:(?P<kind>section|chapter|appendix)\s+)?{_NUMBER}[.:)]?\s", re.IGNORECASE)
 
 WARNING_RE = re.compile(
-    r"\W*(?:warning|caution|danger|important|notice|attention"
+    r"^\W*(?:(?:W(?:arning|ARNING)|C(?:aution|AUTION)|D(?:anger|ANGER)"
     r"|\u091a\u0947\u0924\u093e\u0935\u0928\u0940|\u0938\u093e\u0935\u0927\u093e\u0928\u0940?"
     r"|\u0b8e\u0b9a\u0bcd\u0b9a\u0bb0\u0bbf\u0b95\u0bcd\u0b95\u0bc8|\u0c39\u0c46\u0c1a\u0c4d\u0c1a\u0c30\u0c3f\u0c15)"
-    r"(?:\s*[:!.\-\u2013]|\s*$)",
-    re.IGNORECASE | re.MULTILINE,
+    r"(?:\s*[:!\u2013]|\W*$)|(?:Important|IMPORTANT|Notice|NOTICE|Attention|ATTENTION)\s*[:!])",
+    re.MULTILINE,
 )
-STEP_RE = re.compile(r"^\s*(?:step\s*)?(\d{1,2})[.):]?\s+\S", re.IGNORECASE | re.MULTILINE)
+STEP_RE = re.compile(r"^\s*(?:step\s*(\d{1,2})\b|(\d{1,2})[.)]\s+[^\W\d])", re.IGNORECASE | re.MULTILINE)
 
 
 def _has_steps(text: str) -> bool:
     """Lines numbered one after the other, as the steps of a procedure are."""
-    numbers = [int(n) for n in STEP_RE.findall(text)]
+    numbers = [int(a or b) for a, b in STEP_RE.findall(text)]
     return any(b == a + 1 for a, b in zip(numbers, numbers[1:]))
 
 
