@@ -3123,3 +3123,32 @@ on OHR-Bench +0.003 [+0.001, +0.005], recall within 2,000 words on UDA-QA +0.006
 line for text.
 
 **Kept.**
+
+## Stage 58 -- titles outside tables, ruled tables that were missed, and retrieval (2026-12-26)
+
+**Why.** The table rules of Stage 56 lost on FinanceBench (Actions 51857871221): MRR by span 0.244 to 0.227
+[-0.032, -0.005], recall by region within 2,000 words -0.025 [-0.048, -0.008]. With the new word tables switched off the loss
+was half of that (51860006575). One cause: the search for header rows took titles ("Exhibit 5", the name of the company)
+into the table. On pages of olmOCR-bench 12 of 28 tables were not seen at all.
+
+**What.** A lone line centred over the table or at its left edge ends the search for headers. Touching pieces of a ruled
+border are one line, a single boxed row under a header counts, and centred columns of words, codes and quantities
+with units are columns.
+
+| Tables | before | now |
+|---|---|---|
+| olmOCR-bench pages for tuning (28), cell tests | 0.411 | 0.612 |
+| Tuning crops (160), TEDS | 0.877 | 0.876 |
+| Hidden crops (200), TEDS | 0.811 | 0.816 |
+| New tables on 403 digital tuning pages | | 0, so no false ones |
+
+**Retrieval** of Stages 56 and 58 together against main (51866292647, all documents). UDA-QA gains: Recall@5 by page +0.007
+[+0.002, +0.013], by span +0.005 [+0.001, +0.010]. OHR-Bench and MMLongBench-Doc are level, but recall by region within
+1,000 words on OHR-Bench falls by 0.003 [-0.006, -0.000]. **FinanceBench still leans down**: MRR by span -0.010
+[-0.029, +0.006], by region -0.014 [-0.035, +0.003]. That is not a clear loss, and 150 questions cannot show that it is none.
+The title rule was found by reading one FinanceBench document (the Ulta earnings release, three of the lost questions), so
+this corpus is no longer untouched for it.
+
+**Also down.** Header words kept out on 26 hidden pages of annual reports: 0.710 to 0.697.
+
+**Kept.**

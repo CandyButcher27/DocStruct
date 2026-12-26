@@ -19,6 +19,7 @@ All notable changes are documented here. This project adheres to
   between them (section, caption, mention, warning, next step).
 - `Document.tables_html`, `Block.table_spans` and `Block.header_rows`: merged cells and headers of tables.
 - Tables of words, without numbers or rules, are found.
+- Tables with borders drawn in pieces, or with one boxed row, are found. Titles above a table stay outside it.
 
 ### Changed
 - Page headers, footers and page numbers have the block label `furniture` and are left out of
