@@ -42,7 +42,7 @@ from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.references import WARNING_RE, link_references
-from docstruct.extraction.furniture import NUMBERED_HEADING_RE, _normalize
+from docstruct.extraction.furniture import NUMBERED_HEADING_RE, _PAGE_NUMBER_RE, _by_page, _normalize
 from docstruct.geometry.tables import is_number
 
 # The whole heading must match: "References to Prior Work" is an ordinary section.
@@ -61,7 +61,6 @@ _CITATION_MARK_RE = re.compile(
 _NOTE_RE = re.compile(
     r"\s*(?:[*\u2020\u2021\u00a7#]|\(?[a-z0-9]\)\s|[a-z]\s+[A-Z]|[\u00b9\u00b2\u00b3]|(?i:notes?|sources?)\b\s*[:.\-])"
 )
-_WORDS_RE = re.compile(r"[^\W\d_]{3,}")
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 
@@ -107,6 +106,18 @@ def _running_line_ids(blocks: List[Block]) -> Set[str]:
 
 def _token_count(blocks: List[Block]) -> int:
     return sum(len((b.text or "").split()) for b in blocks)
+
+
+def _main_text_ids(blocks: List[Block], candidates: Set[str]) -> Set[str]:
+    main = set()
+    if not candidates:
+        return main
+    for page in _by_page(blocks).values():
+        content = [b for b in page if not _PAGE_NUMBER_RE.fullmatch((b.text or "").strip())]
+        repeated = [b for b in content if b.block_id in candidates]
+        if _token_count(repeated) > config.FURNITURE_MAX_WORD_SHARE * _token_count(content):
+            main.update(b.block_id for b in repeated)
+    return main
 
 
 def _pieces(block: Block) -> List[Block]:
@@ -215,7 +226,8 @@ def _table_notes(ordered: List[Block], index: int) -> List[Block]:
 
 def _is_running_text(block: Block) -> bool:
     """A running header or footer that says something, unlike a page number."""
-    return config.RUNNING_TEXT_IN_CHUNKS and len(_WORDS_RE.findall(block.text or "")) >= 2
+    text = (block.text or "").strip()
+    return config.RUNNING_TEXT_IN_CHUNKS and bool(text) and not _PAGE_NUMBER_RE.fullmatch(text)
 
 
 def _snapshot(section: SectionPath) -> SectionPath:
@@ -243,6 +255,7 @@ def build_chunks(
     ordered = sorted(
         (b for b in blocks if b.label != "furniture" or _is_running_text(b)), key=lambda b: b.reading_order
     )
+    main = _main_text_ids(ordered, {b.block_id for b in ordered if b.label == "furniture"})
     section = SectionPath()
     chunks: List[Chunk] = []
     buffer: List[Block] = []
@@ -254,6 +267,9 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
+    running_lines -= _main_text_ids(ordered, {
+        b.block_id for b in ordered if b.block_id in running_lines and not _is_citation_text(b.text or "")
+    })
     # What a caption names and holds text itself: both go into one chunk.
     named = {b.block_id for b in ordered if b.label in ("table", "figure") and (b.text or "").strip()}
     captions: Dict[Optional[str], List[Block]] = defaultdict(list)
@@ -366,10 +382,7 @@ def build_chunks(
         if block.block_id in noted:
             continue
         if block.label == "furniture":
-            line = _normalize(block.text)
-            if refs_level is None and all(
-                b.label != "furniture" or _normalize(b.text) != line for b in buffer
-            ):
+            if block.block_id in main or all(b.label != "furniture" or b.text != block.text for b in buffer):
                 buffer_append(block)
             continue
         if block.label == "header":
