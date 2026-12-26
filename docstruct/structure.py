@@ -75,7 +75,14 @@ def _depth(marker: str, levels: List[Tuple[str, str]]) -> int:
 
 def _steps(element: Dict) -> List[Tuple[str, int]]:
     """Style and number of the steps an element holds, those of its outermost list only."""
-    if element["type"] == "heading":  # "Step 2: Open the lid", but not "2. Results"
+    if element["type"] == "caption":
+        text = element["text"]
+        # Overprinted labels can yield two copies of each glyph, but just one space.
+        if re.fullmatch(r"(?:(\S)\1|\s)+", text):
+            text = re.sub(r"(\S)\1", r"\1", text)
+        found = re.match(r"step\s*(\d{1,2})\s*(?:$|[-–—:])", text, re.I)
+        return [("step", int(found[1]))] if found else []
+    if element["type"] == "heading":
         found = STEP_RE.match(element["text"])
         return [("step", int(found[1]))] if found and found[1] else []
     steps = []
@@ -293,7 +300,8 @@ def _procedures(body: List[Dict]) -> Relations:
             relations.extend({"type": "warns", "from": w, "to": step} for w in waiting)
         waiting.clear()
 
-    for element in body:
+    body = [e for e in body if e["type"] != "figure"]
+    for i, element in enumerate(body):
         is_heading = element["type"] == "heading"
         steps = _steps(element)
         is_warning = element["type"] == "warning" or is_heading and WARNING_RE.match(element["text"])
@@ -302,6 +310,11 @@ def _procedures(body: List[Dict]) -> Relations:
             last, open_steps = None, {}
             in_references = bool(_REFERENCES_RE.match(element["text"]))
         elif steps and not in_references:
+            if element["type"] == "caption" and i + 1 < len(body):
+                action = body[i + 1]
+                if (action["type"] in ("text", "caption", "list") and not _steps(action)
+                        and not STEP_RE.match(action["text"]) and not _MENTION_RE.match(action["text"])):
+                    element = action
             warn(element["id"])
             style, number = steps[0]
             before = open_steps.get(style)

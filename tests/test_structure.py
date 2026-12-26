@@ -129,6 +129,30 @@ def test_mentions_find_sections_appendices_and_captions_without_a_figure():
         ("s", "Section 4.1"), ("x", "Appendix A"), ("c", "Figure 2b")]
 
 
+def test_step_captions_keep_their_type():
+    s = _structure(
+        _blk("a", "caption", "Step 10 — Wheel", 0),
+        _blk("b", "caption", "Step 11", 1),
+        _blk("c", "caption", "Step 12 shows the finished wheel.", 2),
+        _blk("d", "caption", "Figure 12: Step 12", 3),
+    )
+    assert _pairs(s, "next_step") == [("a", "b")]
+    assert all(e["type"] == "caption" for e in s["elements"])
+
+
+def test_overprinted_step_labels_link_instructions_across_photos():
+    blocks = [
+        _blk("a", "caption", "SStteepp 1100 —— WWhheeeell", 0),
+        _blk("photo", "figure", "", 1),
+        _blk("b", "text", "Loosen the nuts.", 2),
+        _blk("c", "caption", "SStteepp 1111", 3),
+        _blk("d", "caption", "Lift the wheel.", 4),
+    ]
+    s = _structure(*blocks)
+    assert _pairs(s, "next_step") == [("b", "d")]
+    assert [e["text"] for e in s["elements"]] == [b.text for b in blocks]
+
+
 def test_warnings_and_steps_stay_in_their_section():
     out = _structure(
         _blk("h1", "header", "Setup", 0),

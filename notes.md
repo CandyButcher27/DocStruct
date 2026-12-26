@@ -3210,3 +3210,28 @@ more labelled documents.
 improvement of DocStruct.
 
 **Kept.**
+
+## Stage 61 -- Relations measured on labels of people, steps linked (2026-12-26)
+
+**Labels.** `scripts/score_relations.py` compares `Document.structure()` with the XML that publishers give for 130 papers of PubMed
+Central (section, caption, reference) and with the step lists of 75 iFixit guides (next step). Half of the documents were used
+for tuning, the other half only scored the finished change. No model made a label.
+
+**What.** "Step 3 -- Keyboard" over a photo was a caption, so no procedure started; it now starts one, and the instruction under it
+is the step. Labels printed twice for weight ("SStteepp 33") are read too, without a change of the text. A smaller bold line right
+under a heading is a heading of its own also where the gap between them is small.
+
+| Hidden documents | before | after |
+|---|---|---|
+| next_step, F1, 35 guides | 0.051 | 0.857 |
+| section_of, F1, 64 papers | 0.665 | 0.677 |
+| caption_of, F1 | 0.799 | 0.799 |
+| refers_to, F1 | 0.760 | 0.760 |
+
+On the ten tuning papers section_of rose by 0.073, so most of that gain did not carry over. Hidden pages of papers, manuals and
+reports have the same words, headings and captions as before.
+
+**Limits.** The cautions of the guides are marked by an icon, mostly without a word, so `warns` cannot be judged on them.
+Procedures of other publishers were not measured.
+
+**Kept.**
