@@ -1,0 +1,48 @@
+name: export tool output
+
+# Collects the cached tool output of this branch into one encrypted file. No parsing.
+on:
+  push:
+    branches: ["bench/compare-**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --silent @actions/cache@4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const cache = require(process.env.GITHUB_WORKSPACE + '/node_modules/@actions/cache');
+            const fs = require('fs');
+            const list = await github.paginate(github.rest.actions.getActionsCacheList,
+              {...context.repo, ref: context.ref, key: 'cmpout-', per_page: 100});
+            const keys = [...new Set(list.map(c => c.key))].filter(k => !k.startsWith('cmpout-docstruct_'));
+            let lost = 0;
+            for (const key of keys) {
+              fs.rmSync('.cache/compare/out', {recursive: true, force: true});
+              const hit = await cache.restoreCache(['.cache/compare/out'], key);
+              if (hit !== key) { lost++; core.warning('not restored ' + key); continue; }
+              fs.mkdirSync('all', {recursive: true});
+              fs.cpSync('.cache/compare/out', 'all/' + key.replace(/[^\w.-]/g, '_'), {recursive: true});
+            }
+            core.info(`${keys.length} caches, ${lost} lost`);
+            if (lost) core.setFailed('caches lost');
+      - if: always()
+        run: |
+          tar czf all.tgz all
+          openssl rand -hex 32 > aes
+          openssl enc -aes-256-cbc -pbkdf2 -in all.tgz -out all.tgz.enc -pass file:aes
+          openssl pkeyutl -encrypt -pubin -inkey .github/export.pem -in aes -out aes.enc -pkeyopt rsa_padding_mode:oaep
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tool-output
+          path: |
+            all.tgz.enc
+            aes.enc
+          retention-days: 3
