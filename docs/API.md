@@ -213,6 +213,8 @@ only the batch iteration order that varies.
 | `.to_dict()` | Plain dict — path, diagnostics, chunks |
 | `.to_json(path=None, indent=2)` | JSON string, optionally written to disk |
 | `.to_jsonl(path=None)` | One `{id, text, metadata}` object per line |
+| `.structure()` | Dict of elements and the relations between them, see below |
+| `.to_structure_json(path=None)` | The same as a JSON string, optionally written |
 | `.to_markdown(path=None)` | Markdown string, optionally written |
 | `.stats()` | Counts: chunks, pages, word totals, chunks by type |
 
@@ -240,6 +242,56 @@ crooked scan was levelled. `metadata` can also hold:
 - `refers_to`: `{"Table 3": "chunk_0012"}`, the chunks its text points to
 - `fields`: form entries inside the chunk
 - `ocr_confidence`: mean confidence of the OCR engine on the pages of the chunk
+
+#### Structure and relations
+
+`.structure()` says how the parts of a document belong together: which heading an element stands
+under, which figure a caption names, what "see Table 3" points to. On the command line it is
+`docstruct run manual.pdf --format structure --out manual.json`.
+
+```python
+{
+  "source": "manual.pdf",
+  "pages": [{"page": 1, "width": 612.0, "height": 792.0, "elements": ["block_0000", ...]}, ...],
+  "elements": [
+    {"id": "block_0003", "type": "heading", "text": "2 Cleaning", "page": 1,
+     "bbox": [x0, top, x1, bottom], "order": 3, "level": 1},
+    {"id": "block_0004", "type": "warning", "text": "WARNING: hot surface.", ...},
+    {"id": "block_0005", "type": "list", "text": "1. Open the lid, see Figure 2.", ...,
+     "marker": "1.", "depth": 0,
+     "items": [{"marker": "1.", "depth": 0, "text": "Open the lid, see Figure 2."}]},
+  ],
+  "relations": [
+    {"type": "section_of", "from": "block_0003", "to": "block_0004"},
+    {"type": "refers_to", "from": "block_0005", "to": "block_0007", "text": "Figure 2"},
+    {"type": "warns", "from": "block_0004", "to": "block_0005"},
+  ],
+}
+```
+
+`type` is `heading`, `text`, `list`, `table`, `figure`, `caption`, `warning`, `header_footer` or
+`form_field`. Elements are in reading order, pages count from 1, boxes are those of `.records()`,
+and a key that does not apply is left out. By type, an element can also have:
+
+- heading: `level`
+- list, and a warning with a list in it: `items`, and `marker` and `depth` of the outermost items.
+  Depth comes from the kind of the marker (1. then a. then i.), not from the indent
+- table: `rows`, `header_rows`, `spans`, and `context`, the id of the text right before it when that
+  text names the table or ends with a colon
+- form_field: `name`, `value`, and `checked` for a box to tick. The same words are also in the
+  block they were read from
+- any block that goes on over a page break: `regions`, a page and box for each part. It is listed on
+  its first page only
+
+| Relation | From | To |
+|---|---|---|
+| `section_of` | heading | each element right under it, and each direct subheading |
+| `caption_of` | caption | its figure or table |
+| `refers_to` | element that says "Figure 3" or "Section 4.1" (`text`) | the figure or table, its caption if that has none, or the heading |
+| `warns` | warning, or a heading such as "Caution" | the step after it in the section, or else the step before it |
+| `next_step` | step | the next step, when it is another element |
+
+A page that no block begins on has no `width` and `height`.
 
 ### Framework hand-off
 

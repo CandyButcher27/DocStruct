@@ -15,6 +15,11 @@ All notable changes are documented here. This project adheres to
 - Chunk metadata `contains` (steps, warning) and `refers_to` (the chunk of "Table 3").
 - Hindi, Tamil and Telugu: search keeps vowel signs, and captions are recognised.
 - `docstruct run --extraction-backend --languages --format records`.
+- `Document.structure()`, `to_structure_json()` and `docstruct run --format structure`: elements and the relations
+  between them (section, caption, mention, warning, next step).
+- `Document.tables_html`, `Block.table_spans` and `Block.header_rows`: merged cells and headers of tables.
+- Tables of words, without numbers or rules, are found.
+- Tables with borders drawn in pieces, or with one boxed row, are found. Titles above a table stay outside it.
 
 ### Changed
 - Page headers, footers and page numbers have the block label `furniture` and are left out of
@@ -23,6 +28,11 @@ All notable changes are documented here. This project adheres to
   header repeated. Footnotes go into the chunk of their table.
 - Words on a chart belong to its figure and go into the chunk of its caption.
 - Tables with three rules and no numbers are found.
+- More headings are found: bold LaTeX fonts, numbered headings in bold or italic, small bold capitals.
+- Digital reports: headings in another typeface and titles at the top of a page are kept, names of reports and link
+  bars at the edge are left out.
+- Scans: headings of several lines, white type on dark bands, and more page headers and footers are recognised.
+- Text at a photo or on top of a chart is a caption, also without "Figure 1".
 - Chunks change on most PDFs, so rebuild existing indexes.
 
 ### Fixed

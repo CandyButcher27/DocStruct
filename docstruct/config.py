@@ -103,6 +103,14 @@ OCR_CHECKBOX_FULL = 0.8  # unvalidated; more ink is a bullet or a block, not a b
 OCR_HEADER_RATIO = 1.2  # unvalidated; HEADER_SIZE_RATIO for text that was read by OCR
 OCR_TIGHT_PITCH = 1.15  # unvalidated; line distances, for a line that goes on with the one above
 OCR_SURE_HEADER = 1.5  # unvalidated; times the body size, a heading wherever it stands
+# Headings of several lines on scans. Word F1 on 40 magazine and newspaper pages 0.489 to 0.676, on 20
+# slides 0.773 to 0.807; the numbers below are for the former.
+OCR_TITLE_GAP = 0.5  # line heights of space above and below; 0.663 at 0.4, 0.647 at 0.7
+OCR_TITLE_REACH = 3.0  # line heights to the text below, unless in large type; at 5.0 slides fall to 0.774
+OCR_TITLE_LINES = 5  # unvalidated
+OCR_TITLE_WORDS = 25  # unvalidated
+OCR_TITLE_RATIO = 1.09  # times the body size; 0.679 at 1.05, 0.628 at 1.15
+OCR_TITLE_STYLED = 0.95  # the same in capitals or bold; 0.670 at 0.9, 0.660 at 1.0
 OCR_STRAY_SIGNS = 0.05  # unvalidated; vowel signs with no letter before them
 OCR_MIN_IMAGE_AREA = 0.03  # unvalidated; share of the page an image needs to be read
 OCR_BLANK_ROW = 0.05  # ink of a blank pixel row, as a share of the fullest row; only 0.05 tried,
@@ -111,6 +119,7 @@ OCR_MAX_SKEW = 7.0  # degrees; unvalidated
 OCR_MIN_RULE = 30.0  # points; unvalidated
 OCR_MAX_RULE_WIDTH = 4.0  # points; unvalidated
 OCR_MIN_PICTURE_INK = 0.03  # unvalidated
+OCR_SOLID_LINE = 0.9  # share of a line's height that is inked only on a dark band; 0.8 and 0.95 score the same
 OCR_BOLD_STROKE = 1.3  # unvalidated; stroke this much wider than the page's usual is bold
 
 # --- Column gutters (geometry/columns.py) ---
@@ -164,6 +173,11 @@ GUTTER_MAX_SPLITS = 100
 LINE_Y_TOLERANCE = 3.0          # words within this vertical gap share a line
 PARAGRAPH_GAP_FACTOR = 1.6      # line gap > factor * line_height breaks a block
 HEADER_SIZE_RATIO = 1.15        # font size > ratio * body median => header
+# Rules on type and space for digital pages. Word F1 of headings on tuning pages, all together:
+# papers 0.709 to 0.954, manuals 0.778 to 0.833, reports 0.435 to 0.503. Single values not swept.
+HEADER_BOLD_RATIO = 0.999       # bold at the body size counts; 11.04 is not always 11.04
+HEADER_SMALL_TOP = 5            # type sizes from the top of the page; above it, small bold is a running header
+HEADER_ITALIC_MARKERS = ("italic", "oblique", "cmti", "-it")
 HEADER_MAX_LINES = 3            # headers are short
 HEADER_MAX_WORDS = 12           # a short all-bold line also counts as a header
 HEADER_LONG_RATIO = 1.3         # unvalidated; over HEADER_MAX_WORDS words, a heading is at least this large
@@ -173,14 +187,33 @@ HEADER_PLAIN_WORDS = 8          # unvalidated; a heading in plain body type over
 HEADER_PLAIN_WIDTH = 0.6        # unvalidated; of its column, at most
 HEADER_PLAIN_BELOW = 0.8        # unvalidated; of its column, for the line under it
 HEADER_PLAIN_GAP = 0.8          # unvalidated; line heights of space above it
+HEADER_FACE_RATIO = 0.9         # report subheads in a different face measured 9–10 pt over 9.5–10 pt body
+HEADER_FACE_GAP = 0.3           # gaps below report subheads start at 0.34 em, glossary entries at 0.2 em
+HEADER_BODY_WORDS = 5           # shortest opening line below a changed face in narrow report columns
+HEADER_DIRECTORY_NAMES = 3      # director lists have 5–6 names with initials per column
 CAPTION_MAX_WORDS = 60          # unvalidated; small print under a picture
 CAPTION_MAX_SIZE = 0.95         # unvalidated; of the body size
 CAPTION_MAX_GAP = 2.0           # unvalidated; type sizes below the picture
+# Captions without a number, found by their place at a picture (_picture_captions). Word F1 of captions
+# on reports: 0.065 to 0.468 (62 tuning pages), 0.029 to 0.511 (36 hidden ones). Single values not swept.
+CAPTION_IMAGE_AREA = 0.003  # minimum page share for a separate raster picture
+CAPTION_LINE_GAP = 0.8  # maximum gap in type sizes within a caption
+CAPTION_TORN_GAP = 0.3  # type sizes to a longer run above or below, of which this is a torn piece (scans: captions 0.249 to 0.287)
+CAPTION_SHORT_WORDS = 14  # maximum words in a body-face caption
+CAPTION_COLUMN_WIDTH = 14  # narrow caption column in em
+CAPTION_OVERHANG = 0.5  # fraction of caption width allowed past a photo
+CAPTION_SIDE_WIDTH = 1.3  # maximum side caption width relative to the photo
+CAPTION_CHART_DEPTH = 0.2  # top share of a plot that can contain its title
+CAPTION_CHART_TICKS = 2  # minimum numeric labels to identify a plot
 HEADER_MAX_WIDTH = 0.7          # unvalidated; of its column, for a heading in capitals of body size
 HEADER_MIN_CAPITALS = 4         # unvalidated
 HEADER_RUN_MAX_WORDS = 30       # unvalidated; more words in one style without a gap are a paragraph
 # Font-weight markers that signal emphasis (headers), beyond plain "bold".
-BOLD_FONT_MARKERS = ("bold", "black", "heavy", "semibold", "medium", "-medi")
+# "bx" fonts are the bold ones of LaTeX, whose names never say so. Headings of 100 papers
+# (tuning pages): word F1 0.638 to 0.709.
+BOLD_FONT_MARKERS = (
+    "bold", "black", "heavy", "semibold", "medium", "-medi", "cmbx", "sfbx", "ecbx", "cmssbx",
+)
 HEADER_BOLD_BONUS = 0.05        # confidence bump for bold headers
 GEOMETRY_CONFIDENCE_CEIL = 0.95
 FIGURE_BACKGROUND_RATIO = 0.8   # unvalidated; share of the page above which a graphic is its background
@@ -242,6 +275,23 @@ TABLE_ROW_GAP = 4.5
 TABLE_MAX_HEADER_ROWS = 6
 # Largest step between the lines of one wrapped cell. At 1.2 F1 is 0.870 / 0.892.
 TABLE_WRAP_PITCH = 1.4
+# Header levels and tables of words, chosen on 160 images of tables from PubTabNet and
+# FinTabNet, read once by OCR. "TEDS" is tree similarity, "spans" the F1 of merged cells;
+# with the values here they are 0.876 and 0.600.
+# How far a header may stand from the middle of the columns it covers. At 1.0 the same,
+# at 2.5 TEDS 0.875 and spans 0.563.
+TABLE_SPAN_PLAY = 1.5
+# A header line is a level of its own when the step below it is this many times the step
+# between the lines of one header. At 1.1 the same, at 1.5 TEDS 0.875 and spans 0.583.
+TABLE_HEAD_SPACE = 1.25
+# A gap in a header that parts two headers when it stands over a column separator. At 0.5
+# TEDS 0.875 and spans 0.575, at 1.0 TEDS 0.875 and spans 0.603.
+TABLE_HEAD_GAP = 0.7
+# With both headers this close to the left edge of their columns, any gap parts them. From
+# 0.1 to 0.5 TEDS moves by 0.0004.
+TABLE_EDGE_PLAY = 0.25
+# OCR reads "$" as "S": from there to the number at most. At 1.5 TEDS 0.873, at 0 0.871.
+TABLE_CURRENCY_GAP = 3.0
 # Rules that only shade bands leave cells with a bare "$", two numbers side by side, or
 # this many numbers stacked. With this many such cells the grid comes from the words.
 # End-to-end F1 on ICDAR: 0.902 at 3, 0.886 at 1, 0.872 without the check.
@@ -250,6 +300,15 @@ TABLE_MISRULED_CELLS = 3
 # between columns at least this wide (word heights) from the first rule to the last.
 TABLE_BAND_PLAY = 5.0  # unvalidated
 TABLE_BAND_GAP = 1.0  # unvalidated
+TABLE_BOX_HEADER_GAP = 1.0  # em; the single boxed row on tables_real has 0.57 em above it
+TABLE_CENTRE_PLAY = 0.5  # em; survey labels on tables_real drift by up to 0.37 em
+# A table of words without numbers or rules: at least this many rows with every column
+# filled. 3 and 6 score the same; without such tables TEDS is 0.833, not 0.876.
+TABLE_WORD_ROWS = 4
+# Narrowest blank strip between its columns. At 1.0 TEDS is 0.868, at 0.35 the same.
+TABLE_WORD_GAP = 0.5
+# Share of the cells that keep the left edge of their column. At 0.6 the same.
+TABLE_WORD_ALIGNED = 0.8
 # Forms
 FORM_TEXT_SIZE = 11.0  # points, at most, for the text of a fillable field
 FORM_GAP = 1.0  # unvalidated; word heights between two entries on one row
@@ -323,12 +382,15 @@ FURNITURE_MIN_GAP = 1.0  # unvalidated; line heights between a lone page's text 
 FURNITURE_MAX_WORDS = 10  # unvalidated; on a lone page
 FURNITURE_MAX_SIZE = 1.1  # unvalidated; times the usual line height, on a lone page
 # Short PDFs, measured on the scan and digital tuning pages after text extraction.
-FURNITURE_LONG_WORDS = 20  # word count of whole publication lines including issue and date
+FURNITURE_LONG_WORDS = 25  # word count of whole publication lines including issue and date; 21 on the slides
 FURNITURE_MAX_LINES = 2  # wrapped publication details and page numbers on the tuning pages
 FURNITURE_MIN_DIGITS = 2  # mixed-case running lines with folios such as 33 and 41
 FURNITURE_NUMBERED_MARGIN = 0.135  # page height share reaching the numbered book and journal lines
 FURNITURE_LINE_HEIGHT = 0.02  # page height share of small print when body text is sparse
 FURNITURE_MASTHEAD_HEIGHT = 0.026  # page height share of dated magazine and all-caps book headers
+FURNITURE_TITLE_INSET = 0.05  # report titles start 45–62 pt down, running lines 20–24 pt on 792 pt pages
+FURNITURE_TITLE_SIZE = 0.018  # high-set display titles measured 15 pt on 792 pt pages
+FURNITURE_FINE_PRINT = 0.01  # isolated running lines on picture pages measured 7 pt on 792 pt pages
 FURNITURE_MIN_PAGES = 3
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 

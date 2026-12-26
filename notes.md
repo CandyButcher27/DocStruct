@@ -2991,3 +2991,164 @@ this change: a numbered section marked as text, the date line of a letter, an ad
 These held-out pages have now been scored for several candidates, so they are no longer fully unseen.
 
 **Kept.**
+
+## Stage 54 -- a wrong gold table, more headings, more captions (2026-12-26)
+
+**Correction to Stage 51.** Our reader of the PubTabNet gold took `<thead>` for a cell, so every such gold table was
+shifted by one cell, for all tools alike. TEDS on `tables_crops` again, same 160 tables, same code of DocStruct (Actions
+51844848756): Docling 0.902 (was 0.746), DocStruct 0.708 (0.591), PP-StructureV3 0.689 (0.563), pymupdf4llm 0.433
+(0.353), unstructured 0.388 (0.328). The order stays, the distance to Docling grows from 0.155 to 0.195.
+
+**Headings.** Bold fonts of LaTeX count as bold. On digital pages: section numbers in bold or italic at any width, small
+bold capitals over the text, letters of an index, names of commands; lines of a table of contents and code prompts do not
+count.
+
+**Captions without a number.** Text under, over or beside a photo, names under portraits, titles on top of charts. A page
+that numbers its captions is left alone. Lines read by OCR differ in height, which first made one-line captions out of
+newspaper articles; false links on 40 scanned pages went from 33 to 13 with the same 8 right ones.
+
+**Word F1, before and after.** Hidden pages were not looked at while the rules were made.
+
+| Pages | headings, tuning | headings, hidden | captions, tuning | captions, hidden |
+|---|---|---|---|---|
+| Papers (100 and 80) | 0.638 to 0.954 | 0.390 to 0.793 | 0.902 (same) | 0.873 (same) |
+| Manuals (93 and 108) | 0.778 to 0.833 | 0.959 (same) | 0.348 (same) | 0.771 (same) |
+| Annual reports (62 and 36) | 0.418 to 0.510 | 0.510 to 0.515 | 0.065 to 0.468 | 0.029 to 0.511 |
+| Annual reports (20 and 23) | 0.604 to 0.627 | 0.480 to 0.511 | 0.182 to 0.550 | 0.044 to 0.490 |
+| Magazines, scanned (40 and 60) | 0.492 to 0.491 | 0.516 (same) | 0.057 to 0.287 | 0.036 to 0.087 |
+
+Text lost: unchanged on all sets (word F1 within 0.0002). No interval was computed for these pages.
+
+**Retrieval** (Actions 51847322398, before the caption fix for scans, which digital pages do not use). MRR and Recall@5: no
+clear change on OHR-Bench, FinanceBench, UDA-QA or MMLongBench-Doc in any mode. Recall within 1,000 words rises on OHR-Bench
+(span +0.005 [+0.002, +0.008], page +0.005 [+0.001, +0.009]) and on UDA-QA pages (+0.014 [+0.003, +0.026]). One slice
+falls: MRR of OHR-Bench manuals under span, 0.802 to 0.787 (-0.015 [-0.029, -0.001]; by document [-0.050, +0.008]).
+More, smaller chunks: 5,967 to 6,377 on OHR-Bench.
+
+**Tried and dropped.** Reading "demi" in a font name as bold (annual reports 0.604 to 0.577). Any change of font as a sign of a
+heading. Large numbers such as "42%" as headings. Demanding another font for long captions (captions 0.631 to 0.607).
+
+**Kept.**
+
+## Stage 55 -- headings, headers and footers of scans (2026-12-26)
+
+**Why.** On scans, headings were cut at the line wrap ("DEPARTMENT OF HOMELAND" / "SECURITY") or taken for text, a picture
+box swallowed the page header above it, and the footer of a slide hung on its last paragraph.
+
+**What.** Lines read by OCR with space above and below are judged together as a heading, by size, bold or capitals. A wide
+strip at the edge of the page with words on it is no figure. White type on a dark band is measured on its negative and
+counts as bold. A line at the page edge, one line height away from the text, is a block of its own (on scans only at the
+bottom, since a form has its title at the top). Dated copyright lines are footers although they end in a full stop.
+
+**Chosen on** 40 magazine and newspaper pages, 20 slides, 80 forms and the digital tuning pages. Headings of magazines 0.492
+to 0.675, header words kept out 0.836 to 0.902; slides 0.773 to 0.807 and 0.471 to 0.807; manuals 0.806 to 0.861 kept out.
+Most of the magazine gain is one publisher.
+
+**Hidden pages**, OCR answers replayed, 95% interval by page:
+
+| Pages | headings | header and footer words kept out | order |
+|---|---|---|---|
+| Magazines (60) | 0.516 to 0.553, +0.038 [+0.007, +0.071] | 0.656 to 0.702, +0.046 [+0.007, +0.098] | 0.777 to 0.779 |
+| Slides (52) | 0.654 to 0.712, +0.058 [-0.001, +0.129] | 0.175 to 0.301, +0.126 [0.000, +0.303] | 0.933 to 0.924 |
+| Mixed (87) | 0.605 to 0.684, +0.079 [+0.022, +0.154] | 0.643 to 0.749, +0.107 [+0.041, +0.180] | 0.839 to 0.842 |
+
+Text lost: word F1 within 0.001 everywhere. Forms: 0.604 to 0.603 of the answers after their question. Headings of digital
+papers fell from 0.793 to 0.780 (49 pages); not explained.
+
+**Retrieval** (Actions 51856794620, digital PDFs, second attempt after a failed download): no clear change on OHR-Bench,
+FinanceBench, UDA-QA or MMLongBench-Doc in any mode. Largest drop: FinanceBench region, recall within 1,000 words, 0.255 to
+0.240 (-0.016 [-0.037, 0.000]).
+
+**Tried and dropped.** Splitting the top line of a scan (titles of forms became headers). Not splitting double-spaced text at
+the foot of a page: slides fell from 0.807 to 0.658 kept out. Such a paragraph can still break into blocks of one line.
+
+**Kept.**
+
+## Stage 56 -- merged cells, tables of words, and relations (2026-12-26)
+
+**Tables.** After the correction in Stage 54 Docling stood at a TEDS of 0.902, DocStruct at 0.708. We dropped merged cells,
+kept wrong levels of the header, and missed tables without numbers. Now `Block.table_spans` and `Block.header_rows` hold
+the merged cells and the header, `Document.tables_html` writes them, spanning headers are matched to the columns under
+them, and columns of words that keep their left edge are a table.
+
+| Tables, OCR answers replayed | before | now |
+|---|---|---|
+| Tuning (160), TEDS | 0.754 | 0.877 |
+| Hidden (200), TEDS | 0.735 | 0.811 |
+| of these FinTabNet plain / merged | 0.755 / 0.726 | 0.874 / 0.819 |
+| of these PubTabNet plain / merged | 0.769 / 0.691 | 0.818 / 0.735 |
+| Hidden, F1 of merged cells | 0 | 0.440 |
+| Hidden, right number of rows / columns | 0.580 / 0.770 | 0.675 / 0.815 |
+
+The hidden gain (+0.076) is smaller than the one on tuning tables (+0.123): part of that was fitting. Other hidden pages do
+not change, except that header words kept out fall from 0.697 to 0.659 on 26 pages of annual reports. The step 0.735 is the
+code after Stage 53. 40,000 random tables gave no error and no overlapping spans.
+
+**Still missed.** Tables that the search for columns cuts in two before they are looked at, exhibit lists numbered like
+sections, section rows over the whole width in PubTabNet (its gold is not of one mind there).
+
+**Relations.** `Document.structure()` and `docstruct run --format structure` give the elements (type, text, page, box,
+order, list items with depth, table cells and spans, form fields) and relations between them: `section_of`, `caption_of`,
+`refers_to`, `warns`, `next_step`. They are read from the finished blocks and change no parse. Checked by hand on one paper:
+8 of 8 caption links are right. Not measured on labelled data: mentions, warnings and steps. False form fields
+occur in papers ("Title: Subtitle").
+
+## Stage 57 -- headings and page edges of digital reports (2026-12-26)
+
+**Why.** In annual reports, headings in the size of the text were glued to the paragraph below, the title of a page was
+thrown out as a header, and the name of the company or report at the edge stayed in the text.
+
+**What**, on digital pages only. A short line in another face over a paragraph is a heading, and so are titles of two lines
+that end in a colon. A heading at the top of a page stays, unless it stands very high in small type. Names with initials
+over indented lines are a list of people. Lines with "annual report" and a number, company names at the edge, link
+bars ("next page", "contents") and small print alone at the very top are headers or footers.
+
+| Pages | headings, tuning | headings, hidden | kept out, tuning | kept out, hidden |
+|---|---|---|---|---|
+| Annual reports (62 and 36) | 0.510 to 0.625 | 0.515 to 0.504 | 0.808 to 0.868 | 0.697 to 0.710 |
+| Annual reports (20 and 23) | 0.627 to 0.643 | 0.511 to 0.548 | 0.864 to 0.955 | 0.818 to 0.882 |
+| Reports with figures (60) | 0.471 to 0.615 | not scored | 0.755 to 0.837 | not scored |
+| Papers (100 and 80) | 0.954 (same) | 0.780 to 0.808 | 0.823 (same) | 0.617 (same) |
+| Manuals (93 and 108) | 0.838 to 0.837 | 0.958 (same) | 0.861 (same) | 0.978 (same) |
+
+The tuning gain on the first set does not carry over to hidden pages: that part was fitting. Text lost: none. Scans do not
+change.
+
+**Retrieval** (Actions 51860550449, third corpus round of the night, all documents). No clear loss. Clear gains: Recall@5 by page
+on OHR-Bench +0.003 [+0.001, +0.005], recall within 2,000 words on UDA-QA +0.006 [+0.002, +0.011], MRR on MMLongBench-Doc
++0.009 [+0.000, +0.018]. FinanceBench leans down in Recall@5 (span -0.020 [-0.053, +0.010], region -0.027
+[-0.060, +0.003]) and up within 1,000 words (page +0.027 [-0.003, +0.061]); 150 questions cannot settle it.
+
+**Tried and dropped.** Any change of face as a heading (affiliations of papers). Taking every heading before a lower-case
+line for text.
+
+**Kept.**
+
+## Stage 58 -- titles outside tables, ruled tables that were missed, and retrieval (2026-12-26)
+
+**Why.** The table rules of Stage 56 lost on FinanceBench (Actions 51857871221): MRR by span 0.244 to 0.227
+[-0.032, -0.005], recall by region within 2,000 words -0.025 [-0.048, -0.008]. With the new word tables switched off the loss
+was half of that (51860006575). One cause: the search for header rows took titles ("Exhibit 5", the name of the company)
+into the table. On pages of olmOCR-bench 12 of 28 tables were not seen at all.
+
+**What.** A lone line centred over the table or at its left edge ends the search for headers. Touching pieces of a ruled
+border are one line, a single boxed row under a header counts, and centred columns of words, codes and quantities
+with units are columns.
+
+| Tables | before | now |
+|---|---|---|
+| olmOCR-bench pages for tuning (28), cell tests | 0.411 | 0.612 |
+| Tuning crops (160), TEDS | 0.877 | 0.876 |
+| Hidden crops (200), TEDS | 0.811 | 0.816 |
+| New tables on 403 digital tuning pages | | 0, so no false ones |
+
+**Retrieval** of Stages 56 and 58 together against main (51866292647, all documents). UDA-QA gains: Recall@5 by page +0.007
+[+0.002, +0.013], by span +0.005 [+0.001, +0.010]. OHR-Bench and MMLongBench-Doc are level, but recall by region within
+1,000 words on OHR-Bench falls by 0.003 [-0.006, -0.000]. **FinanceBench still leans down**: MRR by span -0.010
+[-0.029, +0.006], by region -0.014 [-0.035, +0.003]. That is not a clear loss, and 150 questions cannot show that it is none.
+The title rule was found by reading one FinanceBench document (the Ulta earnings release, three of the lost questions), so
+this corpus is no longer untouched for it.
+
+**Also down.** Header words kept out on 26 hidden pages of annual reports: 0.710 to 0.697.
+
+**Kept.**

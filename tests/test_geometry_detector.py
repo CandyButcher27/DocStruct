@@ -1,13 +1,17 @@
 import random
+from types import SimpleNamespace
 
 from docstruct import config
 from docstruct.geometry.columns import group_rows
 from docstruct.geometry.detector import (
     _Line,
     _cluster_graphics,
+    _find_figures,
+    _group_lines_into_blocks,
     _is_caption,
     _line_kind,
     _lines,
+    detect_page,
 )
 
 
@@ -49,9 +53,154 @@ def test_group_words_detects_bold_majority():
     assert line.bold is True
 
 
+def _detect(monkeypatch, words, images=(), rects=()):
+    page = SimpleNamespace(
+        width=600, height=800, images=list(images), curves=[], rects=list(rects), lines=[], chars=[],
+        filter=lambda predicate: page,
+        extract_words=lambda **kw: [dict(w, chars=[{"confidence": 90}]) for w in words],
+    )
+    monkeypatch.setattr("docstruct.geometry.detector.find_tables", lambda *args: [])
+    return detect_page(page, 0)
+
+
+def test_ocr_portraits_split_shared_rows_and_keep_the_body(monkeypatch):
+    images = [
+        dict(object_type="image", x0=x, top=100, x1=x + 80, bottom=200)
+        for x in (50, 150)
+    ]
+    words = [
+        _word(text, x, y, x + width, y + 10, font=None)
+        for y, text, width in [(205, "Name", 40), (217, "Director", 65)]
+        for x in (50, 150)
+    ]
+    words += [_word("Running prose", 240, y, 490, y + 10, font=None) for y in range(110, 190, 12)]
+    proposals = _detect(monkeypatch, words, images)
+    captions = [p for p in proposals if p.label == "caption"]
+    assert [(p.bbox.x0, p.bbox.x1, p.bbox.y1) for p in captions] == [(50, 115, 227), (150, 215, 227)]
+    assert [p.bbox.x0 for p in proposals if p.label == "figure"] == [50, 150]
+    assert any(p.label == "text" and p.bbox.x0 == 240 for p in proposals)
+
+
+def test_chart_title_and_units_stop_before_ticks_and_legend(monkeypatch):
+    rects = [
+        dict(object_type="rect", x0=50, top=100, x1=300, bottom=300),
+        dict(object_type="rect", x0=90, top=160, x1=110, bottom=280),
+    ]
+    words = [
+        _word("Volume", 50, 102, 120, 112, font="Arial-Bold"),
+        _word("in thousands", 50, 114, 120, 122, size=8),
+        _word("North", 230, 136, 270, 144, size=8),
+        _word("100", 60, 140, 80, 148, size=8),
+        _word("50", 60, 220, 80, 228, size=8),
+    ]
+    proposals = _detect(monkeypatch, words, rects=rects)
+    assert [(p.label, p.bbox.y0, p.bbox.y1) for p in proposals] == [
+        ("caption", 102, 122), ("figure", 100, 300)
+    ]
+
+
 def test_line_kind_header_by_size():
     assert _line_kind(_line(0, 100, size=18.0), body_median=10.0) == "header"
     assert _line_kind(_line(0, 100, size=10.5), body_median=10.0) == "body"
+
+
+def test_two_line_address_before_full_width_prose():
+    lines = _lines([
+        [_word("To the members", 50, 80, 130, 90)],
+        [_word("of the society:", 50, 92, 120, 102)],
+        [_word("This year we opened a new branch.", 50, 112, 340, 122)],
+    ])
+    blocks = _group_lines_into_blocks(lines, 10, 10)
+    assert [(b["kind"], len(b["lines"])) for b in blocks] == [("title", 2), ("body", 1)]
+    lines[0].text = "Subject: Biology"
+    assert _group_lines_into_blocks(lines, 10, 10)[0]["kind"] == "body"
+
+
+def test_indented_title_over_full_line_in_same_face():
+    words = "Our team works across several cities.".split()
+    rows = [
+        [_word("Local Markets", 100, 80, 165, 90)],
+        [_word(word, 50 + i * 40, 94, 85 + i * 40, 104) for i, word in enumerate(words)],
+    ]
+    blocks = _group_lines_into_blocks(_lines(rows), 10, 10)
+    assert [b["kind"] for b in blocks] == ["title", "body"]
+    for row in rows:
+        for word in row:
+            word["drawn"] = None
+    assert _group_lines_into_blocks(_lines(rows), 10, 10)[0]["kind"] == "body"
+
+
+def test_full_width_emphasis_runs_into_lowercase_prose():
+    words = "Engineering and Design – Our".split()
+    lines = _lines([
+        [_word(word, 50 + i * 40, 80, 85 + i * 40, 90, font="Arial-Bold") for i, word in enumerate(words)],
+        [_word("team is growing quickly.", 50, 92, 240, 102)],
+    ])
+    block, = _group_lines_into_blocks(lines, 10, 10)
+    assert block["kind"] == "body"
+    for line in lines:
+        line.size = 18
+    assert _group_lines_into_blocks(lines, 10, 10)[0]["kind"] == "header"
+
+
+def test_signature_over_job_title_stays_text():
+    lines = _lines([
+        [_word("A.B. Smith", 50, 80, 110, 90)],
+        [_word("Executive Director and Treasurer", 50, 94, 220, 104)],
+    ])
+    block, = _group_lines_into_blocks(lines, 10, 10)
+    assert block["kind"] == "body"
+
+
+def test_indented_directory_entries_are_not_sections():
+    rows = []
+    for i, name in enumerate(["Amy J. Lane", "Robin P. Hill", "Sam D. O'Neil"]):
+        y = 80 + i * 32
+        rows.extend([
+            [_word(name, 50, y, 145, y + 10, font="Arial-Bold")],
+            [_word("Managing director", 58, y + 12, 180, y + 22)],
+        ])
+    assert all(b["kind"] == "body" for b in _group_lines_into_blocks(_lines(rows), 10, 10))
+
+
+def test_numbered_heading_wraps_in_smaller_bold_type():
+    lines = _lines([
+        [_word("IV.", 0, 0, 15, 10, font="Arial-Bold"), _word("FLOW THROUGH", 20, 0, 190, 10, font="Arial-Bold")],
+        [_word("POROUS MEDIA.", 0, 14, 90, 24, font="Arial-Bold")],
+        [_word("We compare the two models.", 0, 40, 200, 52, size=12)],
+    ])
+    blocks = _group_lines_into_blocks(lines, 12, 12)
+    assert [(b["kind"], len(b["lines"])) for b in blocks] == [("title", 2), ("body", 1)]
+
+
+def test_styled_number_does_not_promote_ocr_or_addresses():
+    for marker, drawn in [("3.2.", 0), ("3.2.", None), ("35", 0)]:
+        lines = _lines([[
+            dict(_word(marker, 0, 0, 20, 10, font="Times-Italic"), drawn=drawn),
+            dict(_word("South Avenue", 25, 0, 100, 10, font="Times-Italic"), drawn=drawn),
+        ]])
+        block, = _group_lines_into_blocks(lines, 12, 12)
+        assert block["kind"] == ("title" if marker.endswith(".") and drawn is not None else "body")
+
+
+def test_prompt_and_contents_entry_are_body_even_in_bold():
+    for text in (">>> print(value)", "2. First steps . . . . . 15"):
+        lines = _lines([[_word(text, 0, 0, 160, 10, font="Arial-Bold")]])
+        block, = _group_lines_into_blocks(lines, 10, 10)
+        assert block["kind"] == "body"
+
+
+def test_printed_band_at_the_edge_is_no_figure_but_a_photo_with_a_title_is():
+    def image(top, bottom):
+        return {"object_type": "image", "x0": 30, "x1": 580, "top": top, "bottom": bottom}
+
+    def figures(*images):
+        page = SimpleNamespace(width=612, height=792, images=list(images), curves=[], rects=[], lines=[])
+        words = [_word("Business", 50, 25, 100, 35), _word("Abroad", 50, 200, 100, 210)]
+        return [(f.y0, f.y1) for f in _find_figures(page, 0, words, [])]
+
+    assert figures(image(20, 60), image(65, 400)) == [(65, 400)]
+    assert figures(image(20, 400)) == [(20, 400)]
 
 
 def test_cluster_graphics_merges_overlap_and_keeps_separate():
@@ -116,3 +265,15 @@ def test_caption_pattern_can_be_overridden():
     with config.override(CAPTION_PREFIX_PATTERN=r"^exhibit\s*\d+"):
         assert _is_caption("Exhibit 4 shows revenue")
         assert not _is_caption("Figure 1: results")
+
+
+def test_lines_read_at_uneven_heights_stay_one_run():
+    from docstruct.geometry.detector import _caption_runs
+
+    def page(drawn):
+        return [
+            dict(_word(text, 0, top, 80, top + height), drawn=drawn, size=height)
+            for text, top, height in (("tion for many", 0, 8), ("months, but it", 12, 11), ("fell to the last", 26, 8))
+        ]
+    assert len(_caption_runs(page(None), 10)) == 1
+    assert len(_caption_runs(page(0), 10)) == 2

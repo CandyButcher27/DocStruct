@@ -1,6 +1,7 @@
 """Every word of a page is in the text flow or in a table, and in only one of them."""
 
 import docstruct
+from docstruct.extraction.table_extractor import _is_sound
 from tests.raw_pdf import text, write_pdf
 
 PAGE = b"/MediaBox[0 0 612 792]"
@@ -19,6 +20,26 @@ def _parse(tmp_path, *parts):
 
 def _count(doc, word):
     return " ".join(b.text or "" for b in doc.blocks).split().count(word)
+
+
+def test_ruled_spans_preserve_real_blanks_and_escape_html(tmp_path):
+    doc = _parse(
+        tmp_path,
+        _rules([72, 200, 500], [700, 670, 610]),
+        b"350 610 m 350 670 l S 200 640 m 500 640 l S\n",
+        text(80, 680, "Name"), text(210, 680, "A & B"),
+        text(80, 650, "Long"), text(210, 650, "4"), text(360, 650, "7"),
+        text(360, 620, "2"),
+    )
+    block, = [b for b in doc.blocks if b.label == "table"]
+    assert block.table_data == [["Name", "A & B", ""], ["Long", "4", "7"], ["", "", "2"]]
+    assert block.table_spans == [
+        dict(row=0, column=1, rows=1, columns=2), dict(row=1, column=0, rows=2, columns=1)
+    ]
+    assert doc.tables_html == [
+        '<table><tr><th>Name</th><th colspan="2">A &amp; B</th></tr>'
+        '<tr><td rowspan="2">Long</td><td>4</td><td>7</td></tr><tr><td></td><td>2</td></tr></table>'
+    ]
 
 
 def test_footnotes_tight_under_a_table_are_kept(tmp_path):
@@ -48,6 +69,21 @@ def test_text_inside_a_ruled_table_is_not_repeated_as_a_block(tmp_path):
     )
     assert sorted(b.label for b in doc.blocks) == ["table", "text"]
     assert _count(doc, "640x0") == _count(doc, "540x4") == 1
+
+
+def test_boxed_bands_do_not_define_columns():
+    assert not _is_sound([["Tree Habitat"], ["Alder Wetland\nLarch Forest"]], "Tree Habitat Alder Wetland Larch Forest")
+
+
+def test_unboxed_header_over_a_single_filled_row(tmp_path):
+    parts = [_rules([70, 220, 370, 520], [675, 650]),
+             text(80, 657, "Larch"), text(230, 657, "Forest"), text(380, 657, "12 m")]
+    heading = text(80, 680, "Tree") + text(230, 680, "Habitat") + text(380, 680, "Height")
+    doc = _parse(tmp_path, *parts, heading)
+    table, = [b for b in doc.blocks if b.label == "table"]
+    assert table.table_data == [["Tree", "Habitat", "Height"], ["Larch", "Forest", "12 m"]]
+    doc = _parse(tmp_path, *parts, text(80, 680, "Fill out the fields below"))
+    assert all(b.label != "table" for b in doc.blocks)
 
 
 def test_shaded_paragraph_is_not_a_table(tmp_path):

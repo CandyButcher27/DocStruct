@@ -429,6 +429,17 @@ def _body_height(text: str) -> float:
 
 
 def _measure(words: List[Word], ink) -> _Line:
+    """The fit of a line, or of its negative where white letters stand on a dark band."""
+    line = _fit(words, ink)
+    height = max(w.bottom for w in words) - min(w.top for w in words)
+    if line.size * _body_height("".join(w.text for w in words)) >= config.OCR_SOLID_LINE * height:
+        negative = _fit(words, 255 - ink)
+        if height / 2 <= negative.size < line.size:
+            return replace(negative, stroke=float("inf"))  # reversed type stands out like bold
+    return line
+
+
+def _fit(words: List[Word], ink) -> _Line:
     """Fit a line's boxes to its ink, and tell its type size and weight from it.
 
     The box a model draws is loose and as high as its letters happen to be. The rows
@@ -523,7 +534,7 @@ def _to_chars(page, words: List[Word], ink, unit: float) -> List[dict]:
     lines = [_measure(line, ink) for line in grouped.values()]
     _level(lines)
     # By words, so that the many short cells of a table do not outvote the prose.
-    usual = statistics.median(line.stroke for line in lines for _ in line.words) if lines else 0.0
+    usual = statistics.median([line.stroke for line in lines for _ in line.words if line.stroke < float("inf")] or [1.0])
     chars = []
     for line in lines:
         font = "OCR-Bold" if line.stroke > config.OCR_BOLD_STROKE * usual > 0 else "OCR"

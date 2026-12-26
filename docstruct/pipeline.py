@@ -156,7 +156,7 @@ def run_pipeline(
 
     if geo_cache is not None and cached is None:
         geo_cache.set(pdf_path, proposals)
-    all_blocks = mark_page_furniture(all_blocks, page_count=n_pages, notes=note_blocks)
+    all_blocks = mark_page_furniture(all_blocks, page_count=n_pages, notes=note_blocks, read_pages=read_pages)
     if note_blocks:
         all_blocks = sorted(all_blocks + note_blocks, key=lambda b: b.reading_order)
     all_blocks = merge_multipage_tables(all_blocks)

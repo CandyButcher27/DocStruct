@@ -12,7 +12,7 @@ import re
 import statistics
 from collections import defaultdict
 from dataclasses import replace
-from typing import Dict, List, Sequence
+from typing import Collection, Dict, List, Sequence
 
 from docstruct import config
 from docstruct.schema import Block, BoundingBox
@@ -20,6 +20,7 @@ from docstruct.schema import Block, BoundingBox
 _DIGITS_RE = re.compile(r"\d+")
 _YEAR_RE = re.compile(r"\b(?:19|20)\d\d\b")
 _ABBREVIATION_RE = re.compile(r"\b(?:et al|Co|No|Vol|ed|eds)\.$", re.IGNORECASE)
+_COPYRIGHT_RE = re.compile(r"\u00a9|\bcopyright (?:\(c\) )?(?:19|20)\d\d\b|\ball rights reserved\b", re.IGNORECASE)
 _CONFERENCE_RE = re.compile(r"\b[A-Z]+\s+['\u2019]\d\d,.*\d{4},\s+[A-Z]")
 _PUBLICATION_ID_RE = re.compile(
     r"\b10\.\d+/|\([A-Z]+-\d+\)|\b(?=[A-Z\d-]*[A-Z])[A-Z\d]+-[A-Z\d]+-\d+|^\d+-\d+\s"
@@ -87,7 +88,9 @@ def _sentence(line: str, following: str = "") -> bool:
         return False
     return (
         following.lstrip()[:1].islower() or line.endswith(("?", "!"))
-        or line.endswith(".") and not (_ABBREVIATION_RE.search(line) or _CONFERENCE_RE.search(line))
+        or line.endswith(".") and not (
+            _ABBREVIATION_RE.search(line) or _CONFERENCE_RE.search(line) or _COPYRIGHT_RE.search(line)
+        )
     )
 
 
@@ -113,7 +116,7 @@ def _split_edges(block: Block, page: List[Block], ids: set[str]) -> List[Block]:
         ids.add(key)
         return replace(
             block, block_id=key, label="furniture", text=text, bbox=bbox,
-            caption_target_id=None, parts=None, table_data=None,
+            caption_target_id=None, parts=None, table_data=None, table_spans=None, header_rows=None,
         )
 
     def joined(line: str) -> bool:
@@ -165,15 +168,36 @@ def _running_line(block: Block, page: List[Block], usual: float) -> bool:
     small = height <= config.FURNITURE_MAX_SIZE * usual
     if not small and height > config.FURNITURE_LINE_HEIGHT * box.page_height:
         return False
-    if _in_margin(block) and _PUBLICATION_ID_RE.search(text) or (dated and "©" in text):
+    if dated and "\u00a9" in text:
         return True
     if not _in_margin(block):
         return False
+    if _PUBLICATION_ID_RE.search(text) or dated and _COPYRIGHT_RE.search(text):
+        return True
     if numbered or (dated and len(rows) == 1 and any(c.isalpha() for c in text) and _is_outermost(block, page)):
         return True
     return (
         small and block.label == "text" and len(rows) == 1 and text[0].isupper()
         and not text.endswith((".", "?", "!")) and _is_outermost(block, page) and _set_apart(block, page)
+    )
+
+
+def _report_line(block: Block) -> bool:
+    box = block.bbox
+    rows = block.text.strip().splitlines()
+    if not _in_margin(block) or box.height / len(rows) > config.FURNITURE_LINE_HEIGHT * box.page_height:
+        return False
+    if len(rows) > 1 and (len(rows) != 2 or not _PAGE_NUMBER_RE.fullmatch(rows[0])):
+        return False
+    # Tracking can leave a space between every pair of letters, even in the year.
+    text = _WS_RE.sub("", block.text).lower()
+    if "nextpage" in text and ("previouspage" in text or "contents" in text):
+        return True
+    if "annualreport" in text and _DIGITS_RE.search(text):
+        return not _has_sentence(block.text)
+    return text.endswith((",inc.", ",ltd.", ",corp.")) and all(
+        not word[0].islower() or word.lower() in ("and", "of", "the")
+        for word in rows[-1].split() if len(word) > 1
     )
 
 
@@ -187,6 +211,7 @@ def _by_page(blocks: List[Block]) -> Dict[int, List[Block]]:
 
 def mark_page_furniture(
     blocks: List[Block], *, page_count: int | None = None, notes: Sequence[Block] = (),
+    read_pages: Collection[int] = (),
 ) -> List[Block]:
     """Mark furniture and return the blocks, splitting off joined margin lines on short documents."""
     if not config.STRIP_PAGE_FURNITURE:
@@ -201,7 +226,17 @@ def mark_page_furniture(
         expanded = []
         for block in blocks:
             if block.label == "text" and (block.text or "").strip():
-                expanded.extend(_split_edges(block, pages[block.page_num], ids))
+                parts = _split_edges(block, pages[block.page_num], ids)
+                if (
+                    len(parts) > 1 and block.page_num not in read_pages and _in_margin(block)
+                    and len(block.text.split()) <= config.FURNITURE_LONG_WORDS
+                    and not _has_sentence(block.text)
+                    and any(b.label == "furniture" and b.text.strip().isdecimal() for b in parts)
+                ):
+                    for part in parts:
+                        if part.text.lstrip()[:1].isupper():
+                            part.label = "furniture"
+                expanded.extend(parts)
             else:
                 expanded.append(block)
         if expanded != blocks:
@@ -232,12 +267,38 @@ def mark_page_furniture(
     ]
     usual = statistics.median(line_heights) if line_heights else 0.0
     if short:
+        targets = {b.caption_target_id for b in blocks if b.caption_target_id}
         for block in blocks:
+            if (
+                block.label == "figure" and block.page_num not in read_pages and block.block_id not in targets
+                and _in_margin(block) and block.bbox.width >= config.FIGURE_BAND_WIDTH * block.bbox.page_width
+                and any(c.isalpha() for c in block.text or "")
+            ):
+                block.label = "furniture"
             if block.label in ("text", "header") and (block.text or "").strip():
-                if _running_line(block, pages[block.page_num], usual) and not _has_sentence(block.text):
+                if block.page_num not in read_pages and _report_line(block):
+                    block.label = "furniture"
+                elif (
+                    block.page_num not in read_pages and block.label == "text"
+                    and block.bbox.y1 <= config.FURNITURE_TITLE_INSET * block.bbox.page_height
+                    and block.bbox.height <= config.FURNITURE_FINE_PRINT * block.bbox.page_height
+                    and not _has_sentence(block.text) and _set_apart(block, pages[block.page_num])
+                ):
+                    block.label = "furniture"
+                elif _running_line(block, pages[block.page_num], usual) and not _has_sentence(block.text):
                     block.label = "furniture"
     for block in lines:
         if short and block.label in ("text", "header") and _has_sentence(block.text):
+            continue
+        if (
+            short and block.page_num not in read_pages and block.label == "header"
+            and block.bbox.y1 <= config.FURNITURE_MARGIN * block.bbox.page_height
+            and not _DIGITS_RE.search(block.text)
+            and (
+                block.bbox.y0 >= config.FURNITURE_TITLE_INSET * block.bbox.page_height
+                or (block.font_size or 0) >= config.FURNITURE_TITLE_SIZE * block.bbox.page_height
+            )
+        ):
             continue
         # A title with a date on its own line can also be small and set apart.
         if short and "\n" in block.text and _YEAR_RE.search(block.text):

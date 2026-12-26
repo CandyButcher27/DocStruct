@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from bisect import bisect_left
 from typing import List, Tuple
 
 from pdfplumber.table import (
@@ -17,7 +18,7 @@ from pdfplumber.table import (
 
 from docstruct import config
 from docstruct.extraction.text_extractor import _text_kwargs, crop_objects
-from docstruct.geometry.tables import is_currency, is_number, text_grid
+from docstruct.geometry.tables import YEAR_RE, TableGrid, is_currency, is_number, text_table
 from docstruct.schema import Block
 
 
@@ -61,26 +62,43 @@ def find_tables(page, settings: dict | None = None) -> List[Table]:
     return _BoundedTableFinder(page, settings).tables
 
 
-def _extract_tables(page, settings: dict | None) -> List[List[List[str | None]]]:
-    text_settings = TableSettings.resolve(settings).text_settings or {}
-    return [table.extract(**text_settings) for table in find_tables(page, settings)]
-
-
 # Everything table finding reads: characters plus the three edge sources.
 _TABLE_KINDS = ("char", "line", "rect", "curve")
 
 
-def _ruled_grid(region) -> List[List[str]] | None:
-    tables = _extract_tables(region, config.TABLE_SETTINGS or None)
+def _is_figure(cell: str) -> bool:
+    return is_number(cell) and not YEAR_RE.fullmatch(cell)
+
+
+def _ruled_grid(region) -> TableGrid | None:
+    settings = config.TABLE_SETTINGS or None
+    tables = find_tables(region, settings)
     if not tables:
         return None
-    best = max(tables, key=lambda t: len(t) * (len(t[0]) if t else 0))
-    return [[(cell or "").strip() for cell in row] for row in best]
+    table = max(tables, key=lambda t: len({b[0] for b in t.cells}) * len({b[1] for b in t.cells}))
+    raw = table.extract(**(TableSettings.resolve(settings).text_settings or {}))
+    grid = [[(cell or "").strip() for cell in row] for row in raw]
+    xs = sorted({b[0] for b in table.cells})
+    ys = sorted({b[1] for b in table.cells})
+    spans = []
+    # None can mean either direction or a hole in a partial grid. Use the anchor's edges.
+    for r, row in enumerate(table.rows):
+        for c, box in enumerate(row.cells):
+            if box is None:
+                continue
+            end = bisect_left(xs, box[2])
+            bottom = bisect_left(ys, box[3])
+            if (end > c + 1 or bottom > r + 1) and all(
+                raw[i][j] is None for i in range(r, bottom) for j in range(c, end) if (i, j) != (r, c)
+            ):
+                spans.append(dict(row=r, column=c, rows=bottom - r, columns=end - c))
+    header = next((i for i, row in enumerate(grid) if any(map(_is_figure, row[1:]))), None)
+    return TableGrid(grid, spans, header)
 
 
-def _word_grid(region) -> List[List[str]] | None:
+def _word_grid(region) -> TableGrid | None:
     upright = region.filter(lambda obj: obj.get("upright", True))
-    return text_grid(upright.extract_words(**_text_kwargs()))
+    return text_table(upright.extract_words(**_text_kwargs()))
 
 
 def _is_misruled(cell: str) -> bool:
@@ -96,21 +114,23 @@ def _is_misruled(cell: str) -> bool:
 
 def _is_sound(ruled: List[List[str]], raw: str) -> bool:
     """Whether the rules draw the whole grid, and not just bands behind some of it."""
+    if _cols(ruled) < 2:
+        return False
     misruled = sum(_is_misruled(cell) for row in ruled for cell in row)
     return misruled < config.TABLE_MISRULED_CELLS and _grid_covers_region(
         serialize_table(ruled), raw
     )
 
 
-def _best_grid(region, raw: str) -> Tuple[List[List[str]] | None, bool]:
+def _best_grid(region, raw: str) -> Tuple[TableGrid | None, bool]:
     """The region's grid, and whether it is the ruled one."""
     ruled = _ruled_grid(region)
-    if ruled and _is_sound(ruled, raw):
+    if ruled and _is_sound(ruled.data, raw):
         return ruled, True
     if grid := _word_grid(region):
         return grid, False
     # One cell per line: no columns, but nothing missing either.
-    return [[line] for line in raw.splitlines()] if ruled else None, False
+    return TableGrid([[line] for line in raw.splitlines()], []) if ruled else None, False
 
 
 def extract_table(region) -> List[List[str]] | None:
@@ -119,7 +139,8 @@ def extract_table(region) -> List[List[str]] | None:
     The ruled grid is used when it is complete; otherwise the rules are only partial and
     the grid is built from the word positions.
     """
-    return _best_grid(region, region.extract_text(**_text_kwargs()) or "")[0]
+    grid, _ = _best_grid(region, region.extract_text(**_text_kwargs()) or "")
+    return grid.data if grid else None
 
 
 def _md_cell(cell: str) -> str:
@@ -253,14 +274,22 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
             table, between = block, []
             continue
         rows, lines = block.table_data, (block.text or "").splitlines()
-        if rows[0] == table.table_data[0]:
-            rows = rows[1:]
-            if lines[:1] == (table.text or "").splitlines()[:1]:
-                lines = lines[1:]
+        skip = table.header_rows or 1
+        if rows[:skip] != table.table_data[:skip] or any(
+            s["row"] < skip < s["row"] + s["rows"] for s in block.table_spans or ()
+        ):
+            skip = 0
+        if skip and lines[:skip] == (table.text or "").splitlines()[:skip]:
+            lines = lines[skip:]
+        offset = len(table.table_data) - skip
+        if block.table_spans:
+            table.table_spans = (table.table_spans or []) + [
+                {**s, "row": s["row"] + offset} for s in block.table_spans if s["row"] >= skip
+            ]
         if table.parts is None:
             table.parts = [_part(table, len((table.text or "").splitlines()))]
         table.parts.append(_part(block, len(lines)))
-        table.table_data = table.table_data + rows
+        table.table_data = table.table_data + rows[skip:]
         table.text = "\n".join([table.text or "", *lines])
         drop.update(b.block_id for b in (block, *between))
         between = []
@@ -281,7 +310,10 @@ def populate_tables(page, blocks: List[Block]) -> None:
         if region is None:
             continue
         raw = (region.extract_text(**_text_kwargs()) or "").strip()
-        block.table_data, is_ruled = _best_grid(region, raw)
+        grid, is_ruled = _best_grid(region, raw)
+        block.table_data = grid.data if grid else None
+        block.table_spans = grid.spans if grid else None
+        block.header_rows = grid.header_rows if grid else None
         # Unless a ruled grid holds every character, the page's own lines stay the text:
         # nothing is lost, and joining a wrapped cell cannot move words.
         plain = table_to_plaintext(block.table_data) if is_ruled else ""
