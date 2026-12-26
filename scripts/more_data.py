@@ -164,8 +164,14 @@ def charts_chartqa(limit):
     archive = zipfile.ZipFile(opened("ChartQA Dataset.zip"))
     base = "ChartQA Dataset/test/"
     names = [Path(n).stem for n in archive.namelist() if n.startswith(base + "annotations/") and n.endswith(".json")]
-    for name in chosen(names, limit):  # a zip is read by one thread
-        info = json.loads(archive.read(f"{base}annotations/{name}.json"))["general_figure_info"]
+    made = 0
+    for name in chosen(names, None):  # a zip is read by one thread
+        if made == limit:
+            break
+        info = json.loads(archive.read(f"{base}annotations/{name}.json")).get("general_figure_info")
+        if not info:  # some charts have no labels
+            continue
+        made += 1
         # x_axis is the axis of the categories, also where the bars lie flat. Years come as 1965.0.
         labels = [int(v) if isinstance(v, float) and v.is_integer() else v
                   for v in (info.get("x_axis") or {}).get("major_labels", {}).get("values", [])]
