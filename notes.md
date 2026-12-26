@@ -3171,8 +3171,10 @@ and MinerU 2.7.6 (pipeline backend, Kaggle GPU). `reports/compare_tools.md` has 
 | Slides, headings | 0.654 | 0.712 | 0.712 | Docling 0.762 |
 | Mixed pages, order | 0.848 | 0.842 | 0.842 | unstructured 0.887 |
 
-**Losses.** Headings of manuals fell by 0.009 with the rules for reports (Stage 57). Merged cells fell from 0.484 to 0.469
-with Stage 58. Forms and the order of mixed pages are slightly under Stage 51.
+**Losses.** Headings of manuals fell by 0.009 between the two runs, which have Stages 57 and 58 between them. On 76 hidden pages of
+other manuals (drawn after the merge) Stage 55 and 56 stand at 0.855, Stage 57 at 0.845, Stage 58 at 0.831; the last step is
+one page, where a new table takes the heading. The hidden set used before the merge was mostly one IBM series at 0.958 and
+could not show this. Merged cells fell from 0.484 to 0.469 with Stage 58. Forms and the order of mixed pages are slightly under Stage 51.
 
 **A mistake of ours in the first MinerU run.** Its 2.7.6 output calls headers and footers `discarded`, which the adapter counted as
 text: headers kept out came out at 0.07 to 0.29. Fixed before anything was published; now 0.63 to 0.98.
@@ -3181,3 +3183,8 @@ text: headers kept out came out at 0.07 to 0.29. Fixed before anything was publi
 
 **Tried and not merged.** Bold lines and lines in a larger face as headings of manuals (branch `feat/manual-headings`): 0.837
 to 0.890 on 93 tuning pages, 0.845 to 0.846 on 76 hidden pages of other documents, papers -0.004. That was fitting.
+
+Captions beside photos and wide captions under signatures (branch `feat/report-captions`): 0.509 to 0.561 on 160 tuning
+pages, but 0.481 to 0.464 on 160 hidden pages of other documents, and 0.490 to 0.437 and 0.511 to 0.471 on the older
+hidden reports. Two rounds in a row gained only on tuning pages, so more rules from these pages will not help; the next step needs
+more labelled documents.
