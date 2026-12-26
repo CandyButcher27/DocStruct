@@ -323,6 +323,8 @@ TABLE_WORD_GAP = 0.5
 # Share of the cells that keep the left edge of their column. At 0.6 the same.
 TABLE_WORD_ALIGNED = 0.8
 # Forms
+FORM_ROW_OFFSET = 0.67  # answer_after_question, vertical offset in OCR word heights
+FORM_VALUE_GAP = 2.7  # answer_after_question, label-to-value distance in OCR word heights
 FORM_TEXT_SIZE = 11.0  # points, at most, for the text of a fillable field
 FORM_GAP = 1.0  # unvalidated; word heights between two entries on one row
 FORM_LABEL_WORDS = 8  # unvalidated

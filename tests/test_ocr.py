@@ -94,6 +94,46 @@ def test_digital_pages_never_reach_the_backend(tmp_path):
     assert "digital" in docstruct.parse(path, extraction_backend=backend).text
 
 
+@pytest.mark.parametrize("layout", [None, lambda image, n: [("form", .95, 0, 0, 1, 1)]])
+def test_scanned_fields_stay_with_values(tmp_path, layout):
+    lines = [(72, 200, 11, "CODE"), (220, 200, 11, "NOM"), (390, 200, 11, "VILLE"),
+             (74, 218, 11, "128"), (222, 218, 11, "Martin"), (392, 218, 11, "Lyon")]
+    path, backend = _scan(tmp_path, lines)
+    doc = docstruct.parse(path, extraction_backend=backend, layout=layout)
+    assert doc.text.split() == "CODE 128 NOM Martin VILLE Lyon".split()
+    assert any("NOM Martin" in " ".join(c["text"].split()) for c in doc.records())
+
+
+def test_scanned_label_column_joins_matching_values(tmp_path, monkeypatch):
+    from docstruct.geometry import detector
+    from docstruct.schema import BoundingBox, Proposal
+
+    pairs = [("Nom:", "Martin"), ("Ville:", "Lyon"), ("Code:", "128")]
+    path, backend = _scan(tmp_path, [(x, 200 + i * 20, 11, word) for i, pair in enumerate(pairs)
+                                    for x, word in zip((72, 220), pair)])
+    boxes = [BoundingBox(x, 180, x + 120, 260, 612, 792) for x in (50, 200)]
+    monkeypatch.setattr(detector, "detect_page", lambda page, n: [
+        Proposal("text", .9, box, n, str(i), i) for i, box in enumerate(boxes)
+    ])
+    doc = docstruct.parse(path, extraction_backend=backend)
+    assert doc.text.split() == [word for pair in pairs for word in pair]
+    assert len(doc.records()) == 1
+
+
+def test_scan_table_stops_before_prose(tmp_path, monkeypatch):
+    from docstruct.geometry import detector
+    from docstruct.schema import BoundingBox, Proposal
+
+    path, backend = _scan(tmp_path, [(72, 200, 11, "A 42"), (72, 220, 11, "B 13"),
+                                    (72, 280, 11, "Return this copy")])
+    box = BoundingBox(50, 180, 500, 310, 612, 792)
+    monkeypatch.setattr(detector, "detect_page", lambda page, n: [Proposal("table", .8, box, n, "table")])
+    doc = docstruct.parse(path, extraction_backend=backend,
+                          layout=lambda image, n: [("table", .9, 0, .22, 1, .31)])
+    assert [b.text.split() for b in doc.blocks if b.label == "table"] == [["A", "42", "B", "13"]]
+    assert sorted(w for b in doc.blocks for w in b.text.split()) == sorted("A 42 B 13 Return this copy".split())
+
+
 def test_unknown_backend_and_language():
     with pytest.raises(ExtractionBackendError, match="paddleocr"):
         docstruct.ocr.get_backend("nope")

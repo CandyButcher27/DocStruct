@@ -48,7 +48,10 @@ def _words(page, blocks, regions):
     for i, chars in enumerate(_own_chars(page, blocks)):
         block = blocks[i]
         if block.label == "table":
-            if not any(k == "header" and bbox_intersection_area(b, block.bbox) for k, b, _ in regions):
+            if not any(
+                (k == "header" or k == "table" and hasattr(page, "_form_words") and b.height < block.bbox.height)
+                and bbox_intersection_area(b, block.bbox) for k, b, _ in regions
+            ):
                 continue
             chars = None
         region = _crop(page, block.bbox, chars)
@@ -68,10 +71,14 @@ def _words(page, blocks, regions):
             yield i, x, y, match.group(), mapping.as_string[match.end():match.end() + 1]
 
 
+def has_amounts(tokens):
+    amounts = sum(bool(re.fullmatch(r"\D*\d+[.,]\d{2,3}", w["text"])) for w in tokens)
+    return amounts >= max(config.LAYOUT_MIN_AMOUNTS, config.LAYOUT_AMOUNT_SHARE * len(tokens))
+
+
 def _skip_reason(page, proposals):
     tokens = page.extract_words()
-    amounts = sum(bool(re.fullmatch(r"\D*\d+[.,]\d{2,3}", w["text"])) for w in tokens)
-    if amounts >= max(config.LAYOUT_MIN_AMOUNTS, config.LAYOUT_AMOUNT_SHARE * len(tokens)):
+    if has_amounts(tokens):
         return "amounts"
     if not config.LAYOUT_SKIP or len(tokens) < config.LAYOUT_MIN_WORDS:
         return

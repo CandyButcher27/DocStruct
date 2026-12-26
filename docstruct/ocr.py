@@ -583,6 +583,8 @@ def read_page(page, page_num: int, document) -> dict | None:
     rules = find_rules(ink, scale)
     words = _with_checkboxes(words, find_checkboxes(ink, scale))
     if whole:
+        page._form_words = [replace(w, x0=w.x0 * unit, x1=w.x1 * unit, top=w.top * unit, bottom=w.bottom * unit)
+                            for w in words]
         objects = page.objects
         # The scan itself is not a figure, and drawn letters are the text just read.
         for kind in ("char", "image", "curve", "rect", "line"):

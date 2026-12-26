@@ -22,7 +22,7 @@ from docstruct.reading_order import assign_reading_order, attach_captions
 from docstruct.extraction.text_extractor import attach_scripts, is_mostly_rotated, populate_text
 from docstruct.extraction.table_extractor import merge_multipage_tables, populate_tables
 from docstruct.utils.page_objects import use_slim_objects
-from docstruct.extraction.forms import find_pairs, read_annotations
+from docstruct.extraction.forms import find_pairs, order_fields, read_annotations
 from docstruct.extraction.furniture import mark_page_furniture
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.assembler import build_chunks
@@ -147,18 +147,22 @@ def run_pipeline(
             for page_num, page, page_props, notes in pending:
                 if _config.LAYOUT_BACKEND is None:
                     blocks = blocks_from_proposals(page_props)
+                    populate_text(page, blocks)
+                    populate_tables(page, blocks)
                 else:
                     skew = read_pages.get(page_num, {}).get("skew", 0.0)
                     blocks = apply_layout(page, page_num, page_props, skew, predictions.get(page_num, []))
+                if words := getattr(page, "_form_words", None):
+                    from docstruct.layout import has_amounts
+
+                    if not has_amounts(page.extract_words()):
+                        order_fields(blocks, words)
                 offset = len(all_blocks) + len(note_blocks)
                 for i, block in enumerate(blocks):
                     block.block_id = f"block_{offset + i:04d}"
                 assign_reading_order(blocks, page.width)
                 for block in blocks:
                     block.reading_order += offset
-                if _config.LAYOUT_BACKEND is None:
-                    populate_text(page, blocks)
-                    populate_tables(page, blocks)
                 attach_captions(blocks)
                 for order, note in enumerate(notes, offset + len(blocks)):
                     # Speaker notes and comments have no place in the text: they follow the page.
