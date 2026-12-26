@@ -38,6 +38,8 @@ XFUND = "https://github.com/doc-analysis/XFUND/releases/download/v1.0/"
 D4LA = ("DocTitle ParaTitle ParaText ListText RegionTitle Date LetterHead LetterDear LetterSign Question OtherText "
         "RegionKV Regionlist Abstract Author TableName Table Figure FigureName Equation Reference Footer PageHeader "
         "PageFooter Number Catalog PageNumber").split()
+D4LA_TYPES = ("budget email form invoice letter memo news_article presentation resume scientific_publication "
+              "scientific_report specification").split()
 KIND = {
     "DocTitle": "heading", "ParaTitle": "heading", "RegionTitle": "heading", "TableName": "caption",
     "FigureName": "caption", "Table": "table", "Figure": "figure", "Equation": "formula",
@@ -89,16 +91,17 @@ def d4la(limit):
     groups = defaultdict(list)
     for f in listed():
         if f.startswith("images/") and f.endswith(".png"):
-            groups[Path(f).stem.rsplit("_", 1)[0]].append(f)
+            groups[next(t for t in D4LA_TYPES if Path(f).stem.startswith(t + "_"))].append(f)
 
-    def one(f):
+    def one(job):
+        group, f = job
         regions = []
         for line in single("d4la", "labels/" + f.removeprefix("images/")[:-4] + ".txt").decode().splitlines():
             label, *v = line.split()
             v = [float(x) for x in v]
             regions.append((KIND.get(D4LA[int(label)], "text"), [min(v[::2]), min(v[1::2]), max(v[::2]), max(v[1::2])]))
-        return item("d4la", Path(f).stem, Path(f).stem.rsplit("_", 1)[0], [picture(single("d4la", f))], regions=regions)
-    yield from parallel(one, [f for g in sorted(groups) for f in chosen(groups[g], limit)])
+        return item("d4la", Path(f).stem, group, [picture(single("d4la", f))], regions=regions)
+    yield from parallel(one, [(g, f) for g in D4LA_TYPES for f in chosen(groups[g], limit)])
 
 
 def m6doc(limit):
@@ -163,19 +166,29 @@ def charts_chartqa(limit):
     names = [Path(n).stem for n in archive.namelist() if n.startswith(base + "annotations/") and n.endswith(".json")]
     for name in chosen(names, limit):  # a zip is read by one thread
         info = json.loads(archive.read(f"{base}annotations/{name}.json"))["general_figure_info"]
-        labels = [v for axis in ("x_axis", "y_axis") for v in (info.get(axis) or {}).get("major_labels", {}).get("values", [])]
-        labels += [i.get("text", "") if isinstance(i, dict) else i for i in (info.get("legend") or {}).get("items", [])]
+        # x_axis is the axis of the categories, also where the bars lie flat. Years come as 1965.0.
+        labels = [int(v) if isinstance(v, float) and v.is_integer() else v
+                  for v in (info.get("x_axis") or {}).get("major_labels", {}).get("values", [])]
+        labels += [(i.get("label") or {}).get("text", "") for i in (info.get("legend") or {}).get("items", [])]
         rows = list(csv.reader(io.StringIO(archive.read(f"{base}tables/{name}.csv").decode("utf-8", "replace"))))
         yield item("charts_chartqa", name, "chart", [picture(archive.read(f"{base}png/{name}.png"))],
                    title=(info.get("title") or {}).get("text") or "", labels=[str(v) for v in labels if str(v).strip()], rows=rows)
 
 
+def plotqa_labels(text):
+    """The categories, and the series where a legend names them. Bars that lie flat have the values on x."""
+    def values(tag):
+        return [part.split("<sep/>") for part in re.findall(rf"<{tag}>(.*?)</{tag}>", text)]
+    axes = [values("s_x"), values("s_y")]
+    categories = min(axes, key=lambda axis: sum("." in v for part in axis for v in part))
+    series = values("s_labels")
+    found = [v for part in categories + (series if len(series) > 1 else []) for v in part]
+    return list(dict.fromkeys(v for v in found if v.strip()))
+
+
 def charts_plotqa(limit):
     for n, row in _rows("plotqa", "data/test-00000-of-00003-bce20d6f9e9401f1.parquet", ["image", "text"], limit):
-        labels = [v for tag in ("s_x", "s_label") for part in re.findall(rf"<{tag}>(.*?)</{tag}>", re.sub(r"<s_bboxes>.*?</s_bboxes>", "", row["text"]))
-                  for v in part.split("<sep/>")]
-        yield item("charts_plotqa", n, "chart", [picture(row["image"]["bytes"])], title="",
-                   labels=list(dict.fromkeys(v for v in labels if v.strip())), rows=[])
+        yield item("charts_plotqa", n, "chart", [picture(row["image"]["bytes"])], title="", labels=plotqa_labels(row["text"]), rows=[])
 
 
 def forms_xfund(limit):

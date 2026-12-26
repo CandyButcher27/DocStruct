@@ -277,9 +277,11 @@ def forms(item, out):
         return 0.0
 
     chunks = None if out["chunks"] is None else [squash(c) for c in out["chunks"]]
+    # Chinese has no spaces between words, so its characters are compared.
+    units = squash if item.get("language") == "zh" else words
     return {
         "answer_after_question": mean([follows(*p) for p in pairs]),
-        "word_f1": f1(Counter(w for b in item["form"] for w in words(b["text"])), Counter(words(body(out)))),
+        "word_f1": f1(Counter(w for b in item["form"] for w in units(b["text"])), Counter(units(body(out)))),
         "pair_in_chunk": None if chunks is None else mean([float(any(q in c and a in c for c in chunks)) for q, a in pairs]),
     }
 

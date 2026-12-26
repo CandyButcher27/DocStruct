@@ -106,3 +106,16 @@ def test_charts_score_only_values_that_are_printed():
             "words": [[{"text": w} for w in ("Sales", "Haiti", "6.12", "Libya")]]}
     rows = m.score(item, {"elements": [{"kind": "text", "text": "Sales Haiti 6.12"}], "chunks": ["Sales Haiti 6.12"]})
     assert rows == {"labels_read": 0.5, "title_read": 1.0, "labels_with_title": 0.5, "value_after_label": 1.0}
+
+
+def test_chinese_forms_are_compared_by_character():
+    item = {"suite": "forms_xfund", "language": "zh", "form": [{"id": 0, "text": "姓名", "label": "question", "linking": []}]}
+    assert m.score(item, {"elements": [{"kind": "text", "text": "姓 名"}], "chunks": None})["word_f1"] == 1.0
+
+
+def test_plotqa_labels_are_the_categories_not_the_values():
+    from more_data import plotqa_labels
+
+    flat = "<s_y>1996<sep/>1997</s_y><s_x>1.5<sep/>2.5</s_x><s_labels>Oman</s_labels>"
+    assert plotqa_labels(flat) == ["1996", "1997"]
+    assert plotqa_labels(flat + flat.replace("Oman", "Peru")) == ["1996", "1997", "Oman", "Peru"]
