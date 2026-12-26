@@ -48,7 +48,7 @@ TYPES = {
     "Indian languages": (("indic", "characters"), ("indic", "word_f1")),
 }
 OURS = "docstruct_paddle"
-RIVALS = ("docling", "docling_tesseract", "unstructured", "ppstructure", "pymupdf4llm", "easyocr")
+RIVALS = ("docling", "docling_tesseract", "unstructured", "ppstructure", "pymupdf4llm", "easyocr", "mineru")
 # The engine that docs/API.md names for these two; Tesseract reads the other Indian languages.
 PADDLE_READS = {"Tamil", "Telugu", "English"}
 

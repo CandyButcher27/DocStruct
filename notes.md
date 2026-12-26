@@ -3152,3 +3152,32 @@ this corpus is no longer untouched for it.
 **Also down.** Header words kept out on 26 hidden pages of annual reports: 0.710 to 0.697.
 
 **Kept.**
+
+## Stage 59 -- against other tools again, with MinerU (2026-12-26)
+
+**What.** DocStruct at f1a2bcf on the held-out pages of Stage 51 (Actions 51869528645), beside the stored rows of the other tools
+and MinerU 2.7.6 (pipeline backend, Kaggle GPU). `reports/compare_tools.md` has every measure.
+
+| Deciding measure | Stage 51 | after Stage 56 | now | best rival |
+|---|---|---|---|---|
+| Scans, passages read | 0.710 | 0.711 | 0.711 | Docling 0.741 |
+| Tables, TEDS | 0.708 | 0.759 | 0.759 | Docling 0.902 |
+| Real tables, cell tests | 0.583 | 0.625 | 0.655 | Docling 0.782 |
+| Manuals, headings | 0.720 | 0.751 | 0.742 | Docling 0.890 |
+| Forms, answer after question | 0.617 | 0.613 | 0.613 | PP-StructureV3 0.555 |
+| Reports, captions | 0.483 | 0.658 | 0.658 | Docling 0.782 |
+| Magazines, order | 0.778 | 0.779 | 0.779 | MinerU 0.866 |
+| Magazines, headers kept out | 0.656 | 0.702 | 0.702 | MinerU 0.964 |
+| Slides, headings | 0.654 | 0.712 | 0.712 | Docling 0.762 |
+| Mixed pages, order | 0.848 | 0.842 | 0.842 | unstructured 0.887 |
+
+**Losses.** Headings of manuals fell by 0.009 with the rules for reports (Stage 57). Merged cells fell from 0.484 to 0.469
+with Stage 58. Forms and the order of mixed pages are slightly under Stage 51.
+
+**A mistake of ours in the first MinerU run.** Its 2.7.6 output calls headers and footers `discarded`, which the adapter counted as
+text: headers kept out came out at 0.07 to 0.29. Fixed before anything was published; now 0.63 to 0.98.
+
+**Not in the table.** Marker 2.2.1 ran too, but its OCR (surya) is a generative model, so it stays out.
+
+**Tried and not merged.** Bold lines and lines in a larger face as headings of manuals (branch `feat/manual-headings`): 0.837
+to 0.890 on 93 tuning pages, 0.845 to 0.846 on 76 hidden pages of other documents, papers -0.004. That was fitting.
