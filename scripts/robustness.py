@@ -66,6 +66,7 @@ def reference(path, row):
                 images &= types == {pdf.raw.FPDF_PAGEOBJ_IMAGE}
                 page.close()
             row.update(has_text=has_text, images_only=images, pdfium_words=counts.total())
+            row["rtl"] = sum(n for w, n in counts.items() if re.search("[\u0590-\u08ff\ufb1d-\ufefc]", w))
             return counts
     except MemoryError:
         raise
@@ -290,6 +291,7 @@ def worker(path, output, repeat, diagnostic=None):
         share = (found & baseline).total() / baseline.total() if baseline else None
         row.update(outcome="ok" if doc.chunks else "empty", chunks=len(doc.chunks),
                    words=found.total(), word_share=share)
+        row["cid"] = sum(c.content.count("(cid:") for c in doc.chunks)
         if repeat:
             row["same_chunks"] = doc.chunks == docstruct.parse(path).chunks
     except Exception as exc:
@@ -351,7 +353,7 @@ def measure(path, repeat=False, diagnostic=None):
 def run(shard, shards, count, out):
     if sys.platform != "linux" or os.getenv("GITHUB_ACTIONS") != "true":
         raise SystemExit("Dataset runs require GitHub Actions on Linux")
-    number = random.Random(202131 + shard).randrange(shard * 7933 // shards, (shard + 1) * 7933 // shards)
+    number = random.Random(json.loads((ROOT / ".github/robust.json").read_text()).get("seed", 202131) + shard).randrange(shard * 7933 // shards, (shard + 1) * 7933 // shards)
     process_zip(number, shard, [], out, count=count)
 
 

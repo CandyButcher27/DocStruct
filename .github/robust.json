@@ -1,1 +1,1 @@
-{"mode": "diagnose", "shards": 5, "count": 100}
+{"mode": "sample", "shards": 10, "count": 100, "seed": 7001}
