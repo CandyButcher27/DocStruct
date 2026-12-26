@@ -3271,6 +3271,12 @@ The number of words is the same on every set.
 from 0.613 to 0.602, a clear loss, with 9% fewer words in the top five. At 1,000 words page recall rose from 0.620 to 0.639,
 span and region did not move. FinanceBench, 150 questions: only region recall at 2,000 words moved clearly, 0.408 to 0.458.
 
+**Same output on every system.** The first comparison of 24 OHR-Bench documents on Windows and Linux failed: block positions
+differed in all 10 papers, and one chunk in one of them. The model gave the same boxes for the same image, but a font that is missing from a PDF was
+taken from the system, so the images differed. Pages are now drawn for the model with the fonts pdfium brings along. After that, text, section and
+type of all chunks were the same on Linux, Windows and macOS; on macOS (ARM) some block positions differ at the first decimal of a point. The fix
+changed none of 330 page images of 22 of the hidden papers, so their scores were not measured again.
+
 **Speed.** About 2.1 s a page on a laptop CPU, from 2.7 with two pages in a batch and digital pages drawn at 160 dpi.
 
 **Tried, not kept.** Skipping the model on pages of plain text left 56% of paper pages to the rules, but section_of on 20 tuning

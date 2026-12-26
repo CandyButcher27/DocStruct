@@ -422,6 +422,10 @@ That parses every document twice in **separate processes** and compares content
 hashes. A single-process check cannot see anything that varies across process
 boundaries.
 
+With `layout="heron"`, 24 OHR-Bench documents (10 papers, 14 company reports) gave the same chunk text, section
+and type on Linux, Windows and macOS. Bounding boxes were the same on Linux and Windows; on macOS (ARM) some differed at the first
+decimal of a point in 9 of the documents. A region whose score lies right at the limit could still change sides between processors.
+
 What the guarantee does *not* cover:
 - **Across versions.** A release that changes chunking changes chunk boundaries. Pin
   the version if you keep an index around.
