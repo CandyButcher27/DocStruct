@@ -82,6 +82,32 @@ def is_relevant(chunk_text: str, answer_span: str, min_overlap: float | None = N
     return _token_overlap(answer_span, chunk_text) >= min_overlap
 
 
+_STRICT_TOKEN = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?|\.\d+|[^\W\d_]+")
+
+
+def _strict_tokens(text: str) -> tuple[set[str], set[str]]:
+    words, numbers = set(), set()
+    for token in _STRICT_TOKEN.findall(normalize_text(text)):
+        if token[-1].isdigit():
+            number = token.replace(",", "")
+            if "." in number:
+                number = number.rstrip("0").rstrip(".")
+            numbers.add("0" + number if number.startswith(".") else number or "0")
+        else:
+            words.add(token)
+    return words | numbers, numbers
+
+
+def is_relevant_strict(chunk: str, span: str) -> bool:
+    if contains_verbatim(chunk, span):
+        return True
+    target, required = _strict_tokens(span)
+    tokens, numbers = _strict_tokens(chunk)
+    return bool(target) and required <= numbers and (
+        len(target & tokens) / len(target) >= config.RELEVANCE_STRICT_MIN_OVERLAP
+    )
+
+
 def _overlap_coefficient(a: str, b: str) -> float:
     """Szymkiewicz--Simpson overlap: |A n B| / min(|A|, |B|).
 
@@ -158,7 +184,8 @@ def is_relevant_page(chunk_pages, evidence_page: int) -> bool:
 #   region — gold marks the surrounding block (FinanceBench)
 #   page   — gold is written against a normalized parse, so only the page id is
 #            trustworthy (OHR-Bench)
-RELEVANCE_MODES = {"span": is_relevant, "region": is_relevant_region, "page": is_relevant_page}
+RELEVANCE_MODES = {"span": is_relevant, "region": is_relevant_region, "page": is_relevant_page,
+                   "strict": is_relevant_strict}
 
 
 def span_score(chunk_text: str, answer_span: str) -> float:

@@ -535,6 +535,7 @@ QA_MAX_COMPLETION_TOKENS = 8000
 QA_REQUEST_PACING_SECONDS = 20.0
 BENCHMARK_TOP_K = 5
 RELEVANCE_MIN_OVERLAP = 0.6     # token-overlap fallback when answer span isn't an exact substring
+RELEVANCE_STRICT_MIN_OVERLAP = 0.9  # strict fallback also requires every distinct evidence number
 # Threshold for `region` relevance, used with page-region gold (FinanceBench).
 # Higher than the span fallback on purpose: a 1.2k-character evidence block shares
 # a long tail of common terms with any chunk from the same filing, so a lenient

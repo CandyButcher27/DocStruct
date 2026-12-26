@@ -1,0 +1,118 @@
+name: grid
+
+on:
+  push:
+    branches: ["bench/grid-**"]
+
+concurrency:
+  group: grid-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NLTK_DATA: /home/runner/nltk_data
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pypdfium2
+      - id: plan
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import ab
+          from corpus_tools import fetch_from_manifest, get
+          cfg = ab.read(".github/ab.json")
+          if "financebench" in cfg["corpora"]:
+              docs = sorted({q["source_doc"] for q in ab.read(ab.gold_path("financebench"))})
+              fetch_from_manifest("financebench", lambda m: get(m["source"]), docs[:cfg["limit"] or None])
+          PY
+          python scripts/ab.py plan --out plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan.json
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 59
+    strategy:
+      max-parallel: 8
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.corpus }} ${{ matrix.shard }}
+    env:
+      CORPUS: ${{ matrix.corpus }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/bench-setup
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/huggingface
+          key: search-models-v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+      - run: |
+          python scripts/ab.py docs --plan plan.json --corpus "$CORPUS" --shard "$SHARD" --out docs.json
+          case "$CORPUS" in
+            tatdqa|uda) python "scripts/fetch_$CORPUS.py" --docs docs.json ;;
+            financebench|ohrbench) PYTHONPATH=scripts python - <<'PY'
+          import hashlib, os, zipfile
+          import ab
+          from corpus_tools import RemoteFile, fetch_from_manifest, get
+          docs = ab.read("docs.json")
+          if os.environ["CORPUS"] == "financebench":
+              fetch_from_manifest("financebench", lambda m: get(m["source"]), docs)
+          else:
+              items = [m for m in ab.read("reports/ohrbench_manifest.json") if m["file"] in docs]
+              folder = ab.ROOT / "data/ohrbench"
+              folder.mkdir(exist_ok=True)
+              with zipfile.ZipFile(RemoteFile(items[0]["source"])) as archive:
+                  members = {n[:-4]: n for n in archive.namelist() if n.lower().endswith(".pdf")}
+                  for m in items:
+                      data = archive.read(members[m["ohr_doc_name"]])
+                      assert hashlib.sha256(data).hexdigest().startswith(m["sha256"])
+                      (folder / m["file"]).write_bytes(data)
+          PY
+            ;;
+          esac
+      - run: |
+          timeout 45m python scripts/grid_ab.py run --plan plan.json --corpus "$CORPUS" --shard "$SHARD" \
+            --out "grid-$CORPUS-$SHARD.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.corpus }}-${{ matrix.shard }}
+          path: grid-*.json
+
+  summary:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - run: python scripts/grid_ab.py summary --shards artifacts --out reports/grid
+      - run: cat reports/grid/grid.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grid-summary
+          path: reports/grid/grid.md

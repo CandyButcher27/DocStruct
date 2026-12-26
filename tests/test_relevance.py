@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from docstruct.eval.relevance import (
@@ -5,8 +8,32 @@ from docstruct.eval.relevance import (
     get_relevance,
     is_relevant,
     is_relevant_region,
+    is_relevant_strict,
     normalize_text,
 )
+
+
+def test_strict_financebench_04672_requires_missing_amount():
+    path = Path(__file__).resolve().parents[1] / "data/qa/financebench.json"
+    span = next(g["answer_span"] for g in json.loads(path.read_text(encoding="utf-8"))
+                if g["source_chunk_id"] == "financebench_id_04672")
+    missing = span.replace("8,738", "")
+    assert is_relevant(missing, span)
+    assert not is_relevant_strict(missing, span)
+    assert get_relevance("strict")(span.replace("8,738", "8738"), span)
+
+
+def test_strict_hyphenation_and_number_formats():
+    assert is_relevant_strict("Inter-\nnational sales rose 3.5%", "International sales rose 3.5%")
+    assert is_relevant_strict("sales 8738 rose 3.50", "sales (8,738) rose [3.5%] 3.5")
+    assert not is_relevant_strict("sales 8738 rose 35", "sales (8,738) rose 3.5%")
+    assert not is_relevant_strict("", "")
+
+
+def test_strict_word_threshold():
+    span = "a b c d e f g h i j"
+    assert is_relevant_strict("i h g f e d c b a", span)
+    assert not is_relevant_strict("h g f e d c b a", span)
 
 
 def test_normalize_collapses_whitespace_and_case():
