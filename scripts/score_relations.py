@@ -227,7 +227,9 @@ def score(s, gold):
         target = elements.get(of.get(i), {})
         page = elements[i]["page"] if matches else None
         right = (bool(head) and names.get(i) == name and target.get("type") == kind
-                 and page is not None and target["page"] in (page, page + 1) and len(owners[of[i]]) == 1)
+                 and page is not None and target["page"] in (page, page + 1)
+                 # A caption split into two blocks is one caption; another numbered one is a wrong link.
+                 and not any(named(elements.get(j, {}).get("text")) not in (None, name) for j in owners[of[i]]))
         if right and kind == "table":
             tables = gold["tables"]
             if tables[table] is None:
