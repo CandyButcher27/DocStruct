@@ -116,6 +116,20 @@ def test_two_line_address_before_full_width_prose():
     assert _group_lines_into_blocks(lines, 10, 10)[0]["kind"] == "body"
 
 
+def test_small_bold_subhead_directly_under_heading():
+    lines = _lines([
+        [_word("Methods", 50, 80, 110, 91, font="Arial-Bold")],
+        [_word("Sample selection", 50, 96, 140, 105, size=9, font="Arial-Semibold")],
+        [_word(w, 50 + i * 40, 112, 85 + i * 40, 122) for i, w in enumerate("We drew samples from two sites.".split())],
+        [_word("Both were dry.", 50, 126, 130, 136)],
+    ])
+    blocks = _group_lines_into_blocks(lines, 10, 10)
+    assert [b["kind"] for b in blocks] == ["header", "title", "body"]
+    assert [l for b in blocks for l in b["lines"]] == lines
+    lines[0].bold = False
+    assert all(b["kind"] == "body" for b in _group_lines_into_blocks(lines, 10, 10))
+
+
 def test_indented_title_over_full_line_in_same_face():
     words = "Our team works across several cities.".split()
     rows = [
