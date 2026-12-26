@@ -17,7 +17,7 @@ from pdfplumber.table import (
 )
 
 from docstruct import config
-from docstruct.extraction.text_extractor import _text_kwargs, crop_objects
+from docstruct.extraction.text_extractor import _text_kwargs, crop_objects, reading_order, region_text
 from docstruct.geometry.tables import YEAR_RE, TableGrid, is_currency, is_number, text_table
 from docstruct.schema import Block
 
@@ -77,7 +77,7 @@ def _ruled_grid(region) -> TableGrid | None:
         return None
     table = max(tables, key=lambda t: len({b[0] for b in t.cells}) * len({b[1] for b in t.cells}))
     raw = table.extract(**(TableSettings.resolve(settings).text_settings or {}))
-    grid = [[(cell or "").strip() for cell in row] for row in raw]
+    grid = [[reading_order((cell or "").strip(), region) for cell in row] for row in raw]
     xs = sorted({b[0] for b in table.cells})
     ys = sorted({b[1] for b in table.cells})
     spans = []
@@ -128,6 +128,8 @@ def _best_grid(region, raw: str) -> Tuple[TableGrid | None, bool]:
     if ruled and _is_sound(ruled.data, raw):
         return ruled, True
     if grid := _word_grid(region):
+        for row in grid.data:
+            row[:] = [reading_order(cell, region) for cell in row]
         return grid, False
     # One cell per line: no columns, but nothing missing either.
     return TableGrid([[line] for line in raw.splitlines()], []) if ruled else None, False
@@ -139,7 +141,7 @@ def extract_table(region) -> List[List[str]] | None:
     The ruled grid is used when it is complete; otherwise the rules are only partial and
     the grid is built from the word positions.
     """
-    grid, _ = _best_grid(region, region.extract_text(**_text_kwargs()) or "")
+    grid, _ = _best_grid(region, region_text(region))
     return grid.data if grid else None
 
 
@@ -309,7 +311,7 @@ def populate_tables(page, blocks: List[Block]) -> None:
         region = crop_objects(page, block.bbox, _TABLE_KINDS)
         if region is None:
             continue
-        raw = (region.extract_text(**_text_kwargs()) or "").strip()
+        raw = region_text(region)
         grid, is_ruled = _best_grid(region, raw)
         block.table_data = grid.data if grid else None
         block.table_spans = grid.spans if grid else None

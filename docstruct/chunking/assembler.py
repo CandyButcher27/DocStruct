@@ -42,7 +42,7 @@ from docstruct import config
 from docstruct.schema import Block, Chunk, SectionPath
 from docstruct.chunking.hierarchy_builder import assign_header_levels
 from docstruct.chunking.references import WARNING_RE, link_references
-from docstruct.extraction.furniture import NUMBERED_HEADING_RE, _normalize
+from docstruct.extraction.furniture import NUMBERED_HEADING_RE, _PAGE_NUMBER_RE, _by_page, _normalize
 from docstruct.geometry.tables import is_number
 
 # The whole heading must match: "References to Prior Work" is an ordinary section.
@@ -107,6 +107,18 @@ def _running_line_ids(blocks: List[Block]) -> Set[str]:
 
 def _token_count(blocks: List[Block]) -> int:
     return sum(len((b.text or "").split()) for b in blocks)
+
+
+def _main_text_ids(blocks: List[Block], candidates: Set[str]) -> Set[str]:
+    main = set()
+    if not candidates:
+        return main
+    for page in _by_page(blocks).values():
+        content = [b for b in page if not _PAGE_NUMBER_RE.fullmatch((b.text or "").strip())]
+        repeated = [b for b in content if b.block_id in candidates]
+        if _token_count(repeated) > config.FURNITURE_MAX_WORD_SHARE * _token_count(content):
+            main.update(b.block_id for b in repeated)
+    return main
 
 
 def _pieces(block: Block) -> List[Block]:
@@ -240,6 +252,9 @@ def build_chunks(
     if levels is None:
         levels = assign_header_levels(blocks)
 
+    main = _main_text_ids(blocks, {b.block_id for b in blocks if b.label == "furniture"})
+    if main:
+        blocks = [replace(b, label="text") if b.block_id in main else b for b in blocks]
     ordered = sorted(
         (b for b in blocks if b.label != "furniture" or _is_running_text(b)), key=lambda b: b.reading_order
     )
@@ -254,6 +269,9 @@ def build_chunks(
     # so nothing kept from here on is filed under "References".
     refs_level: Optional[int] = None
     running_lines = _running_line_ids(ordered)
+    running_lines -= _main_text_ids(ordered, {
+        b.block_id for b in ordered if b.block_id in running_lines and not _is_citation_text(b.text or "")
+    })
     # What a caption names and holds text itself: both go into one chunk.
     named = {b.block_id for b in ordered if b.label in ("table", "figure") and (b.text or "").strip()}
     captions: Dict[Optional[str], List[Block]] = defaultdict(list)

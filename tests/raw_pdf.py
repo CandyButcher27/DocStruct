@@ -5,10 +5,9 @@ def text(x, y, words, size=11):
     return b"BT /F1 %d Tf %d %d Td (%s) Tj ET\n" % (size, x, y, words.encode())
 
 
-def write_pdf(path, pages):
+def write_pdf(path, pages, font=b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"):
     """``pages`` is a list of (raw page attributes, content stream)."""
-    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"",
-            b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"", font]
     kids = []
     for attrs, content in pages:
         objs.append(b"<</Length %d>>stream\n%s\nendstream" % (len(content), content))

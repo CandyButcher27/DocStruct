@@ -79,6 +79,10 @@ def _turn_type3_upright(char: LTChar, font: PDFType3Font, fontsize: float, rise:
 
 
 class _Device(PDFPageAggregator):
+    def begin_page(self, page, ctm):
+        self.page_matrix = ctm
+        super().begin_page(page, ctm)
+
     def render_char(self, matrix, font, fontsize, scaling, rise, *args, **kwargs) -> float:
         advance = super().render_char(matrix, font, fontsize, scaling, rise, *args, **kwargs)
         char = self.cur_item._objs[-1]
@@ -102,8 +106,9 @@ class _Interpreter(PDFPageInterpreter):
         super().init_resources(resources)
 
 
-def parse_layout(page) -> None:
+def parse_layout(page):
     """Fill what ``page.layout`` returns, as pdfplumber does but without its tag ids."""
     device = _Device(page.pdf.rsrcmgr, pageno=page.page_number, laparams=page.pdf.laparams)
     _Interpreter(page.pdf.rsrcmgr, device).process_page(page.page_obj)
     page._layout = device.get_result()
+    return device.page_matrix

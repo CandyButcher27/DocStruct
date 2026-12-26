@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import statistics
 import unicodedata
+from collections import Counter
 from typing import List
 
 import numpy as np
@@ -14,11 +15,65 @@ from docstruct import config
 from docstruct.schema import Block, BoundingBox
 
 _HYPHEN_BREAK_RE = re.compile(r"(\w)-\s*\n\s*(\w)")
+_MIRROR = str.maketrans("()[]{}<>«»‹›〈〉《》【】（）", ")(][}{><»«›‹〉〈》《】【）（")
+_RUN = re.compile(r"L+(?:[ .'-]+L+)*N*|N+(?:[.,:/+\-٬٫]N+)*L*|.", re.DOTALL)
+_DIRECTION = {"R": "R", "AL": "R", "EN": "N", "AN": "N", "L": "L"}
+
+
+def _logical_line(line: str, region) -> str:
+    classes = [unicodedata.bidirectional(c) for c in line]
+    if "R" not in classes and "AL" not in classes:
+        return line
+    if region is not None and any(
+        ("confidence" in c or c["fontname"] == "Form") and c["text"] in line
+        and any(unicodedata.bidirectional(ch) in ("R", "AL") for ch in c["text"])
+        for c in region.chars
+    ):
+        return line
+    glyphs, kinds = [], []
+    for c, kind in zip(line, classes):
+        if kind == "NSM" and glyphs:
+            glyphs[-1] += c
+            continue
+        glyphs.append(c)
+        kinds.append(_DIRECTION.get(kind, c))
+    order = "".join(kinds)
+    strong = re.sub("[^LR]", "", order)
+    rtl = strong.startswith("R") or (strong.endswith("R") and strong.count("R") > strong.count("L"))
+    spans = [(0, len(order))] if rtl else [m.span() for m in re.finditer("R(?:[^L]*R)?", order)]
+    for start, end in reversed(spans):
+        runs = ["".join(glyphs[m.start():m.end()]) for m in _RUN.finditer(order, start, end)]
+        glyphs[start:end] = ["".join(reversed(runs)).translate(_MIRROR)]
+    return "".join(glyphs)
+
+
+def reading_order(text: str, region=None) -> str:
+    if text.isascii():
+        return text
+    return "\n".join(_logical_line(line, region) for line in text.split("\n"))
 
 
 def _text_kwargs() -> dict:
     ratio = config.TEXT_X_TOLERANCE_RATIO
     return {"x_tolerance_ratio": ratio} if ratio else {}
+
+
+def region_text(region) -> str:
+    text = (region.extract_text(**_text_kwargs()) or "").strip()
+    words = text.split()
+    singles = sum(len(w) == 1 and w.isalpha() for w in words)
+    if config.TEXT_X_TOLERANCE_RATIO and singles >= max(
+        config.TEXT_MIN_SINGLE_LETTERS, config.TEXT_SINGLE_LETTER_SHARE * len(words)
+    ):
+        plain = (region.extract_text() or "").strip()
+        other = plain.split()
+        if (
+            "".join(other) == "".join(words)
+            and Counter(w for w in words if len(w) > 1) <= Counter(other)
+            and sum(len(w) == 1 and w.isalpha() for w in other) < singles
+        ):
+            text = plain
+    return reading_order(text, region)
 
 
 def _clean_text(text: str) -> str:
@@ -139,7 +194,7 @@ def extract_text(page, bbox: BoundingBox, chars=None) -> str:
     region = _crop(page, bbox, chars)
     if region is None:
         return ""
-    return _clean_text((region.extract_text(**_text_kwargs()) or "").strip())
+    return _clean_text(region_text(region))
 
 
 def median_font_size(page, bbox: BoundingBox) -> float | None:
