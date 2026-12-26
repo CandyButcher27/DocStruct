@@ -1,0 +1,75 @@
+name: layout boxes
+
+# Boxes of layout models for public pages, see scripts/layout_predict.py. Push to a branch named
+# bench/layout-<name>; .github/layout.json lists the jobs. Only labels and coordinates are uploaded.
+
+on:
+  push:
+    branches: ["bench/layout-**"]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.read.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json
+          plan = json.load(open(".github/layout.json"))
+          print("jobs=" + json.dumps([{"source": s, "models": p["models"], "shard": n, "shards": p["shards"], "limit": p.get("limit", "")}
+                                      for s, p in plan.items() for n in range(p["shards"])]))
+          EOF
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: ${{ matrix.source }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get install -y -q libgl1 >/dev/null || true
+          pip install -q uv
+          UV_SYSTEM_PYTHON=1 UV_TORCH_BACKEND=cpu uv pip install -q "transformers==5.27.1" torch torchvision ultralytics pymupdf pyarrow huggingface_hub pypdfium2 -e .
+          uv pip freeze --system | grep -iE "^(torch|torchvision|transformers|ultralytics|pypdfium2)==" | tee versions.txt
+      - uses: actions/cache@v4
+        if: matrix.source == 'ohrbench' || matrix.source == 'financebench'
+        with:
+          path: |
+            data/ohrbench/*.pdf
+            data/financebench/*.pdf
+          key: layout-pdfs-${{ matrix.source }}
+      - name: Pages
+        run: |
+          case "${{ matrix.source }}" in
+            ohrbench|financebench)
+              ls data/${{ matrix.source }}/*.pdf >/dev/null 2>&1 || python scripts/fetch_${{ matrix.source }}.py | tail -3
+              ls data/${{ matrix.source }}/*.pdf | wc -l
+              echo "FROM=--pdfs data/${{ matrix.source }}" >> "$GITHUB_ENV" ;;
+            *)
+              python -c "import sys, pickle; sys.path.insert(0, 'scripts'); import compare_data as c; pickle.dump(c.load('${{ matrix.source }}'), open('o_${{ matrix.source }}.pickle', 'wb'))"
+              echo "FROM=--items o_${{ matrix.source }}.pickle" >> "$GITHUB_ENV" ;;
+          esac
+      - run: |
+          python scripts/layout_predict.py boxes $FROM --device cpu --models ${{ matrix.models }} \
+            --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} ${{ matrix.limit && format('--limit {0}', matrix.limit) || '' }}
+          for f in boxes/*; do echo "$f $(zcat "$f" | wc -l) $(zcat "$f" | head -c 300)"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boxes-${{ matrix.source }}-${{ matrix.shard }}
+          path: |
+            boxes
+            versions.txt
+          retention-days: 90

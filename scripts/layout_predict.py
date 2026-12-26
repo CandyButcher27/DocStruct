@@ -28,14 +28,14 @@ LONG_SIDE = 1600
 BATCH = 8
 
 
-def pages(source: Path):
+def pages(source: Path, shard=0, shards=1):
     """(id, page number, size in points, image) for a pickle of items or a folder of PDFs."""
     import pypdfium2
 
     if source.is_dir():
-        entries = ((p.stem, p.read_bytes()) for p in sorted(source.glob("*.pdf")))
+        entries = ((p.stem, p.read_bytes()) for p in sorted(source.glob("*.pdf"))[shard::shards])
     else:
-        entries = ((i["id"], i["pdf"]) for i in pickle.loads(source.read_bytes()))  # our own files
+        entries = ((i["id"], i["pdf"]) for i in pickle.loads(source.read_bytes())[shard::shards])  # our own files
     for ident, data in entries:
         document = pypdfium2.PdfDocument(data)
         for n in range(len(document)):
@@ -89,11 +89,14 @@ def main():
     ap.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--limit", type=int, help="pages of each source, for a test")
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--shards", type=int, default=1)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     predictors = {}
     for source in [*args.items, *args.pdfs]:
-        paths = {m: args.out / f"{source.stem}.{m}.jsonl.gz" for m in args.models}
+        part_of = f"-{args.shard}of{args.shards}" if args.shards > 1 else ""
+        paths = {m: args.out / f"{source.stem}{part_of}.{m}.jsonl.gz" for m in args.models}
         todo = [m for m in args.models if not paths[m].exists()]
         if not todo:
             continue
@@ -111,7 +114,7 @@ def main():
             batch.clear()
 
         with ThreadPoolExecutor(1) as pool:  # draws the next page while the models read this batch
-            stream = pages(source)
+            stream = pages(source, args.shard, args.shards)
             ahead = [pool.submit(next, stream, None) for _ in range(2 * BATCH)]
             while (page := ahead.pop(0).result()) is not None and count != args.limit:
                 ahead.append(pool.submit(next, stream, None))
