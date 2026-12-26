@@ -153,8 +153,10 @@ It needs a 171 MB download and about 2 seconds a page on a laptop CPU. On labell
 | Magazines, newspapers | headings, F1 | 0.492 | 0.695 |
 | | captions, F1 | 0.244 | 0.567 |
 | Scanned letters, memos | headings, F1 | 0.401 | 0.581 |
+| | captions, F1 | 0.125 | 0.299 (no clear change) |
 | | headers and footers kept out | 0.234 | 0.724 |
-| Forms in 7 languages | answer after question | 0.506 | 0.497 |
+| ChartQA (14 charts scored) | axis labels in the same chunk as the title | 0.277 | 0.349 (no clear change) |
+| Forms in 6 languages | answer after question | 0.506 | 0.497 (no clear change) |
 | Receipts | all | | the same |
 
 On 123 company reports (TAT-DQA), Heron lowered span MRR from 0.728 to 0.712 and region MRR from 0.676 to 0.661.

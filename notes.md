@@ -3248,21 +3248,26 @@ run), and on pages that are one large photo. A first version that trusted the mo
 
 **Hidden pages, scored once with the model that ships.** They are not from DocLayNet, on which Heron was trained; its pages were left out.
 
-| Hidden pages | Measure | rules | with Heron |
-|---|---|---|---|
-| 64 papers, publisher XML | section_of, F1 | 0.677 | 0.843 |
-| | caption_of, F1 | 0.799 | 0.906 |
-| | refers_to, F1 | 0.760 | 0.767 |
-| M6Doc, magazines and newspapers | headings, F1 | 0.492 | 0.695 |
-| | captions, F1 | 0.244 | 0.567 |
-| | furniture kept out | 0.620 | 0.796 |
-| D4LA, letters and memos | headings, F1 | 0.401 | 0.581 |
-| | furniture kept out | 0.234 | 0.724 |
-| | table words, F1 | 0.466 | 0.464 |
-| ChartQA | axis labels in the chunk of the title | 0.277 | 0.349 |
-| XFUND, forms in 7 languages | answer after question | 0.506 | 0.497 |
-| | question and answer in one chunk | 0.809 | 0.805 |
-| CORD and SROIE, receipts | all | | the same |
+Page scores are averaged over pages with a score for each measure.
+We computed paired 95% intervals afterwards by resampling documents, except for the 64 papers, which have no intervals.
+
+| Hidden set | Measure | Pages scored | Rules | With Heron | Change [95% interval] |
+|---|---|---|---|---|---|
+| 64 papers, publisher XML | section_of, F1 | — | 0.677 | 0.843 | — |
+| | caption_of, F1 | — | 0.799 | 0.906 | — |
+| | refers_to, F1 | — | 0.760 | 0.767 | — |
+| M6Doc, 84 pages (60 magazine, 24 newspaper) from 38 issues | headings, F1 | 66 | 0.492 | 0.695 | +0.203 [+0.117, +0.286] |
+| | captions, F1 | 47 | 0.244 | 0.567 | +0.323 [+0.134, +0.493] |
+| | headers and footers kept out | 78 | 0.620 | 0.796 | +0.175 [+0.091, +0.275] |
+| D4LA, 114 pages of letters and memos | headings, F1 | 102 | 0.401 | 0.581 | +0.180 [+0.119, +0.244] |
+| | captions, F1 | 12 | 0.125 | 0.299 | +0.174 [-0.096, +0.449] unclear |
+| | headers and footers kept out | 104 | 0.234 | 0.724 | +0.490 [+0.399, +0.575] |
+| | table words, F1 | 19 | 0.466 | 0.464 | -0.002 [-0.116, +0.093] unclear |
+| ChartQA, 86 pages | axis labels in the same chunk as the title | 14 charts | 0.277 | 0.349 | +0.071 [+0.000, +0.214] unclear |
+| | value after label | 55 | 0.317 | 0.308 | -0.009 [-0.031, +0.005] unclear |
+| XFUND, 63 pages of forms in 6 languages | answer after question | 63 | 0.506 | 0.497 | -0.009 [-0.026, +0.002] unclear |
+| | question and answer in one chunk | 63 | 0.809 | 0.805 | -0.004 [-0.018, +0.009] unclear |
+| CORD and SROIE, receipts | all | 61, 44 | same | same | 0 |
 
 The number of words is the same on every set.
 
