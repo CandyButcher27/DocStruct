@@ -61,6 +61,14 @@ def files_of(name):
         (lambda: HfApi().list_repo_files(repo, repo_type="dataset", revision=revision))
 
 
+def single(name, path):
+    """One small file. HfFileSystem lists the whole folder first, which takes minutes in D4LA."""
+    from huggingface_hub import hf_hub_download
+
+    repo, revision = REPOS[name]
+    return Path(hf_hub_download(repo, path, repo_type="dataset", revision=revision)).read_bytes()
+
+
 def chosen(names, limit):
     return sorted(names, key=rank)[:limit]
 
@@ -77,7 +85,7 @@ def parallel(work, names):
 
 
 def d4la(limit):
-    _, _, opened, listed = files_of("d4la")
+    _, _, _, listed = files_of("d4la")
     groups = defaultdict(list)
     for f in listed():
         if f.startswith("images/") and f.endswith(".png"):
@@ -85,11 +93,11 @@ def d4la(limit):
 
     def one(f):
         regions = []
-        for line in opened("labels/" + f.removeprefix("images/")[:-4] + ".txt").read().decode().splitlines():
+        for line in single("d4la", "labels/" + f.removeprefix("images/")[:-4] + ".txt").decode().splitlines():
             label, *v = line.split()
             v = [float(x) for x in v]
             regions.append((KIND.get(D4LA[int(label)], "text"), [min(v[::2]), min(v[1::2]), max(v[::2]), max(v[1::2])]))
-        return item("d4la", Path(f).stem, Path(f).stem.rsplit("_", 1)[0], [picture(opened(f).read())], regions=regions)
+        return item("d4la", Path(f).stem, Path(f).stem.rsplit("_", 1)[0], [picture(single("d4la", f))], regions=regions)
     yield from parallel(one, [f for g in sorted(groups) for f in chosen(groups[g], limit)])
 
 
@@ -111,7 +119,7 @@ def m6doc(limit):
                         [a["bbox"][0] / w, a["bbox"][1] / h, (a["bbox"][0] + a["bbox"][2]) / w, (a["bbox"][1] + a["bbox"][3]) / h])
                        for a in boxes[images[f]["id"]]]
             stem = Path(f).stem  # prefix_issue_page
-            return item("m6doc", stem, group, [picture(opened(at[f]).read())],
+            return item("m6doc", stem, group, [picture(single("m6doc", at[f]))],
                         stem.rsplit("_", 1)[0] if group == "magazine" else stem[:-2], regions=regions)
         yield from parallel(one, chosen(images, limit * (2 if group == "magazine" else 1)))
 

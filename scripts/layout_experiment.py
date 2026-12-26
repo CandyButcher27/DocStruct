@@ -193,11 +193,16 @@ def one(job):
 
 def stored(folder, name, model):
     found = defaultdict(dict)
-    with gzip.open(folder / f"{name}.{model}.jsonl.gz", "rt", encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                page = json.loads(line)
-                found[page["id"]][page["page"]] = page["boxes"]
+    whole = folder / f"{name}.{model}.jsonl.gz"
+    files = [whole] if whole.exists() else sorted(folder.glob(f"{name}-*of*.{model}.jsonl.gz"))
+    if not files or (files[0] != whole and len(files) != int(files[0].name.split(".")[0].rsplit("of", 1)[1])):
+        raise SystemExit(f"boxes of {model} for {name} are missing or incomplete in {folder}")
+    for file in files:
+        with gzip.open(file, "rt", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    page = json.loads(line)
+                    found[page["id"]][page["page"]] = page["boxes"]
     return found
 
 
