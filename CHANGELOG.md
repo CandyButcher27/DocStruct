@@ -3,7 +3,7 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-26
 
 ### Added
 - Scanned pages: `extraction_backend="paddleocr"`, `"tesseract"` or a function, with `languages`.
