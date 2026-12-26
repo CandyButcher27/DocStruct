@@ -247,35 +247,41 @@ against 22 for pymupdf4llm.
 ### Against other tools, by kind of document
 
 Pages that were never used to tune DocStruct, with the measures and the rules for a verdict fixed
-before the run. DocStruct is the unreleased `main` of 2026-12-26. Every tool ran with OCR on and no LLM, MinerU on a GPU,
-the others on CPU. DocStruct used PaddleOCR; in the row
+before the run. DocStruct is the unreleased `main` of 2026-12-26. Every tool ran with OCR on and its LLM
+options off, MinerU and Marker on a GPU, the others on CPU. DocStruct used PaddleOCR; in the row
 of languages, PaddleOCR for English, Tamil and Telugu and Tesseract for the rest. Higher is better. The word in brackets
 says where DocStruct stands against that tool.
 
-| Kind (deciding measure) | DocStruct | Docling | unstructured | PP-StructureV3 | pymupdf4llm | MinerU |
-|---|---|---|---|---|---|---|
-| Scans (passages that can be read) | 0.711 | 0.741 (unclear) | 0.459 (ahead) | 0.663 (unclear) | 0.564 (ahead) | 0.684 (unclear) |
-| Complex tables (TEDS) | 0.759 | 0.902 (**behind**) | 0.388 (ahead) | 0.689 (unclear) | 0.433 (ahead) | 0.681 (unclear) |
-| Manuals (words of headings) | 0.742 | 0.890 (**behind**) | 0.790 (unclear) | 0.792 (unclear) | 0.862 (**behind**) | 0.848 (**behind**) |
-| Forms (answer after its question) | 0.613 | 0.542 (ahead) | 0.460 (ahead) | 0.555 (unclear) | 0.456 (ahead) | 0.522 (ahead) |
-| Reports (words of captions) | 0.658 | 0.782 (unclear) | 0.679 (unclear) | 0.554 (unclear) | 0.609 (unclear) | 0.434 (ahead) |
-| Magazines (passages in order) | 0.779 | 0.863 (**behind**) | 0.844 (unclear) | 0.826 (unclear) | 0.551 (ahead) | 0.866 (unclear) |
-| Slides (words of titles) | 0.712 | 0.762 (unclear) | 0.574 (unclear) | 0.681 (unclear) | 0.460 (ahead) | 0.749 (unclear) |
-| Mixed pages (passages in order) | 0.842 | 0.882 (unclear) | 0.887 (unclear) | 0.741 (ahead) | 0.793 (unclear) | 0.685 (ahead) |
-| Indian languages (characters right) | 0.741 | 0.714 (unclear) | 0.729 (unclear) | 0.618 (ahead) | 0.655 (ahead) | - |
+| Kind (deciding measure) | DocStruct | Docling | unstructured | PP-StructureV3 | pymupdf4llm | MinerU | Marker* |
+|---|---|---|---|---|---|---|---|
+| Scans (passages that can be read) | 0.711 | 0.741 (unclear) | 0.459 (ahead) | 0.663 (unclear) | 0.564 (ahead) | 0.684 (unclear) | 0.830 (**behind**) |
+| Complex tables (TEDS) | 0.759 | 0.902 (**behind**) | 0.388 (ahead) | 0.689 (unclear) | 0.433 (ahead) | 0.681 (unclear) | 0.876 (**behind**) |
+| Manuals (words of headings) | 0.742 | 0.890 (**behind**) | 0.790 (unclear) | 0.792 (unclear) | 0.862 (**behind**) | 0.848 (unclear) | 0.755 (unclear) |
+| Forms (answer after its question) | 0.613 | 0.542 (ahead) | 0.460 (ahead) | 0.555 (unclear) | 0.456 (ahead) | 0.522 (ahead) | 0.611 (unclear) |
+| Reports (words of captions) | 0.658 | 0.782 (unclear) | 0.679 (unclear) | 0.554 (unclear) | 0.609 (unclear) | 0.434 (ahead) | 0.252 (ahead) |
+| Magazines (passages in order) | 0.779 | 0.863 (**behind**) | 0.844 (unclear) | 0.826 (unclear) | 0.551 (ahead) | 0.866 (unclear) | 0.834 (unclear) |
+| Slides (words of titles) | 0.712 | 0.762 (unclear) | 0.574 (unclear) | 0.681 (unclear) | 0.460 (ahead) | 0.749 (unclear) | 0.792 (unclear) |
+| Mixed pages (passages in order) | 0.842 | 0.882 (unclear) | 0.887 (unclear) | 0.741 (ahead) | 0.793 (unclear) | 0.685 (ahead) | 0.832 (unclear) |
+| Indian languages (characters right) | 0.741 | 0.714 (unclear) | 0.729 (unclear) | 0.618 (ahead) | 0.655 (ahead) | - | - |
+
+\* Marker reads text with a generative model, also with its LLM option off. No other tool here does.
 
 - Ahead or behind: the whole 95% interval of the difference, corrected for the number of tools,
   lies beyond 0.02. Unclear: these pages cannot settle it (42 to 160 pages a kind, 600 text
   blocks for the languages).
 - **Docling is the strongest rival**: ahead of DocStruct on tables, manuals and magazines, behind it on forms. On captions of
   reports its lead (0.124) just misses the rule for a verdict.
+- **Marker is ahead on scans and tables**, and DocStruct on captions of reports. On real pages with tables Marker passes 0.517
+  of the cell tests, DocStruct 0.655.
+- With Marker the intervals are corrected for one more tool. Without it, MinerU was clearly ahead on manuals, at the
+  same scores.
 - 82 of the 102 pages of manuals come from documents of which other pages were used for tuning, so that row flatters DocStruct.
 - **For Indian languages, EasyOCR gets more characters right** on the nine languages it could read
   (by 0.042, unclear), and DocStruct more whole words (by 0.107). The first run of this row gave
   DocStruct 0.688: it threw away words that Tesseract was unsure of. That was fixed after the comparison, on other
   images, and only this row was run again.
 - **Headers and footers still leak into the text of magazines**: 0.702 of them are kept out, against 0.859 for Docling,
-  0.925 for PP-StructureV3 and 0.964 for MinerU.
+  0.916 for Marker, 0.925 for PP-StructureV3 and 0.964 for MinerU.
 - On real pages with tables, DocStruct passes 0.655 of the cell tests, Docling 0.782, MinerU 0.749, PP-StructureV3 0.723.
 - The language row has 15 languages, English and Nepali among them, and PP-StructureV3 reads 8 of them. Docling
   ran with Tesseract there.
@@ -383,7 +389,8 @@ exact margin is not yet quotable.
 
 - **Docling reads several kinds of documents better.** On held-out pages it is ahead on complex
   tables, headings of manuals and reading order of magazines
-  ([table](#against-other-tools-by-kind-of-document)).
+  ([table](#against-other-tools-by-kind-of-document)). Marker, which reads with a generative model, is ahead on scans
+  and tables.
 - **An LLM chunker beats us.** LumberChunker leads under `region` and `page` and ties
   under `span`. Its price: ~9,500 model calls on OHR-Bench, a hosted-model dependency,
   and chunks that change between runs (52 vs 55 on one paper at temperature 0).
