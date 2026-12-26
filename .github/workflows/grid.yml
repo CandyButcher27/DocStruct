@@ -44,9 +44,9 @@ jobs:
   run:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 59
+    timeout-minutes: 350
     strategy:
-      max-parallel: 8
+      max-parallel: 9
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -89,7 +89,7 @@ jobs:
             ;;
           esac
       - run: |
-          timeout 45m python scripts/grid_ab.py run --plan plan.json --corpus "$CORPUS" --shard "$SHARD" \
+          timeout 330m python scripts/grid_ab.py run --plan plan.json --corpus "$CORPUS" --shard "$SHARD" \
             --out "grid-$CORPUS-$SHARD.json"
       - uses: actions/upload-artifact@v4
         if: always()
