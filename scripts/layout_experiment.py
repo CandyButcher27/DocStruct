@@ -225,7 +225,7 @@ def main():
                 results = list(pool.map(one, [(i, variant, boxes.get(i["id"])) for i in items], chunksize=2))
                 scores = defaultdict(list)
                 for item, r in zip(items, results):
-                    rows.append({"items": name, "variant": variant, "id": item["id"], "doc": item["doc"], **r})
+                    rows.append({"items": name, "variant": variant, "id": item["id"], "doc": item.get("doc", item["id"]), **r})
                     for k, v in r.get("scores", {}).items():
                         scores[k].append(v)
                 total = sum(r.get("words", 0) for r in results)

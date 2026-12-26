@@ -59,6 +59,23 @@ jobs:
               ls data/${{ matrix.source }}/*.pdf >/dev/null 2>&1 || python scripts/fetch_${{ matrix.source }}.py | tail -3
               ls data/${{ matrix.source }}/*.pdf | wc -l
               echo "FROM=--pdfs data/${{ matrix.source }}" >> "$GITHUB_ENV" ;;
+            tatdqa)
+              python -c "import json; json.dump([m['file'] for m in json.load(open('reports/tatdqa_manifest.json'))], open('docs.json', 'w'))"
+              python scripts/fetch_tatdqa.py --docs docs.json
+              echo "FROM=--pdfs data/tatdqa" >> "$GITHUB_ENV" ;;
+            pmc)
+              python - <<'EOF'
+          import hashlib, json, os, sys
+          sys.path.insert(0, "scripts")
+          from fetch_pmc import get
+          os.makedirs("data/pmc", exist_ok=True)
+          for m in json.load(open("reports/pmc_manifest.json", encoding="utf-8")):
+              data = get(m["source"])
+              if hashlib.sha256(data).hexdigest() != m["sha256"]:
+                  print("changed", m["file"])
+              open(f"data/pmc/{m['file']}", "wb").write(data)
+          EOF
+              echo "FROM=--pdfs data/pmc" >> "$GITHUB_ENV" ;;
             *)
               python -c "import sys, pickle; sys.path.insert(0, 'scripts'); import compare_data as c; pickle.dump(c.load('${{ matrix.source }}'), open('o_${{ matrix.source }}.pickle', 'wb'))"
               echo "FROM=--items o_${{ matrix.source }}.pickle" >> "$GITHUB_ENV" ;;
