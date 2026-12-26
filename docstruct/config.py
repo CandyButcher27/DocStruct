@@ -90,13 +90,8 @@ DEHYPHENATE = False
 # Name of a backend in ocr.BACKENDS, or a function; None reads digital text only.
 EXTRACTION_BACKEND = None
 LAYOUT_BACKEND = None
-LAYOUT_SKIP = True
 LAYOUT_BATCH_SIZE = 2  # CPU seconds/page, paired vs single at 160 dpi
 LAYOUT_DPI = 160  # 53/53 digital boxes at IoU >= 0.9 vs 200 dpi, extra detection on scans
-LAYOUT_MIN_WORDS = 300  # paper skip rate vs short letters
-LAYOUT_BODY_SHARE = 0.6  # paper character share at the dominant point size
-LAYOUT_COLUMN_SHARE = 0.65  # paper proposal area aligned on two leading edges
-LAYOUT_INDENT = 15  # points, paper paragraph indentation
 LAYOUT_MIN_SCORE = 0.5  # Heron headings and no_leak
 LAYOUT_DUPLICATE = 0.8  # mutual box coverage in the headings experiment
 LAYOUT_AMOUNT_SHARE = 0.06  # total_after_label on pages with repeated amounts

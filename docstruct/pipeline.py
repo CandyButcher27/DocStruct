@@ -155,7 +155,7 @@ def run_pipeline(
                 if words := getattr(page, "_form_words", None):
                     from docstruct.layout import has_amounts
 
-                    if not has_amounts(page.extract_words()):
+                    if not has_amounts(page):
                         order_fields(blocks, words)
                 offset = len(all_blocks) + len(note_blocks)
                 for i, block in enumerate(blocks):

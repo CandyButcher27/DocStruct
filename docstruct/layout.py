@@ -1,5 +1,5 @@
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from functools import lru_cache
 from statistics import median_low
 
@@ -71,27 +71,10 @@ def _words(page, blocks, regions):
             yield i, x, y, match.group(), mapping.as_string[match.end():match.end() + 1]
 
 
-def has_amounts(tokens):
+def has_amounts(page):
+    tokens = page.extract_words()
     amounts = sum(bool(re.fullmatch(r"\D*\d+[.,]\d{2,3}", w["text"])) for w in tokens)
     return amounts >= max(config.LAYOUT_MIN_AMOUNTS, config.LAYOUT_AMOUNT_SHARE * len(tokens))
-
-
-def _skip_reason(page, proposals):
-    tokens = page.extract_words()
-    if has_amounts(tokens):
-        return "amounts"
-    if not config.LAYOUT_SKIP or len(tokens) < config.LAYOUT_MIN_WORDS:
-        return
-    sizes = Counter(round(c["size"]) for c in page.chars if "confidence" not in c)
-    if max(sizes.values(), default=0) < config.LAYOUT_BODY_SHARE * len(page.chars):
-        return
-    columns = Counter()
-    for p in proposals:
-        if p.label == "text":
-            columns[round(p.bbox.x0 / config.LAYOUT_INDENT)] += p.bbox.area
-    area = sum(p.bbox.area for p in proposals if p.label != "header")
-    if area and sum(a for _, a in columns.most_common(2)) >= config.LAYOUT_COLUMN_SHARE * area:
-        return "plain_text"
 
 
 def predict(images, pending, read_pages, skipped):
@@ -99,14 +82,10 @@ def predict(images, pending, read_pages, skipped):
     if backend != "heron" and not callable(backend):
         raise ExtractionBackendError(f"unknown layout backend: {backend}")
     inputs = {}
-    discard = set()
-    for n, page, proposals, _ in pending:
-        reason = _skip_reason(page, proposals)
-        if reason:
-            if config.LAYOUT_SKIP:
-                skipped[reason] += 1
-                continue
-            discard.add(n)
+    for n, page, *_ in pending:
+        if has_amounts(page):
+            skipped["amounts"] += 1
+            continue
         dpi = config.LAYOUT_DPI if backend == "heron" and n not in read_pages else None
         inputs[n] = render(images, n, page, dpi=dpi)
     if len(inputs) > 1:
@@ -114,7 +93,7 @@ def predict(images, pending, read_pages, skipped):
     else:
         model = heron if backend == "heron" else backend
         results = [model(image, n) for n, image in inputs.items()]
-    return {n: boxes for n, boxes in zip(inputs, results) if n not in discard}
+    return dict(zip(inputs, results))
 
 
 def apply_layout(page, page_num, proposals, skew, boxes):
