@@ -25,15 +25,52 @@ def test_body_size_heading_changes_face_before_prose():
         line.text = text
         line.words = [{"fontname": "Serif"} for _ in text.split()]
     assert _kinds(lines) == [("body", 3)]
-    for word in lines[0].words:
-        word["fontname"] = "Sans"
-    assert _kinds(lines) == [("title", 1), ("body", 2)]
+    for face in ("Sans", "Sans-Italic"):
+        for word in lines[0].words:
+            word["fontname"] = face
+        assert _kinds(lines) == [("title", 1), ("body", 2)]
     lines[0].x0 = 130
     assert _kinds(lines) == [("body", 3)]
     lines[0].x0 = 72
     for line in lines[1:]:
         for word in line.words:
             word["fontname"] = "Serif-Italic"
+    assert _kinds(lines) == [("body", 3)]
+
+
+def test_larger_face_above_smaller_text():
+    lines = [_line(0, 8, 1), _line(1, 7)]
+    lines[0].text = "Syntax:"
+    lines[0].words = [{"fontname": "Sans"}]
+    lines[0].x1 = 100
+    lines[1].words = [{"fontname": "Mono"}] * 10
+    assert _kinds(lines) == [("title", 1), ("body", 1)]
+    lines[1].size = 8
+    assert _kinds(lines) == [("body", 2)]
+
+
+def test_body_size_italic_term_is_not_a_plain_heading():
+    term = _line(0, 8, 1)
+    term.text = "Bandwidth"
+    term.x1 = 125
+    term.words = [{"fontname": "Serif-It"}]
+    definition = _line(1, 8)
+    definition.x0 += 12
+    assert _kinds([term, definition]) == [("body", 2)]
+    term.text = "2. Bandwidth"
+    assert _kinds([term, definition])[0] == ("title", 1)
+
+
+def test_wrapped_bold_heading_ends_before_regular_text():
+    lines = [_line(0, 8, bold=True), _line(1, 8, bold=True), _line(2, 8)]
+    for line, text in zip(lines, ["When a connection to the server", "cannot be established", "Restart the service."]):
+        line.text = text
+        line.words = [{"fontname": "Sans-Bold" if line.bold else "Sans"} for _ in text.split()]
+    assert _kinds(lines) == [("header", 2), ("body", 1)]
+    lines[2].x0 -= 20
+    assert _kinds(lines) == [("body", 3)]
+    lines[2].x0 += 20
+    lines[1].x0 += 20
     assert _kinds(lines) == [("body", 3)]
 
 

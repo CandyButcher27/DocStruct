@@ -163,18 +163,31 @@ def _is_run_in_title(line: _Line, above: _Line | None, below: _Line | None, colu
     )
 
 
-def _is_face_title(line: _Line, below: _Line, following: _Line, body_median: float) -> bool:
+def _is_face_title(line: _Line, below: _Line, following: _Line | None, body_median: float) -> bool:
     title = line.words[0].get("fontname")
     face = below.words[0].get("fontname")
-    return (
-        bool(title and face) and title != face and face == following.words[0].get("fontname")
+    if not (
+        title and face and title != face
         and not any(marker in face.lower() for marker in config.HEADER_ITALIC_MARKERS)
         and all(w.get("fontname") == title for w in line.words)
         and line.size >= config.HEADER_FACE_RATIO * body_median
         and len(line.words) <= config.HEADER_MAX_WORDS and _reads_as_title(line, body_median)
-        and line.text.rstrip()[-1:] not in ",;:.-" and line.x0 <= below.x0 + config.TEXT_X_TOLERANCE_RATIO * line.size
+        and line.text.rstrip()[-1:] not in ",;.-" and line.x0 <= below.x0 + config.TEXT_X_TOLERANCE_RATIO * line.size
+    ):
+        return False
+    gap = below.top - line.bottom
+    colon = line.text.rstrip().endswith(":")
+    if (
+        line.size >= config.HEADER_BOLD_RATIO * body_median and line.size >= config.HEADER_FACE_STEP * below.size
+        and abs(line.x0 - below.x0) <= config.TEXT_X_TOLERANCE_RATIO * line.size
+        and 0 <= gap <= config.PARAGRAPH_GAP_FACTOR * body_median
+        and (not colon or line.x1 - line.x0 <= config.HEADER_LABEL_WIDTH * line.size)
+    ):
+        return True
+    return (
+        not colon and following is not None and face == following.words[0].get("fontname")
         and below.text[:1].isupper() and len(below.words) >= config.HEADER_BODY_WORDS
-        and config.HEADER_FACE_GAP * body_median <= below.top - line.bottom <= config.PARAGRAPH_GAP_FACTOR * body_median
+        and config.HEADER_FACE_GAP * body_median <= gap <= config.PARAGRAPH_GAP_FACTOR * body_median
     )
 
 
@@ -241,6 +254,46 @@ def _is_styled_title(line: _Line, above: _Line | None, below: _Line | None, body
         spaced and below.text[:1].isupper() and text[-1:].isalpha() and line.size < below.size
         and line.words[0].get("fontname") == below.words[0].get("fontname")
     )
+
+
+def _is_italic_term(line: _Line, body_median: float) -> bool:
+    face = line.words[0].get("fontname") or ""
+    return (
+        line.size <= body_median
+        and (face.endswith("Ital") or any(m in face.lower() for m in config.HEADER_ITALIC_MARKERS))
+        and numbering_depth(line.text) is None
+        and (not line.bold or any(w.get("fontname") != face for w in line.words))
+    )
+
+
+def _bold_titles(lines: List[_Line], body_median: float, height: float) -> Dict[int, int]:
+    # A single face can wrap mid-sentence or be extracted as many one-letter words.
+    titles = {}
+    gap = config.HEADER_BOLD_GAP * height
+    for n, (line, below) in enumerate(zip(lines, lines[1:])):
+        if not line.bold or below.bold or below.text[:1].islower():
+            continue
+        if not 0 <= below.top - line.bottom <= config.PARAGRAPH_GAP_FACTOR * height:
+            continue
+        start = n
+        if n and line.top - lines[n - 1].bottom < gap:
+            start -= 1
+        first = lines[start]
+        face = first.words[0].get("fontname")
+        if (
+            not face or not first.bold or not first.text[:1].isalpha()
+            or start and first.top - lines[start - 1].bottom < gap
+            or abs(first.x0 - line.x0) > config.TEXT_X_TOLERANCE_RATIO * first.size
+            or first.x0 > below.x0 + config.TEXT_X_TOLERANCE_RATIO * first.size
+            or min(first.size, line.size) < config.HEADER_BOLD_RATIO * max(body_median, below.size)
+        ):
+            continue
+        run = lines[start:n + 1]
+        if any(_is_caption(l.text) or _CODE_OR_CONTENTS_RE.search(l.text) for l in run):
+            continue
+        if all(w.get("fontname") == face for l in run for w in l.words):
+            titles.update(dict.fromkeys(range(start, n + 1), start))
+    return titles
 
 
 def _is_read_title(run: List[_Line], below: _Line | None, body_median: float, reach: float) -> bool:
@@ -317,6 +370,8 @@ def _group_lines_into_blocks(
     read = bool(lines) and lines[0].words[0].get("drawn", 0) is None
     play = 1.2 if read else 1.05
     titles = _read_titles(lines, body_median, median_line_height, page_height) if read and body_median else {}
+    if not read and body_median:
+        titles = _bold_titles(lines, body_median, median_line_height)
     for n, line in enumerate(lines):
         kind = _line_kind(line, body_median)
         if (
@@ -346,8 +401,8 @@ def _group_lines_into_blocks(
         ):
             current["kind"] = kind = "title"
         elif (
-            not read and kind == "body" and spaced and n + 2 < len(lines)
-            and _is_face_title(line, below, lines[n + 2], body_median)
+            not read and kind == "body" and spaced and below
+            and _is_face_title(line, below, lines[n + 2] if n + 2 < len(lines) else None, body_median)
         ):
             kind = "title"
         elif not read and kind == "body" and _is_styled_title(line, above, below, body_median, spaced):
@@ -361,6 +416,8 @@ def _group_lines_into_blocks(
             and line.words[0].get("fontname") == above.words[0].get("fontname")
         ):
             kind = "title"  # its second line
+        elif not read and _is_italic_term(line, body_median):
+            kind = "body"
         elif _is_title_line(line, column) or kind == "body" and _is_run_in_title(
             line, above, below, column, median_line_height
         ):
