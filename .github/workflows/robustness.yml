@@ -10,6 +10,7 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
+      mode: ${{ steps.plan.outputs.mode }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +20,7 @@ jobs:
         run: python3 scripts/robustness.py matrix >> "$GITHUB_OUTPUT"
 
   sample:
+    if: needs.plan.outputs.mode == 'sample'
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -44,9 +46,36 @@ jobs:
           name: robustness-${{ matrix.shard }}
           path: shard-${{ matrix.shard }}.json
 
+  diagnose:
+    if: needs.plan.outputs.mode == 'diagnose'
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install . pypdfium2
+      - run: >-
+          python scripts/robustness.py diagnose --ids .github/robust_ids.json --shard ${{ matrix.shard }}
+          --shards ${{ matrix.shards }}
+          --out shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: robustness-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+
   summary:
-    needs: sample
-    if: always()
+    needs: [plan, sample, diagnose]
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +86,7 @@ jobs:
           pattern: robustness-*
           merge-multiple: true
           path: results
-      - run: python3 scripts/robustness.py summary results --out summary.md
+      - run: python3 scripts/robustness.py ${{ needs.plan.outputs.mode == 'diagnose' && 'diagnose-summary' || 'summary' }} results --out summary.md
       - uses: actions/upload-artifact@v4
         with:
           name: summary
