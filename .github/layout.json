@@ -1,1 +1,50 @@
-{"slides": {"models": "pp3 pp2 heron yolo", "shards": 1, "limit": 8}}
+{
+ "slides": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "tables_crops": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "manuals": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "figures": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "magazines": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "mixed": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "forms": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "scans_made": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "tables_real": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "scans_real": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 1
+ },
+ "ohrbench": {
+  "models": "pp3 pp2 heron yolo",
+  "shards": 14
+ },
+ "financebench": {
+  "models": "pp3 heron",
+  "shards": 14
+ }
+}
