@@ -1,1 +1,1 @@
-{"tatdqa": {"models": "pp3 heron", "shards": 1, "limit": 1}, "pmc": {"models": "pp3 heron", "shards": 1, "limit": 1}}
+{"pmc": {"models": "heron pp3", "shards": 5}}
