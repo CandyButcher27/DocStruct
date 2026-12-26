@@ -205,6 +205,8 @@ def layout_config_fingerprint() -> str:
     if config.LAYOUT_BACKEND is not None:
         keys += (
             "LAYOUT_BACKEND", "LAYOUT_MIN_SCORE", "LAYOUT_DUPLICATE",
+            "LAYOUT_SKIP", "LAYOUT_DPI", "LAYOUT_MIN_WORDS", "LAYOUT_BODY_SHARE",
+            "LAYOUT_COLUMN_SHARE", "LAYOUT_INDENT",
             "LAYOUT_AMOUNT_SHARE", "LAYOUT_MIN_AMOUNTS", "LAYOUT_PHOTO_SHARE",
         )
     payload = json.dumps(

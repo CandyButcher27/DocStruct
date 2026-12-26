@@ -1,5 +1,5 @@
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from functools import lru_cache
 from statistics import median_low
 
@@ -68,21 +68,55 @@ def _words(page, blocks, regions):
             yield i, x, y, match.group(), mapping.as_string[match.end():match.end() + 1]
 
 
-def apply_layout(page, page_num, images, proposals, skew):
+def _skip_reason(page, proposals):
+    tokens = page.extract_words()
+    amounts = sum(bool(re.fullmatch(r"\D*\d+[.,]\d{2,3}", w["text"])) for w in tokens)
+    if amounts >= max(config.LAYOUT_MIN_AMOUNTS, config.LAYOUT_AMOUNT_SHARE * len(tokens)):
+        return "amounts"
+    if not config.LAYOUT_SKIP or len(tokens) < config.LAYOUT_MIN_WORDS:
+        return
+    sizes = Counter(round(c["size"]) for c in page.chars if "confidence" not in c)
+    if max(sizes.values(), default=0) < config.LAYOUT_BODY_SHARE * len(page.chars):
+        return
+    columns = Counter()
+    for p in proposals:
+        if p.label == "text":
+            columns[round(p.bbox.x0 / config.LAYOUT_INDENT)] += p.bbox.area
+    area = sum(p.bbox.area for p in proposals if p.label != "header")
+    if area and sum(a for _, a in columns.most_common(2)) >= config.LAYOUT_COLUMN_SHARE * area:
+        return "plain_text"
+
+
+def predict(images, pending, read_pages, skipped):
     backend = config.LAYOUT_BACKEND
-    if backend == "heron":
-        backend = heron
-    if not callable(backend):
+    if backend != "heron" and not callable(backend):
         raise ExtractionBackendError(f"unknown layout backend: {backend}")
-    boxes = backend(render(images, page_num, page), page_num)
+    inputs = {}
+    discard = set()
+    for n, page, proposals, _ in pending:
+        reason = _skip_reason(page, proposals)
+        if reason:
+            if config.LAYOUT_SKIP:
+                skipped[reason] += 1
+                continue
+            discard.add(n)
+        dpi = config.LAYOUT_DPI if backend == "heron" and n not in read_pages else None
+        inputs[n] = render(images, n, page, dpi=dpi)
+    if len(inputs) > 1:
+        results = _heron_batch(inputs.values())
+    else:
+        model = heron if backend == "heron" else backend
+        results = [model(image, n) for n, image in inputs.items()]
+    return {n: boxes for n, boxes in zip(inputs, results) if n not in discard}
+
+
+def apply_layout(page, page_num, proposals, skew, boxes):
     regions = _regions(boxes, page, skew)
     blocks = blocks_from_proposals(proposals)
     populate_tables(page, blocks)
-    tokens = page.extract_words()
-    amounts = sum(bool(re.fullmatch(r"\D*\d+[.,]\d{2,3}", w["text"])) for w in tokens)
     photo = any(k == "figure" and b.area >= config.LAYOUT_PHOTO_SHARE * page.width * page.height
                 for k, b, _ in regions)
-    if not regions or photo or amounts >= max(config.LAYOUT_MIN_AMOUNTS, config.LAYOUT_AMOUNT_SHARE * len(tokens)):
+    if not regions or photo:
         populate_text(page, blocks)
         return blocks
 
@@ -178,18 +212,23 @@ def _load(folder):
 
 
 def heron(image, page_number):
+    return _heron_batch([image])[0]
+
+
+def _heron_batch(images):
     import os
 
     import numpy as np
     from PIL import Image
 
     session = _load(os.getenv("DOCSTRUCT_MODELS"))
-    pixels = image.resize((640, 640), Image.Resampling.BILINEAR)
+    pixels = [np.asarray(image.resize((640, 640), Image.Resampling.BILINEAR)) for image in images]
     labels, boxes, scores = session.run(["labels", "boxes", "scores"], {
-        "images": np.asarray(pixels).transpose(2, 0, 1)[None],
-        "orig_target_sizes": np.array([[640, 640]], dtype=np.int64),
+        "images": np.stack(pixels).transpose(0, 3, 1, 2),
+        "orig_target_sizes": np.full((len(pixels), 2), 640, dtype=np.int64),
     })
     return [
-        (_LABELS[label], float(score), *(box / 640).tolist())
-        for label, box, score in zip(labels[0], boxes[0], scores[0]) if score >= config.LAYOUT_MIN_SCORE
+        [(_LABELS[label], float(score), *(box / 640).tolist())
+         for label, box, score in zip(ls, bs, ss) if score >= config.LAYOUT_MIN_SCORE]
+        for ls, bs, ss in zip(labels, boxes, scores)
     ]

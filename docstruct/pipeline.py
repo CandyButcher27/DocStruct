@@ -108,6 +108,7 @@ def run_pipeline(
     all_blocks: List[Block] = []
     rotated_pages: List[int] = []
     read_pages: Dict[int, dict] = {}
+    skipped = defaultdict(int)
     fields: List[dict] = []
     note_blocks: List[Block] = []
 
@@ -115,6 +116,8 @@ def run_pipeline(
     # detection and extraction share that parse and the page is released afterwards.
     with open_pdf(pdf_path, password=password) as pdf, _page_images(pdf_path, password) as images:
         n_pages = len(pdf.pages)
+        batch_size = _config.LAYOUT_BATCH_SIZE if _config.LAYOUT_BACKEND == "heron" else 1
+        pending = []
         for page_num, page in enumerate(pdf.pages):
             if on_page is not None:
                 on_page(page_num, n_pages)
@@ -134,32 +137,39 @@ def run_pipeline(
             else:
                 page_props = cached.get(page_num, [])
 
-            if _config.LAYOUT_BACKEND is None:
-                blocks = blocks_from_proposals(page_props)
-            else:
-                from docstruct.layout import apply_layout
+            pending.append((page_num, page, page_props, notes))
+            if len(pending) < batch_size and page_num + 1 < n_pages:
+                continue
+            if _config.LAYOUT_BACKEND is not None:
+                from docstruct.layout import apply_layout, predict
 
-                skew = read_pages.get(page_num, {}).get("skew", 0.0)
-                blocks = apply_layout(page, page_num, images, page_props, skew)
-            offset = len(all_blocks) + len(note_blocks)
-            for i, block in enumerate(blocks):
-                block.block_id = f"block_{offset + i:04d}"
-            assign_reading_order(blocks, page.width)
-            for block in blocks:
-                block.reading_order += offset
-            if _config.LAYOUT_BACKEND is None:
-                populate_text(page, blocks)
-                populate_tables(page, blocks)
-            attach_captions(blocks)
-            for order, note in enumerate(notes, offset + len(blocks)):
-                # Speaker notes and comments have no place in the text: they follow the page.
-                note_blocks.append(Block(
-                    bbox=BoundingBox(0, page.height, page.width, page.height, page.width, page.height),
-                    label="text", confidence=ConfidenceBreakdown(1.0, 1.0), page_num=page_num,
-                    block_id=f"block_{order:04d}", reading_order=order, text=note,
-                ))
-            all_blocks.extend(blocks)
-            page.close()
+                predictions = predict(images, pending, read_pages, skipped)
+            for page_num, page, page_props, notes in pending:
+                if _config.LAYOUT_BACKEND is None:
+                    blocks = blocks_from_proposals(page_props)
+                else:
+                    skew = read_pages.get(page_num, {}).get("skew", 0.0)
+                    blocks = apply_layout(page, page_num, page_props, skew, predictions.get(page_num, []))
+                offset = len(all_blocks) + len(note_blocks)
+                for i, block in enumerate(blocks):
+                    block.block_id = f"block_{offset + i:04d}"
+                assign_reading_order(blocks, page.width)
+                for block in blocks:
+                    block.reading_order += offset
+                if _config.LAYOUT_BACKEND is None:
+                    populate_text(page, blocks)
+                    populate_tables(page, blocks)
+                attach_captions(blocks)
+                for order, note in enumerate(notes, offset + len(blocks)):
+                    # Speaker notes and comments have no place in the text: they follow the page.
+                    note_blocks.append(Block(
+                        bbox=BoundingBox(0, page.height, page.width, page.height, page.width, page.height),
+                        label="text", confidence=ConfidenceBreakdown(1.0, 1.0), page_num=page_num,
+                        block_id=f"block_{order:04d}", reading_order=order, text=note,
+                    ))
+                all_blocks.extend(blocks)
+                page.close()
+            pending.clear()
 
     if geo_cache is not None and cached is None:
         geo_cache.set(pdf_path, proposals)
@@ -188,6 +198,8 @@ def run_pipeline(
         "n_chunks": len(chunks),
         "likely_scanned": likely_scanned,
     }
+    if skipped:
+        diagnostics["layout_skipped"] = dict(skipped)
     if read_pages:
         # JSON turns integer keys into strings, and a cached result must equal a fresh one.
         diagnostics["ocr"] = {str(n): done for n, done in read_pages.items()}

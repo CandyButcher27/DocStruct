@@ -45,8 +45,38 @@ def test_fields_stay_separate(tmp_path, label):
 def test_amounts_keep_geometry(tmp_path):
     body = text(30, 350, "Item 20.00") + text(30, 250, "Total 20.00")
     path = write_pdf(tmp_path / "amount.pdf", [(b"/MediaBox[0 0 400 400]", body)])
-    doc = docstruct.parse(path, layout=lambda image, n: [("table", .99, 0, 0, 1, 1)])
+    calls = []
+
+    def boxes(image, number):
+        calls.append(number)
+        return [("table", .99, 0, 0, 1, 1)]
+
+    doc = docstruct.parse(path, layout=boxes)
+    assert calls == []
+    assert doc.diagnostics["layout_skipped"] == {"amounts": 1}
+    full = docstruct.parse(path, layout=boxes, config={"LAYOUT_SKIP": False})
+    assert calls == [0]
+    assert full.blocks == doc.blocks
     assert doc.blocks == docstruct.parse(path).blocks
+
+
+def test_skip_aligned_prose(tmp_path):
+    body = b"".join(text(30, y, "Some words in an ordinary sentence.") for y in range(350, 70, -20))
+    page = b"/MediaBox[0 0 400 400]"
+    path = write_pdf(tmp_path / "prose.pdf", [(page, body), (page, text(30, 350, "Memo"))])
+    calls = []
+
+    def boxes(image, number):
+        calls.append(number)
+        return []
+
+    config = {"LAYOUT_MIN_WORDS": 50}
+    doc = docstruct.parse(path, layout=boxes, config=config)
+    assert calls == [1]
+    assert doc.diagnostics["layout_skipped"] == {"plain_text": 1}
+    full = docstruct.parse(path, layout=boxes, config={**config, "LAYOUT_SKIP": False})
+    assert calls == [1, 0, 1]
+    assert doc.blocks == full.blocks
 
 
 def test_named_layout_cache(tmp_path, monkeypatch):
@@ -95,3 +125,25 @@ def test_missing_layout_extra(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "onnxruntime", None)
     with pytest.raises(ExtractionBackendError, match=r"docstruct-rag\[layout\]"):
         docstruct.parse(sample(tmp_path), layout="heron")
+
+
+def test_heron_batch_order_and_skips(tmp_path, monkeypatch):
+    import docstruct.layout as layout
+
+    attrs = b"/MediaBox[0 0 400 400]"
+    pages = [(attrs, text(30, 350, s)) for s in ("Title", "Body", "1.00 2.00", "End", "Tail")]
+    pages[1] = (b"/MediaBox[0 0 500 400]", pages[1][1])
+    path = write_pdf(tmp_path / "batch.pdf", pages)
+    calls = []
+
+    def batch(images):
+        calls.append(len(images))
+        return [[("caption" if im.width == im.height else "text", .99, 0, 0, 1, 1)] for im in images]
+
+    monkeypatch.setattr(layout, "_heron_batch", batch)
+    paired = docstruct.parse(path, layout="heron")
+    assert calls == [2, 1, 1]
+    assert paired.diagnostics["layout_skipped"] == {"amounts": 1}
+    single = docstruct.parse(path, layout="heron", config={"LAYOUT_BATCH_SIZE": 1})
+    assert calls == [2, 1, 1, 1, 1, 1, 1]
+    assert paired.to_json() == single.to_json()
