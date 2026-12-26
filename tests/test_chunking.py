@@ -28,6 +28,51 @@ def _blk(bid, label, text, ro, font_size=None, height=12, caption_target=None, p
     )
 
 
+@pytest.mark.parametrize("lines", [
+    [("text", "Body words here"), ("furniture", "ACME")],
+    [("header", "References"), ("text", "Smith et al. 2020"), ("furniture", "Annual report")],
+    [("furniture", "Annual report 12"), ("text", "Several words in this long body of prose"),
+     ("furniture", "Annual report 13")],
+    [("furniture", "Only line on page")],
+    [("furniture", "Page 7"), ("furniture", "Page 7 Summary")],
+    [("header", "References"), ("caption", "Sales by region"), ("figure", "West"), ("table", "East")],
+], ids=["short", "references", "digits", "only-line", "page-number", "caption"])
+def test_chunk_word_coverage(monkeypatch, lines):
+    monkeypatch.setattr(config, "KEEP_REFERENCES", True)
+    blocks = [
+        _blk(str(i), label, text, i, caption_target="2" if label == "caption" else None)
+        for i, (label, text) in enumerate(lines)
+    ]
+    chunks = build_chunks(blocks)
+    for block in blocks:
+        assert any(block.text in chunk.content.splitlines() for chunk in chunks) == (block.text != "Page 7")
+
+
+def test_margin_lines_do_not_hide_a_section_after_references():
+    blocks = [
+        _blk("a", "furniture", "Annual results 1", 0, page=0),
+        _blk("b", "furniture", "Annual results 2", 1, page=1),
+        _blk("refs", "header", "References", 2, page=2),
+        _blk("section", "header", "Annual results 3", 3, page=2),
+        _blk("body", "text", "Revenue in 2024 exceeded expectations", 4, page=2),
+    ]
+    for block in (blocks[0], blocks[1], blocks[3]):
+        block.bbox = make_bbox(0, 10, 100, 22)
+    chunks = build_chunks(blocks, {"refs": 1, "section": 1})
+    for block in blocks:
+        if block.block_id != "refs":
+            assert any(block.text in chunk.content for chunk in chunks)
+
+
+def test_margin_only_pages_after_references():
+    blocks = [_blk("refs", "header", "References", 0)]
+    for page in range(1, 4):
+        blocks.append(_blk(str(page), "furniture", f"Sales in 202{page}", page, page=page))
+    chunks = build_chunks(blocks)
+    for block in blocks[1:]:
+        assert any(block.text in chunk.content for chunk in chunks)
+
+
 def test_header_levels_ranked_by_font_size():
     blocks = [
         _blk("h1", "header", "Title", 0, font_size=20),

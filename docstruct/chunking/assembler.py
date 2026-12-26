@@ -61,7 +61,6 @@ _CITATION_MARK_RE = re.compile(
 _NOTE_RE = re.compile(
     r"\s*(?:[*\u2020\u2021\u00a7#]|\(?[a-z0-9]\)\s|[a-z]\s+[A-Z]|[\u00b9\u00b2\u00b3]|(?i:notes?|sources?)\b\s*[:.\-])"
 )
-_WORDS_RE = re.compile(r"[^\W\d_]{3,}")
 _ABSTRACT_RE = re.compile(r"^\s*abstract\b", re.IGNORECASE)
 
 
@@ -227,7 +226,8 @@ def _table_notes(ordered: List[Block], index: int) -> List[Block]:
 
 def _is_running_text(block: Block) -> bool:
     """A running header or footer that says something, unlike a page number."""
-    return config.RUNNING_TEXT_IN_CHUNKS and len(_WORDS_RE.findall(block.text or "")) >= 2
+    text = (block.text or "").strip()
+    return config.RUNNING_TEXT_IN_CHUNKS and bool(text) and not _PAGE_NUMBER_RE.fullmatch(text)
 
 
 def _snapshot(section: SectionPath) -> SectionPath:
@@ -252,12 +252,10 @@ def build_chunks(
     if levels is None:
         levels = assign_header_levels(blocks)
 
-    main = _main_text_ids(blocks, {b.block_id for b in blocks if b.label == "furniture"})
-    if main:
-        blocks = [replace(b, label="text") if b.block_id in main else b for b in blocks]
     ordered = sorted(
         (b for b in blocks if b.label != "furniture" or _is_running_text(b)), key=lambda b: b.reading_order
     )
+    main = _main_text_ids(ordered, {b.block_id for b in ordered if b.label == "furniture"})
     section = SectionPath()
     chunks: List[Chunk] = []
     buffer: List[Block] = []
@@ -384,10 +382,7 @@ def build_chunks(
         if block.block_id in noted:
             continue
         if block.label == "furniture":
-            line = _normalize(block.text)
-            if refs_level is None and all(
-                b.label != "furniture" or _normalize(b.text) != line for b in buffer
-            ):
+            if block.block_id in main or all(b.label != "furniture" or b.text != block.text for b in buffer):
                 buffer_append(block)
             continue
         if block.label == "header":

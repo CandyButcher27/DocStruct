@@ -32,7 +32,7 @@ def region_text(region) -> str:
         plain = (region.extract_text() or "").strip()
         other = plain.split()
         if (
-            "".join(other) == "".join(words)
+            plain.replace(" ", "") == text.replace(" ", "")
             and Counter(w for w in words if len(w) > 1) <= Counter(other)
             and sum(len(w) == 1 and w.isalpha() for w in other) < singles
         ):

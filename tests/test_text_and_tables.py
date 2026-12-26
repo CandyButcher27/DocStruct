@@ -4,6 +4,7 @@ import docstruct
 import pdfplumber
 import pytest
 from docstruct.extraction.table_extractor import _is_sound
+from docstruct.extraction.text_extractor import region_text
 from tests.raw_pdf import text, write_pdf
 
 PAGE = b"/MediaBox[0 0 612 792]"
@@ -55,6 +56,15 @@ def test_tracked_small_type(tmp_path, ruled):
     doc = docstruct.parse(path)
     assert any(b.label == "table" for b in doc.blocks) == ruled
     assert " ".join(c.content for c in doc.chunks).split() == words
+
+
+@pytest.mark.parametrize("plain", ["ABCDEF", "ABC\nDE", "ABC\nDEF!", "ABC\nFED", "ABC DEF", "ABC\tDEF"])
+def test_spacing_preserves_characters(plain):
+    class Region:
+        def extract_text(self, **kwargs):
+            return "A B C\nD E F" if kwargs else plain
+
+    assert region_text(Region()) == "A B C\nD E F"
 
 
 def test_spaced_letters_do_not_join_caption_words(tmp_path):
