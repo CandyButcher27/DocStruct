@@ -116,7 +116,7 @@ def _split_edges(block: Block, page: List[Block], ids: set[str]) -> List[Block]:
         ids.add(key)
         return replace(
             block, block_id=key, label="furniture", text=text, bbox=bbox,
-            caption_target_id=None, parts=None, table_data=None,
+            caption_target_id=None, parts=None, table_data=None, table_spans=None, header_rows=None,
         )
 
     def joined(line: str) -> bool:

@@ -15,6 +15,11 @@ All notable changes are documented here. This project adheres to
 - Chunk metadata `contains` (steps, warning) and `refers_to` (the chunk of "Table 3").
 - Hindi, Tamil and Telugu: search keeps vowel signs, and captions are recognised.
 - `docstruct run --extraction-backend --languages --format records`.
+- `Document.structure()`, `to_structure_json()` and `docstruct run --format structure`: elements and the relations
+  between them (section, caption, mention, warning, next step).
+- `Document.tables_html`, `Block.table_spans` and `Block.header_rows`: merged cells and headers of tables.
+- Tables of words, without numbers or rules, are found.
+- Tables with borders drawn in pieces, or with one boxed row, are found. Titles above a table stay outside it.
 
 ### Changed
 - Page headers, footers and page numbers have the block label `furniture` and are left out of

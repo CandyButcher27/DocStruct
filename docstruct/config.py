@@ -275,6 +275,23 @@ TABLE_ROW_GAP = 4.5
 TABLE_MAX_HEADER_ROWS = 6
 # Largest step between the lines of one wrapped cell. At 1.2 F1 is 0.870 / 0.892.
 TABLE_WRAP_PITCH = 1.4
+# Header levels and tables of words, chosen on 160 images of tables from PubTabNet and
+# FinTabNet, read once by OCR. "TEDS" is tree similarity, "spans" the F1 of merged cells;
+# with the values here they are 0.876 and 0.600.
+# How far a header may stand from the middle of the columns it covers. At 1.0 the same,
+# at 2.5 TEDS 0.875 and spans 0.563.
+TABLE_SPAN_PLAY = 1.5
+# A header line is a level of its own when the step below it is this many times the step
+# between the lines of one header. At 1.1 the same, at 1.5 TEDS 0.875 and spans 0.583.
+TABLE_HEAD_SPACE = 1.25
+# A gap in a header that parts two headers when it stands over a column separator. At 0.5
+# TEDS 0.875 and spans 0.575, at 1.0 TEDS 0.875 and spans 0.603.
+TABLE_HEAD_GAP = 0.7
+# With both headers this close to the left edge of their columns, any gap parts them. From
+# 0.1 to 0.5 TEDS moves by 0.0004.
+TABLE_EDGE_PLAY = 0.25
+# OCR reads "$" as "S": from there to the number at most. At 1.5 TEDS 0.873, at 0 0.871.
+TABLE_CURRENCY_GAP = 3.0
 # Rules that only shade bands leave cells with a bare "$", two numbers side by side, or
 # this many numbers stacked. With this many such cells the grid comes from the words.
 # End-to-end F1 on ICDAR: 0.902 at 3, 0.886 at 1, 0.872 without the check.
@@ -283,6 +300,15 @@ TABLE_MISRULED_CELLS = 3
 # between columns at least this wide (word heights) from the first rule to the last.
 TABLE_BAND_PLAY = 5.0  # unvalidated
 TABLE_BAND_GAP = 1.0  # unvalidated
+TABLE_BOX_HEADER_GAP = 1.0  # em; the single boxed row on tables_real has 0.57 em above it
+TABLE_CENTRE_PLAY = 0.5  # em; survey labels on tables_real drift by up to 0.37 em
+# A table of words without numbers or rules: at least this many rows with every column
+# filled. 3 and 6 score the same; without such tables TEDS is 0.833, not 0.876.
+TABLE_WORD_ROWS = 4
+# Narrowest blank strip between its columns. At 1.0 TEDS is 0.868, at 0.35 the same.
+TABLE_WORD_GAP = 0.5
+# Share of the cells that keep the left edge of their column. At 0.6 the same.
+TABLE_WORD_ALIGNED = 0.8
 # Forms
 FORM_TEXT_SIZE = 11.0  # points, at most, for the text of a fillable field
 FORM_GAP = 1.0  # unvalidated; word heights between two entries on one row

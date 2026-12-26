@@ -94,7 +94,8 @@ def test_corrupt_entry_is_a_miss(tmp_path, cls, args):
 
 
 def test_block_json_roundtrip_keeps_every_field():
-    blocks = [_block(reading_order=3, caption_target_id="block_0001", table_data=[["a"]],
+    blocks = [_block(reading_order=3, caption_target_id="block_0001", table_data=[["a", ""]],
+                     table_spans=[dict(row=0, column=0, rows=1, columns=2)], header_rows=1,
                      font_size=12.5, is_bold=True)]
     assert blocks_from_json(blocks_to_json(blocks)) == blocks
 

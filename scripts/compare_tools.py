@@ -27,10 +27,10 @@ def element(kind, text, markup=None):
     return {"kind": kind, "text": text or "", **({"html": markup} if markup else {})}
 
 
-def grid_html(rows) -> str:
-    return "<table>" + "".join(
-        "<tr>" + "".join(f"<td>{html.escape(str(c or ''))}</td>" for c in row) + "</tr>" for row in rows
-    ) + "</table>"
+def grid_html(rows, spans=None, header_rows=None) -> str:
+    from docstruct.document import table_to_html
+
+    return table_to_html(rows, spans, header_rows)
 
 
 def plain(markup: str) -> str:
@@ -51,7 +51,8 @@ def _docstruct(backend, path, languages):
         raise
     kinds = {"header": "heading", "caption": "caption", "table": "table", "furniture": "furniture"}
     elements = [
-        element(kinds.get(b.label, "text"), b.text, grid_html(b.table_data) if b.table_data else None)
+        element(kinds.get(b.label, "text"), b.text,
+                grid_html(b.table_data, b.table_spans, b.header_rows) if b.table_data else None)
         for b in sorted(doc.blocks, key=lambda b: b.reading_order)
     ]
     return {"elements": elements, "chunks": [c["text"] for c in doc.records()]}

@@ -115,6 +115,21 @@ def test_multipage_table_merge_joins_and_drops_header(monkeypatch):
     assert out[0].table_data == [header, ["Q1", "1.0"], ["Q2", "2.0"], ["Q3", "3.0"]]
 
 
+def test_spans_and_two_header_rows_follow_a_table_over_the_page():
+    from docstruct.extraction.table_extractor import merge_multipage_tables
+
+    header = [["", "Year", ""], ["", "2018", "2017"]]
+    year, note = dict(row=0, column=1, rows=1, columns=2), dict(row=2, column=0, rows=1, columns=3)
+    top = _tbl_block("t0", 0, 0, [*header, ["Q1", "1.0", "2.0"]])
+    bottom = _tbl_block("t1", 1, 1, [*header, ["Restated", "", ""], ["Q2", "3.0", "4.0"]])
+    top.header_rows = bottom.header_rows = 2
+    top.table_spans, bottom.table_spans = [year], [year, note]
+    out, = merge_multipage_tables([top, bottom])
+    assert out.table_data == [*header, ["Q1", "1.0", "2.0"], ["Restated", "", ""], ["Q2", "3.0", "4.0"]]
+    assert out.table_spans == [year, {**note, "row": 3}]
+    assert out.header_rows == 2
+
+
 def test_multipage_table_not_merged_when_columns_differ(monkeypatch):
     from docstruct import config
     from docstruct.extraction.table_extractor import merge_multipage_tables
@@ -183,7 +198,7 @@ def test_partial_grid_loses_no_text_in_tables_or_markdown(monkeypatch):
             return raw
 
     monkeypatch.setattr(te, "crop_objects", lambda page, bbox, kinds: Region())
-    monkeypatch.setattr(te, "_ruled_grid", lambda region: [["Model", "Score"]])
+    monkeypatch.setattr(te, "_ruled_grid", lambda region: te.TableGrid([["Model", "Score"]], []))
     monkeypatch.setattr(te, "_word_grid", lambda region: None)
     block = _tbl_block("t", 0, 0, None)
     te.populate_tables(None, [block])

@@ -824,7 +824,13 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     # Tables first; their region masks out text and graphics.
     table_boxes: List[BoundingBox] = []
     grids: List[tuple] = []
+    boxed_rows = []
     for table in find_tables(page, config.TABLE_SETTINGS or None):
+        if len(table.rows) == 1:
+            boxes = [cell for cell in table.rows[0].cells if cell]
+            if len(boxes) >= config.GUTTER_TABLE_MIN_COLUMNS:
+                boxed_rows.append(boxes)
+            continue
         if not _has_filled_rows(table, page.chars):
             continue
         x0, top, x1, bottom = table.bbox
@@ -858,7 +864,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         done = 0
         rows = group_rows(region)
         found = find_text_tables(rows, em)
-        for first, last in find_banded_tables(rows, rules, em):
+        for first, last in find_banded_tables(rows, rules, em, boxed_rows):
             # The rules show the whole table, the numbers perhaps only a part of it.
             if any(a < first <= b or a <= last < b for a, b in found):
                 continue

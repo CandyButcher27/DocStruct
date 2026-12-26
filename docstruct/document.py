@@ -19,6 +19,7 @@ like a text-extraction library rather than like its internals.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -33,6 +34,29 @@ from docstruct.utils.geometry import turn_back
 from docstruct.schema import Block, BoundingBox, Chunk, SectionPath
 
 _MD_ESCAPE_RE = re.compile(r"([#|*_`])")
+
+
+def table_to_html(rows, spans=None, header_rows=None) -> str:
+    attrs = {}
+    covered = set()
+    for span in spans or ():
+        r, c = span["row"], span["column"]
+        down, across = span["rows"], span["columns"]
+        attrs[r, c] = (f' rowspan="{down}"' if down > 1 else "") + (
+            f' colspan="{across}"' if across > 1 else ""
+        )
+        covered.update(
+            (i, j) for i in range(r, r + down) for j in range(c, c + across) if (i, j) != (r, c)
+        )
+    out = ["<table>"]
+    for r, row in enumerate(rows):
+        tag = "th" if r < (header_rows or 0) else "td"
+        out.append("<tr>")
+        for c, value in enumerate(row):
+            if (r, c) not in covered:
+                out.append(f"<{tag}{attrs.get((r, c), '')}>{html.escape(str(value or ''))}</{tag}>")
+        out.append("</tr>")
+    return "".join(out) + "</table>"
 
 
 def _escape_md(text: str) -> str:
@@ -139,6 +163,13 @@ class Document:
         return out
 
     @property
+    def tables_html(self) -> List[str]:
+        return [
+            table_to_html(b.table_data, b.table_spans, b.header_rows)
+            for b in self._ordered_blocks if b.table_data
+        ]
+
+    @property
     def figures(self) -> List[Tuple[int, BoundingBox]]:
         """``(page_num, bbox)`` for every detected figure block, in reading order."""
         return [(b.page_num, b.bbox) for b in self._ordered_blocks if b.label == "figure"]
@@ -240,6 +271,19 @@ class Document:
 
     def to_json(self, path: Optional[str] = None, *, indent: int = 2) -> str:
         payload = json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+        if path:
+            self._write(path, payload)
+        return payload
+
+    def structure(self) -> Dict:
+        """The elements of the document and the relations between them, as a plain dict."""
+        from docstruct.structure import build_structure
+
+        return build_structure(self)
+
+    def to_structure_json(self, path: Optional[str] = None) -> str:
+        """Return :meth:`structure` as JSON, optionally writing it to ``path``."""
+        payload = json.dumps(self.structure(), indent=2, ensure_ascii=False)
         if path:
             self._write(path, payload)
         return payload

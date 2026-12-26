@@ -3064,6 +3064,35 @@ the foot of a page: slides fell from 0.807 to 0.658 kept out. Such a paragraph c
 
 **Kept.**
 
+## Stage 56 -- merged cells, tables of words, and relations (2026-12-26)
+
+**Tables.** After the correction in Stage 54 Docling stood at a TEDS of 0.902, DocStruct at 0.708. We dropped merged cells,
+kept wrong levels of the header, and missed tables without numbers. Now `Block.table_spans` and `Block.header_rows` hold
+the merged cells and the header, `Document.tables_html` writes them, spanning headers are matched to the columns under
+them, and columns of words that keep their left edge are a table.
+
+| Tables, OCR answers replayed | before | now |
+|---|---|---|
+| Tuning (160), TEDS | 0.754 | 0.877 |
+| Hidden (200), TEDS | 0.735 | 0.811 |
+| of these FinTabNet plain / merged | 0.755 / 0.726 | 0.874 / 0.819 |
+| of these PubTabNet plain / merged | 0.769 / 0.691 | 0.818 / 0.735 |
+| Hidden, F1 of merged cells | 0 | 0.440 |
+| Hidden, right number of rows / columns | 0.580 / 0.770 | 0.675 / 0.815 |
+
+The hidden gain (+0.076) is smaller than the one on tuning tables (+0.123): part of that was fitting. Other hidden pages do
+not change, except that header words kept out fall from 0.697 to 0.659 on 26 pages of annual reports. The step 0.735 is the
+code after Stage 53. 40,000 random tables gave no error and no overlapping spans.
+
+**Still missed.** Tables that the search for columns cuts in two before they are looked at, exhibit lists numbered like
+sections, section rows over the whole width in PubTabNet (its gold is not of one mind there).
+
+**Relations.** `Document.structure()` and `docstruct run --format structure` give the elements (type, text, page, box,
+order, list items with depth, table cells and spans, form fields) and relations between them: `section_of`, `caption_of`,
+`refers_to`, `warns`, `next_step`. They are read from the finished blocks and change no parse. Checked by hand on one paper:
+8 of 8 caption links are right. Not measured on labelled data: mentions, warnings and steps. False form fields
+occur in papers ("Title: Subtitle").
+
 ## Stage 57 -- headings and page edges of digital reports (2026-12-26)
 
 **Why.** In annual reports, headings in the size of the text were glued to the paragraph below, the title of a page was
@@ -3092,5 +3121,34 @@ on OHR-Bench +0.003 [+0.001, +0.005], recall within 2,000 words on UDA-QA +0.006
 
 **Tried and dropped.** Any change of face as a heading (affiliations of papers). Taking every heading before a lower-case
 line for text.
+
+**Kept.**
+
+## Stage 58 -- titles outside tables, ruled tables that were missed, and retrieval (2026-12-26)
+
+**Why.** The table rules of Stage 56 lost on FinanceBench (Actions 51857871221): MRR by span 0.244 to 0.227
+[-0.032, -0.005], recall by region within 2,000 words -0.025 [-0.048, -0.008]. With the new word tables switched off the loss
+was half of that (51860006575). One cause: the search for header rows took titles ("Exhibit 5", the name of the company)
+into the table. On pages of olmOCR-bench 12 of 28 tables were not seen at all.
+
+**What.** A lone line centred over the table or at its left edge ends the search for headers. Touching pieces of a ruled
+border are one line, a single boxed row under a header counts, and centred columns of words, codes and quantities
+with units are columns.
+
+| Tables | before | now |
+|---|---|---|
+| olmOCR-bench pages for tuning (28), cell tests | 0.411 | 0.612 |
+| Tuning crops (160), TEDS | 0.877 | 0.876 |
+| Hidden crops (200), TEDS | 0.811 | 0.816 |
+| New tables on 403 digital tuning pages | | 0, so no false ones |
+
+**Retrieval** of Stages 56 and 58 together against main (51866292647, all documents). UDA-QA gains: Recall@5 by page +0.007
+[+0.002, +0.013], by span +0.005 [+0.001, +0.010]. OHR-Bench and MMLongBench-Doc are level, but recall by region within
+1,000 words on OHR-Bench falls by 0.003 [-0.006, -0.000]. **FinanceBench still leans down**: MRR by span -0.010
+[-0.029, +0.006], by region -0.014 [-0.035, +0.003]. That is not a clear loss, and 150 questions cannot show that it is none.
+The title rule was found by reading one FinanceBench document (the Ulta earnings release, three of the lost questions), so
+this corpus is no longer untouched for it.
+
+**Also down.** Header words kept out on 26 hidden pages of annual reports: 0.710 to 0.697.
 
 **Kept.**
