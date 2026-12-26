@@ -3266,10 +3266,35 @@ run), and on pages that are one large photo. A first version that trusted the mo
 
 The number of words is the same on every set.
 
-**Search, no general gain.** Boxes of the larger Heron-101 on OHR-Bench, 3,558 questions: MRR span 0.535 to 0.532 and region 0.513 to
-0.508 (both intervals include zero), page 0.571 to 0.582 (interval above zero by question, not by document). Recall@5 under region fell
-from 0.613 to 0.602, a clear loss, with 9% fewer words in the top five. At 1,000 words page recall rose from 0.620 to 0.639,
-span and region did not move. FinanceBench, 150 questions: only region recall at 2,000 words moved clearly, 0.408 to 0.458.
+**Search, no general gain.** The first numbers were wrong. One of four OHR-Bench jobs was lost, so 23 of 95 documents
+scored zero on both sides. The boxes also came from the larger Heron-101. The rerun used the model we ship
+(`layout="heron"`) and finished all documents without failures.
+
+Each pair goes from rules to Heron. Brackets give 95% intervals for the change by document. Bold marks clear changes.
+
+| Measure | OHR-Bench | TAT-DQA | FinanceBench |
+|---|---|---|---|
+| Documents | 95 | 123 company reports | 84 |
+| Questions | 3,558 | 1,722 | 150 |
+| Span MRR | 0.714 to 0.712 [-0.011, +0.007] | **0.728 to 0.712** [-0.030, -0.003] | 0.231 to 0.225 |
+| Region MRR | 0.678 to 0.675 [-0.014, +0.007] | **0.676 to 0.661** [-0.029, -0.002] | 0.208 to 0.223 |
+| Page MRR | **0.757 to 0.770** [+0.002, +0.025] | 0.700 to 0.693 | 0.299 to 0.265 |
+| Span Recall@5 | 0.804 to 0.797 [-0.013, +0.000] | No clear change | No clear change |
+| Region Recall@5 | **0.808 to 0.796** [-0.021, -0.003] | No clear change | No clear change |
+| Page Recall@5 | 0.905 to 0.908 | No clear change | No clear change |
+| Words in the top five | 1,966 to 1,787 | | |
+| Span recall within 1,000 words | 0.758 to 0.759 | No clear change | No clear change |
+| Region recall within 1,000 words | 0.726 to 0.732 | No clear change | No clear change |
+| Page recall within 1,000 words | **0.818 to 0.844** [+0.013, +0.040] | No clear change | No clear change |
+| Evidence rows by span | 3,558 | 1,722 | 189 |
+| Found in the top five | 80.4% to 79.7% | 86.5% to 85.7% | 36.5% to 34.4% |
+| Ranked lower | 7.0% to 7.0% | 13.4% to 14.2% | 62.4% to 64.6% |
+| Split across chunks | 0.8% to 0.8% | 0.1% to 0.1% | 1.1% to 1.1% |
+| Lost by the parser | 0.1% to 0.1% | | |
+| Answer missing from PDF text | 11.7% to 12.4% | | |
+
+The last share can differ on the same PDFs because a question counts there only if no chunk holds the answer.
+On a GitHub machine processing two documents at once, rules took 0.10 to 0.15 seconds per page and Heron took 0.87 to 1.31.
 
 **Same output on every system.** The first comparison of 24 OHR-Bench documents on Windows and Linux failed: block positions
 differed in all 10 papers, and one chunk in one of them. The model gave the same boxes for the same image, but a font that is missing from a PDF was
