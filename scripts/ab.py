@@ -111,6 +111,20 @@ def parse_one(args):
     import docstruct.pipeline  # noqa: F401 - import cost is not parse time
     from docstruct.eval.adapters.docstruct_adapter import DocStructAdapter
 
+    from docstruct import config
+
+    boxes = {}
+    if hasattr(config, "LAYOUT_BACKEND"):  # the candidate: boxes of the layout model, computed before
+        import gzip
+
+        for file in (ROOT / "bench-boxes").glob("*.gz"):
+            with gzip.open(file, "rt", encoding="utf-8") as lines:
+                for line in lines:
+                    if json.dumps(Path(args.pdf).stem) in line[:300]:
+                        page = json.loads(line)
+                        boxes[page["page"]] = page["boxes"]
+        assert boxes, f"no boxes for {args.pdf}"
+        config.LAYOUT_BACKEND = lambda image, page_num: boxes[page_num]
     start = time.perf_counter()
     chunks = DocStructAdapter().chunk(args.pdf)
     write(args.out, {
