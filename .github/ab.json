@@ -1,8 +1,1 @@
-{
-  "base": "main",
-  "candidate": "HEAD",
-  "limit": 0,
-  "doc_timeout": 3600,
-  "corpora": ["ohrbench", "financebench", "uda", "mmlongbench"],
-  "shards": {"ohrbench": 4, "financebench": 12, "uda": 6, "mmlongbench": 4}
-}
+{"base": "v0.7.1", "candidate": "v0.8.0", "limit": 2, "doc_timeout": 3600, "corpora": ["tatdqa"], "shards": {"tatdqa": 1}}
