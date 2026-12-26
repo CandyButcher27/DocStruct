@@ -1,0 +1,33 @@
+name: layout-os
+on:
+  push:
+    branches: [bench/layout-os]
+jobs:
+  parse:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q -e ".[layout]"
+      - shell: bash
+        env: {PYTHONUTF8: "1"}
+        run: |
+          python - <<'P'
+          import glob, hashlib, json, subprocess, docstruct
+          files = subprocess.run(["git", "ls-files", "*.pdf"], capture_output=True, text=True).stdout.split("\n")
+          files = [f for f in files if f][:12]
+          for f in files:
+              for how in (None, "heron"):
+                  try:
+                      d = docstruct.parse(f, layout=how)
+                  except Exception as e:
+                      print("RESULT", f, how, type(e).__name__); continue
+                  chunks = json.dumps([[c["text"], c["section"], c["type"]] for c in d.records()])
+                  boxes = json.dumps([[round(v, 1) for v in (b.bbox.x0, b.bbox.y0, b.bbox.x1, b.bbox.y1)] for b in d.blocks])
+                  h = lambda s: hashlib.sha256(s.encode()).hexdigest()[:10]
+                  print("RESULT", f, how, len(d.blocks), "chunks", h(chunks), "boxes", h(boxes))
+          P
