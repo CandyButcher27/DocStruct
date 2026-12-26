@@ -125,3 +125,24 @@ def test_heron_batch_order_and_skips(tmp_path, monkeypatch):
     single = docstruct.parse(path, layout="heron", config={"LAYOUT_BATCH_SIZE": 1})
     assert calls == [2, 1, 1, 1, 1, 1, 1]
     assert paired.to_json() == single.to_json()
+
+
+def test_model_never_sees_system_fonts(tmp_path):
+    from docstruct.layout import _same_fonts_everywhere
+
+    pdfium = pytest.importorskip("pypdfium2")
+    path = write_pdf(tmp_path / "font.pdf", [(b"/MediaBox[0 0 400 400]", text(30, 350, "Not embedded"))])
+
+    def draw():
+        document = pdfium.PdfDocument(path)
+        image = document[0].render().to_pil().convert("RGB")
+        document.close()
+        return image
+
+    before = draw()
+    with _same_fonts_everywhere():
+        inside = draw()
+    assert min(inside.convert("L").tobytes()) < 128  # the words are still drawn
+    for _ in range(3):
+        docstruct.parse(path, layout=lambda image, n: [])
+        assert draw().tobytes() == before.tobytes()

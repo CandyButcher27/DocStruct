@@ -1,5 +1,6 @@
 import re
 from collections import defaultdict
+from contextlib import contextmanager
 from functools import lru_cache
 from statistics import median_low
 
@@ -74,6 +75,33 @@ def has_amounts(page):
     return amounts >= max(config.LAYOUT_MIN_AMOUNTS, config.LAYOUT_AMOUNT_SHARE * len(tokens))
 
 
+@lru_cache(maxsize=1)
+def _no_fonts():
+    import pypdfium2.raw as pdfium
+
+    # "No font found" makes it use the fonts it brings along.
+    answers = {"EnumFonts": None, "MapFont": None, "GetFont": None, "GetFontData": 0, "GetFaceName": 0,
+               "GetFontCharset": 0, "DeleteFont": None}
+    types = dict(pdfium.FPDF_SYSFONTINFO._fields_)
+    none = pdfium.FPDF_SYSFONTINFO(version=1)
+    for name, answer in answers.items():
+        setattr(none, name, types[name](lambda *_, answer=answer: answer))
+    return none
+
+
+@contextmanager
+def _same_fonts_everywhere():
+    """A font missing from the PDF would come from the system, and the model would see another page on each machine."""
+    import pypdfium2.raw as pdfium
+
+    pdfium.FPDF_SetSystemFontInfo(_no_fonts())
+    try:
+        yield
+    finally:
+        # A new one each time: pdfium releases a source when another takes its place.
+        pdfium.FPDF_SetSystemFontInfo(pdfium.FPDF_GetDefaultSystemFontInfo())
+
+
 def predict(images, pending, read_pages, skipped):
     backend = config.LAYOUT_BACKEND
     if backend != "heron" and not callable(backend):
@@ -84,7 +112,8 @@ def predict(images, pending, read_pages, skipped):
             skipped["amounts"] += 1
             continue
         dpi = config.LAYOUT_DPI if backend == "heron" and n not in read_pages else None
-        inputs[n] = render(images, n, page, dpi=dpi)
+        with _same_fonts_everywhere():
+            inputs[n] = render(images, n, page, dpi=dpi)
     if len(inputs) > 1:
         results = _heron_batch(inputs.values())
     else:
