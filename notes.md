@@ -3188,3 +3188,25 @@ Captions beside photos and wide captions under signatures (branch `feat/report-c
 pages, but 0.481 to 0.464 on 160 hidden pages of other documents, and 0.490 to 0.437 and 0.511 to 0.471 on the older
 hidden reports. Two rounds in a row gained only on tuning pages, so more rules from these pages will not help; the next step needs
 more labelled documents.
+
+## Stage 60 -- Marker added to the comparison (2026-12-26)
+
+**What.** The stored rows of Marker 2.2.1 (surya-ocr 0.24, LLM option off, Kaggle GPU), left out in Stage 59, are now in
+`reports/compare_tools.md` and the README. No tool was run again. Its OCR is a generative model, and both places say so.
+
+| Deciding measure | DocStruct | Marker | verdict for DocStruct |
+|---|---|---|---|
+| Scans, passages read | 0.711 | 0.830 | behind |
+| Tables, TEDS | 0.759 | 0.876 | behind |
+| Manuals, headings | 0.742 | 0.755 | unclear |
+| Forms, answer after question | 0.613 | 0.611 | unclear |
+| Reports, captions | 0.658 | 0.252 | ahead |
+| Magazines, order | 0.779 | 0.834 | unclear |
+| Slides, headings | 0.712 | 0.792 | unclear |
+| Mixed pages, order | 0.842 | 0.832 | unclear |
+
+**Side effect.** The intervals are corrected for the number of tools, so one more tool widens them. Four verdicts became
+"unclear" at the same scores: MinerU on headings of manuals (was behind), and three among the other measures. That is no
+improvement of DocStruct.
+
+**Kept.**
