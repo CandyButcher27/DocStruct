@@ -10,7 +10,6 @@ from __future__ import annotations
 import re
 import statistics
 from collections import defaultdict
-from dataclasses import replace
 from typing import Any, Iterator, List, Optional, Tuple
 
 from pdfminer.pdftypes import resolve1
@@ -244,8 +243,7 @@ def _field_rows(block, lines, height):
     words = [t.group() for t in tokens]
     starts = {}
     occupied = set()
-    for line in lines:
-        x, y, phrase = line
+    for x, y, phrase in lines:
         if not (box.x0 <= x <= box.x1 and box.y0 <= y <= box.y1):
             continue
         for i, word in enumerate(words):
@@ -254,15 +252,13 @@ def _field_rows(block, lines, height):
             span = range(i, i + len(phrase))
             if occupied.isdisjoint(span):
                 occupied.update(span)
-                starts[i] = line
+                starts[i] = x, y
                 break
     if len(starts) < 2:
         return
-    cells = []
     indices = sorted(starts)
-    for i, end in zip(indices, indices[1:] + [len(tokens)]):
-        x, y, _ = starts[i]
-        cells.append((x, y, block.text[tokens[i].start():tokens[end - 1].end()]))
+    cells = [(*starts[i], block.text[tokens[i].start():tokens[end - 1].end()])
+             for i, end in zip(indices, indices[1:] + [len(tokens)])]
     rows = []
     for cell in sorted(cells, key=lambda c: c[1]):
         if not rows or cell[1] - rows[-1][0][1] > config.FORM_ROW_OFFSET * height:
@@ -272,56 +268,18 @@ def _field_rows(block, lines, height):
         return
     for row in rows:
         row.sort(key=lambda c: c[0])
-    _pair_rows(rows, height)
+    for row, below in zip(rows, rows[1:]):
+        if len(row) < 2 or not all(t.isupper() for _, _, t in row):
+            continue
+        for label in row.copy():
+            x, y, _ = label
+            value = min(below, key=lambda c: abs(c[0] - x), default=None)
+            if value and abs(value[0] - x) < height and 0 < value[1] - y <= config.FORM_VALUE_GAP * height:
+                below.remove(value)
+                row.insert(row.index(label) + 1, value)
     if cells != [cell for row in rows for cell in row]:
         prefix = block.text[:tokens[indices[0]].start()]
         block.text = prefix + "\n".join(" ".join(t for _, _, t in row) for row in rows if row)
-
-
-def _pair_rows(rows, height):
-    gap = config.FORM_VALUE_GAP * height
-    for i, (row, below) in enumerate(zip(rows, rows[1:])):
-        if len(row) < 2 or not below or below[0][1] - row[0][1] > gap:
-            continue
-        labels = [t for _, _, t in row]
-        if len(below) == 1 and below[0][0] + height < row[0][0] and all(t.isupper() for t in labels):
-            row.insert(0, below.pop())
-            continue
-        if (len(row) == len(below) == 2 and ":" in labels[1] and ":" in below[1][2]
-                and ":" not in labels[0] + below[0][2] and abs(row[0][0] - below[0][0]) < height):
-            row.insert(1, below.pop(0))
-            for tail in rows[i + 2:]:
-                if len(tail) != 1 or abs(tail[0][0] - row[0][0]) >= height:
-                    break
-                row.insert(-1, tail.pop())
-            continue
-        if any(c.isdigit() for t in labels for c in t):
-            if (len(row) > 2 and not any(":" in t for t in labels) and labels[-1].isupper()
-                    and abs(row[-1][0] - below[-1][0]) < height and any(c.isdigit() for c in below[-1][2])):
-                row.append(below.pop())
-            continue
-        if any(":" in t[:-1] or len(t.split()) > config.FORM_LABEL_WORDS for t in labels):
-            continue
-        if any(t.split()[0] == u.split()[0] for (_, _, t), (_, _, u) in zip(row, below)):
-            continue
-        if len({t.endswith(":") for t in labels}) > 1:
-            continue
-        if len(row) == 2 and (not all(t.isupper() for t in labels)
-                              or len(below) > 1 and not any(c.isdigit() for _, _, t in below for c in t)):
-            continue
-        for value in below.copy():
-            x, _, text = value
-            label = min(row, key=lambda cell: abs(cell[0] - x))
-            if abs(label[0] - x) >= gap or text.endswith(":") or text.isupper() and not any(c.isdigit() for c in text):
-                continue
-            below.remove(value)
-            row.insert(row.index(label) + 1, value)
-
-    for row in rows:
-        if len(row) == 2 and any(c.isdigit() for c in row[1][2]):
-            if match := re.fullmatch(r"(.+:)\s*(\([^()]+\))", row[0][2]):
-                x, y, value = row[1]
-                row[:] = [(x, y, f"{match[1]} {value} {match[2]}")]
 
 
 def order_fields(blocks, words):
@@ -331,19 +289,6 @@ def order_fields(blocks, words):
         grouped[w.line].append(w)
     lines = [(ws[0].x0, (ws[0].top + ws[0].bottom) / 2, [w.text for w in ws]) for ws in grouped.values()]
     lines.sort(key=lambda line: -len(line[2]))
-    for block in sorted(blocks, key=lambda b: b.bbox.x0, reverse=True):
-        if not block.text or block.label in ("caption", "furniture"):
-            continue
-        labels = block.text.splitlines()
-        box = block.bbox
-        if block.label == "text" and len(labels) >= config.FORM_MIN_PAIRS and all(t.endswith(":") for t in labels):
-            for other in blocks:
-                right = other.bbox
-                if (other.label in ("text", "header") and right.x0 >= box.x1
-                        and abs(right.y0 - box.y0) < height and abs(right.y1 - box.y1) < height
-                        and len(values := (other.text or "").splitlines()) == len(labels)):
-                    block.text = "\n".join(f"{q} {a}" for q, a in zip(labels, values))
-                    block.bbox = replace(box, x1=right.x1, y0=min(box.y0, right.y0), y1=max(box.y1, right.y1))
-                    blocks.remove(other)
-                    break
-        _field_rows(block, lines, height)
+    for block in blocks:
+        if block.text and block.label not in ("caption", "furniture"):
+            _field_rows(block, lines, height)

@@ -104,7 +104,19 @@ def test_scanned_fields_stay_with_values(tmp_path, layout):
     assert any("NOM Martin" in " ".join(c["text"].split()) for c in doc.records())
 
 
-def test_scanned_label_column_joins_matching_values(tmp_path, monkeypatch):
+def test_scanned_fields_only_pair_in_the_next_row_and_same_column():
+    from docstruct.extraction.forms import order_fields
+    from docstruct.schema import Block, BoundingBox, ConfidenceBreakdown
+
+    lines = [(10, 10, "NAME"), (110, 10, "CITY"), (12, 22, "Martin"), (80, 22, "Other"), (110, 34, "Lyon")]
+    words = [Word(t, x, y, x + 20, y + 10, line=i) for i, (x, y, t) in enumerate(lines)]
+    block = Block(bbox=BoundingBox(0, 0, 150, 50, 150, 50), label="text", page_num=0,
+                  confidence=ConfidenceBreakdown(1.0, 1.0), block_id="form", text="NAME CITY Martin Other Lyon")
+    order_fields([block], words)
+    assert block.text.split() == ["NAME", "Martin", "CITY", "Other", "Lyon"]
+
+
+def test_scanned_label_column_stays_separate_from_matching_values(tmp_path, monkeypatch):
     from docstruct.geometry import detector
     from docstruct.schema import BoundingBox, Proposal
 
@@ -116,8 +128,7 @@ def test_scanned_label_column_joins_matching_values(tmp_path, monkeypatch):
         Proposal("text", .9, box, n, str(i), i) for i, box in enumerate(boxes)
     ])
     doc = docstruct.parse(path, extraction_backend=backend)
-    assert doc.text.split() == [word for pair in pairs for word in pair]
-    assert len(doc.records()) == 1
+    assert [b.text.split() for b in doc.blocks] == [list(column) for column in zip(*pairs)]
 
 
 def test_scan_table_stops_before_prose(tmp_path, monkeypatch):
