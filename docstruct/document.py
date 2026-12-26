@@ -384,6 +384,7 @@ def parse(
     pdf_path: Union[str, Path],
     *,
     extraction_backend: Union[str, Callable, None] = None,
+    layout: Union[str, Callable, None] = None,
     languages: Optional[Sequence[str]] = None,
     cache_dir: Optional[str] = None,
     password: Optional[str] = None,
@@ -407,6 +408,8 @@ def parse(
     from docstruct.pipeline import run_pipeline
 
     config = dict(config or {})
+    if layout is not None:
+        config["LAYOUT_BACKEND"] = layout
     if extraction_backend is not None:
         config["EXTRACTION_BACKEND"] = extraction_backend
     if languages is not None:

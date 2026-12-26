@@ -201,8 +201,15 @@ def layout_config_fingerprint() -> str:
         pdfminer.__version__,
         sys.version_info[:2],
     )
+    keys = _LAYOUT_CONFIG_KEYS
+    if config.LAYOUT_BACKEND is not None:
+        keys += (
+            "LAYOUT_BACKEND", "LAYOUT_MIN_SCORE", "LAYOUT_DUPLICATE",
+            "LAYOUT_DPI",
+            "LAYOUT_AMOUNT_SHARE", "LAYOUT_MIN_AMOUNTS", "LAYOUT_PHOTO_SHARE",
+        )
     payload = json.dumps(
-        {"versions": versions, **{k: getattr(config, k) for k in _LAYOUT_CONFIG_KEYS}},
+        {"versions": versions, **{k: getattr(config, k) for k in keys}},
         sort_keys=True,
         default=str,
     )
