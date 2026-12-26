@@ -110,7 +110,7 @@ jobs:
         with:
           name: plan
       # These PDFs may not be redistributed: no cache and no artifact, every job downloads its own.
-      - if: matrix.corpus == 'uda' || matrix.corpus == 'mmlongbench'
+      - if: matrix.corpus != 'ohrbench' && matrix.corpus != 'financebench'
         run: |
           python scripts/ab.py docs --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} --out docs.json
           python scripts/fetch_${{ matrix.corpus }}.py --docs docs.json
