@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -15,22 +15,10 @@ jobs:
         with: {python-version: "3.11"}
       - run: pip install -q -e ".[layout]" huggingface_hub pyarrow
       - run: python scripts/fetch_ohrbench.py --limit 24
-      - shell: bash
+      - run: python scripts/os_diag.py
         env: {PYTHONUTF8: "1"}
-        run: |
-          python - <<'P'
-          import hashlib, json, docstruct
-          from pathlib import Path
-          files = sorted(Path("data/ohrbench").rglob("*.pdf"))
-          print("RESULT files", len(files))
-          for f in files:
-              for how in ("heron",):
-                  try:
-                      d = docstruct.parse(f, layout=how)
-                  except Exception as e:
-                      print("RESULT", f.stem, how, type(e).__name__); continue
-                  chunks = json.dumps([[c["text"], c["section"], c["type"]] for c in d.records()])
-                  boxes = json.dumps([[round(v, 1) for v in (b.bbox.x0, b.bbox.y0, b.bbox.x1, b.bbox.y1)] for b in d.blocks])
-                  h = lambda s: hashlib.sha256(s.encode()).hexdigest()[:10]
-                  print("RESULT", f.stem, how, len(d.blocks), "chunks", h(chunks), "boxes", h(boxes))
-          P
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diag-${{ matrix.os }}
+          path: diag.json
+          retention-days: 2
