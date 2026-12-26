@@ -47,7 +47,7 @@ def _group_by_page(proposals) -> Dict[int, list]:
 @contextlib.contextmanager
 def _page_images(pdf_path: str, password: Optional[str]):
     """The document opened for drawing its pages, or None when no backend will read them."""
-    if _config.EXTRACTION_BACKEND is None:
+    if _config.EXTRACTION_BACKEND is None and _config.LAYOUT_BACKEND is None:
         yield None
         return
     import pypdfium2
@@ -79,7 +79,7 @@ def run_pipeline(
 
     # Documents that need a password are neither cached nor looked up: a hit would skip
     # the password check, and the entry would hold their text in the clear.
-    if password:
+    if password or callable(_config.LAYOUT_BACKEND):
         cache_dir = None
 
     block_cache = None
@@ -121,7 +121,7 @@ def run_pipeline(
             use_slim_objects(page)
             load_page(page)
             attach_scripts(page.chars)
-            if images is not None:
+            if _config.EXTRACTION_BACKEND is not None:
                 if (done := read_page(page, page_num, images)) is not None:
                     read_pages[page_num] = done
             page_fields, notes = read_annotations(page)
@@ -134,15 +134,22 @@ def run_pipeline(
             else:
                 page_props = cached.get(page_num, [])
 
-            blocks = blocks_from_proposals(page_props)
+            if _config.LAYOUT_BACKEND is None:
+                blocks = blocks_from_proposals(page_props)
+            else:
+                from docstruct.layout import apply_layout
+
+                skew = read_pages.get(page_num, {}).get("skew", 0.0)
+                blocks = apply_layout(page, page_num, images, page_props, skew)
             offset = len(all_blocks) + len(note_blocks)
             for i, block in enumerate(blocks):
                 block.block_id = f"block_{offset + i:04d}"
             assign_reading_order(blocks, page.width)
             for block in blocks:
                 block.reading_order += offset
-            populate_text(page, blocks)
-            populate_tables(page, blocks)
+            if _config.LAYOUT_BACKEND is None:
+                populate_text(page, blocks)
+                populate_tables(page, blocks)
             attach_captions(blocks)
             for order, note in enumerate(notes, offset + len(blocks)):
                 # Speaker notes and comments have no place in the text: they follow the page.

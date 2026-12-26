@@ -32,11 +32,13 @@ def _section_label(section) -> str:
 def _ocr_options(args) -> dict:
     return {
         "extraction_backend": args.extraction_backend,
+        "layout": args.layout,
         "languages": args.languages.split(",") if args.languages else None,
     }
 
 
 def _add_ocr_options(parser) -> None:
+    parser.add_argument("--layout", choices=["heron"])
     parser.add_argument("--extraction-backend", default=None, choices=sorted(BACKENDS),
                         help="read scanned pages and pictures of text with this OCR engine")
     parser.add_argument("--languages", default=None, help="comma list for OCR, e.g. hi,en")
