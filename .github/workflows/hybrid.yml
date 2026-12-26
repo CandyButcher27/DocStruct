@@ -1,0 +1,71 @@
+name: hybrid
+
+# Scores variants of scripts/layout_experiment.py on the encrypted pages of a "more data" run.
+# Set .github/hybrid.json, then push to a branch named bench/hybrid-<name>. Only scores leave the job.
+
+on:
+  push:
+    branches: ["bench/hybrid-**"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      items: ${{ steps.read.outputs.items }}
+      variants: ${{ steps.read.outputs.variants }}
+      run: ${{ steps.read.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "items=$(jq -c .items .github/hybrid.json)" >> "$GITHUB_OUTPUT"
+          echo "variants=$(jq -r '.variants | join(" ")' .github/hybrid.json)" >> "$GITHUB_OUTPUT"
+          echo "run=$(jq -r .run .github/hybrid.json)" >> "$GITHUB_OUTPUT"
+
+  score:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        item: ${{ fromJSON(needs.plan.outputs.items) }}
+    name: ${{ matrix.item }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get install -y -q libgl1 >/dev/null || true
+          pip install -q uv
+          UV_SYSTEM_PYTHON=1 uv pip install -q pypdfium2 rapidfuzz apted -e ".[ocr]"
+      - id: suite
+        run: echo "name=$(echo '${{ matrix.item }}' | sed -E 's/_(tune|hidden)$//')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: data-${{ steps.suite.outputs.name }}
+          run-id: ${{ needs.plan.outputs.run }}
+          github-token: ${{ github.token }}
+          path: enc
+      - name: Decrypt
+        env:
+          EXPORT_KEY: ${{ secrets.EXPORT_KEY }}
+        run: |
+          openssl pkeyutl -decrypt -inkey <(printf '%s\n' "$EXPORT_KEY") -in enc/aes.enc -out aes -pkeyopt rsa_padding_mode:oaep
+          openssl enc -d -aes-256-cbc -pbkdf2 -in enc/all.tgz.enc -pass file:aes | tar xz
+          rm aes
+      - run: |
+          python scripts/layout_experiment.py boxes pages --items ${{ matrix.item }} --workers 4 \
+            --variants ${{ needs.plan.outputs.variants }} --out "scores-${{ matrix.item }}.json" 2>errors.txt | cut -c1-400 | tee -a "$GITHUB_STEP_SUMMARY"
+          tail -c 600 errors.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scores-${{ matrix.item }}
+          path: scores-*.json
+          retention-days: 90
