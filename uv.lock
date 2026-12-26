@@ -1562,6 +1562,10 @@ langchain = [
 llamaindex = [
     { name = "llama-index-core" },
 ]
+ocr = [
+    { name = "onnxruntime" },
+    { name = "rapidocr" },
+]
 retrieval = [
     { name = "chromadb" },
     { name = "rank-bm25" },
@@ -1584,6 +1588,7 @@ requires-dist = [
     { name = "llama-index-core", marker = "extra == 'all'", specifier = ">=0.11" },
     { name = "llama-index-core", marker = "extra == 'llamaindex'", specifier = ">=0.11" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "onnxruntime", marker = "extra == 'ocr'", specifier = ">=1.20" },
     { name = "pdfplumber", specifier = ">=0.11.7" },
     { name = "pymupdf", marker = "extra == 'all'", specifier = ">=1.24.3" },
     { name = "pymupdf", marker = "extra == 'viz'", specifier = ">=1.24.3" },
@@ -1593,13 +1598,14 @@ requires-dist = [
     { name = "rank-bm25", marker = "extra == 'all'", specifier = ">=0.2" },
     { name = "rank-bm25", marker = "extra == 'benchmark'", specifier = ">=0.2" },
     { name = "rank-bm25", marker = "extra == 'retrieval'", specifier = ">=0.2" },
+    { name = "rapidocr", marker = "extra == 'ocr'", specifier = ">=3.10" },
     { name = "sentence-transformers", marker = "extra == 'all'", specifier = ">=3.0" },
     { name = "sentence-transformers", marker = "extra == 'retrieval'", specifier = ">=3.0" },
     { name = "twine", marker = "extra == 'dev'", specifier = ">=5.0" },
     { name = "unstructured", extras = ["pdf"], marker = "extra == 'benchmark-heavy'", specifier = ">=0.15" },
     { name = "unstructured-inference", marker = "extra == 'benchmark-heavy'", specifier = ">=0.7" },
 ]
-provides-extras = ["retrieval", "viz", "benchmark", "benchmark-heavy", "dev", "langchain", "llamaindex", "all"]
+provides-extras = ["retrieval", "ocr", "viz", "benchmark", "benchmark-heavy", "dev", "langchain", "llamaindex", "all"]
 
 [[package]]
 name = "docutils"
