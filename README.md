@@ -247,7 +247,7 @@ against 22 for pymupdf4llm.
 ### Against other tools, by kind of document
 
 Pages that were never used to tune DocStruct, with the measures and the rules for a verdict fixed
-before the run. DocStruct is the unreleased `main` of 2026-12-26. Every tool ran with OCR on and its LLM
+before the run. DocStruct is version 0.8.0. Every tool ran with OCR on and its LLM
 options off, MinerU and Marker on a GPU, the others on CPU. DocStruct used PaddleOCR; in the row
 of languages, PaddleOCR for English, Tamil and Telugu and Tesseract for the rest. Higher is better. The word in brackets
 says where DocStruct stands against that tool.

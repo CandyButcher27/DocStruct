@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 # 2023-06-22, an unrelated document-tree package). The import name stays
 # `docstruct` -- distribution name and import name need not match.
 name = "docstruct-rag"
-version = "0.7.1"
+version = "0.8.0"
 description = "Local, deterministic, structure-aware PDF text extraction and chunking for RAG"
 readme = "README.md"
 requires-python = ">=3.11"
