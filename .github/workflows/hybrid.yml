@@ -44,7 +44,8 @@ jobs:
       - run: |
           sudo apt-get install -y -q libgl1 >/dev/null || true
           pip install -q uv
-          UV_SYSTEM_PYTHON=1 uv pip install -q pypdfium2 rapidfuzz apted -e ".[ocr]"
+          UV_SYSTEM_PYTHON=1 uv pip install -q pypdfium2 rapidfuzz apted -e ".[ocr,layout]"
+      - run: python -c "from docstruct.layout import _load; _load(None)"  # once, before the workers
       - id: suite
         run: echo "name=$(echo '${{ matrix.item }}' | sed -E 's/_(tune|hidden)$//')" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4

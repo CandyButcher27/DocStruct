@@ -169,11 +169,11 @@ def one(job):
     from compare_tools import element, grid_html
     from docstruct.ocr import Word
 
-    # "lib:heron:0.5" is the library's own way to use a layout model, fed with the stored boxes.
+    # "onnx" runs the model of the library itself. "lib:heron:0.5" is the library's own way to use a layout model, fed with the stored boxes.
     how = variant.split(":")[0]
     more = {"layout": lambda image, page_num: [b for b in boxes.get(page_num, []) if b[1] >= float(variant.split(":")[2])]} \
-        if how == "lib" else {}
-    undo = install(variant, boxes) if how not in ("geo", "lib") else lambda: None
+        if how == "lib" else {"layout": "heron"} if how == "onnx" else {}
+    undo = install(variant, boxes) if how not in ("geo", "lib", "onnx") else lambda: None
     calls = iter(item.get("words") or [])
     kinds = {"header": "heading", "caption": "caption", "table": "table", "furniture": "furniture"}
     try:
@@ -224,8 +224,8 @@ def main():
         for name in args.items:
             items = pickle.loads((args.pages / f"{name}.pickle").read_bytes())  # our own files
             for variant in args.variants:
-                boxes = {} if variant == "geo" else stored(args.boxes, name, variant.split(":")[1])
-                assert variant == "geo" or all(i["id"] in boxes for i in items), f"{name}: pages without boxes"
+                boxes = {} if variant in ("geo", "onnx") else stored(args.boxes, name, variant.split(":")[1])
+                assert variant in ("geo", "onnx") or all(i["id"] in boxes for i in items), f"{name}: pages without boxes"
                 results = list(pool.map(one, [(i, variant, boxes.get(i["id"])) for i in items], chunksize=2))
                 scores = defaultdict(list)
                 for item, r in zip(items, results):

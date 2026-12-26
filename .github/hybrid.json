@@ -1,1 +1,1 @@
-{"run": 51946226447, "items": ["m6doc_hidden", "d4la_hidden", "forms_xfund_hidden", "charts_chartqa_hidden", "receipts_sroie_hidden", "receipts_cord_hidden"], "variants": ["geo", "lib:heron:0.5"]}
+{"run": 51946226447, "items": ["m6doc_tune", "d4la_tune", "forms_xfund_tune", "charts_chartqa_tune"], "variants": ["lib:heron:0.5", "onnx"]}
