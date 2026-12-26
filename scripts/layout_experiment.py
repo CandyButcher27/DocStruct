@@ -59,10 +59,16 @@ def install(variant, boxes_of_page):
     from docstruct import pipeline
     from docstruct.geometry import detector
     from docstruct.schema import BoundingBox, Proposal
+    from docstruct.utils.geometry import turn_back
 
     how, model, score = variant.split(":")
     geometry, mark = pipeline.geometry_detector.detect_page, pipeline.mark_page_furniture
-    furniture = set()
+    furniture, skews, read = set(), {}, pipeline.read_page
+
+    def read_page(page, page_num, images):
+        done = read(page, page_num, images)
+        skews[page_num] = (done or {}).get("skew", 0.0)
+        return done
 
     def key(page_num, box):
         return page_num, round(box.x0, 1), round(box.y0, 1), round(box.x1, 1), round(box.y1, 1)
@@ -70,6 +76,9 @@ def install(variant, boxes_of_page):
     def detect(page, page_num):
         found = geometry(page, page_num)
         found_regions = regions(boxes_of_page.get(page_num, []), float(score), page.width, page.height)
+        # OCR levels a crooked page; the model saw it as it was.
+        sheet = BoundingBox(0, 0, page.width, page.height, page.width, page.height)
+        found_regions = [(kind, turn_back(r, -skews.get(page_num, 0.0), sheet)) for kind, r in found_regions]
         flat = [[p.bbox.x0, p.bbox.y0, p.bbox.x1, p.bbox.y1] for p in found]
         if how == "relabel":
             for p, box in zip(found, flat):
@@ -146,8 +155,11 @@ def install(variant, boxes_of_page):
         return blocks
 
     pipeline.geometry_detector = type("Detector", (), {"detect_page": staticmethod(detect)})
-    pipeline.mark_page_furniture = mark_all
-    return lambda: (setattr(pipeline, "geometry_detector", detector), setattr(pipeline, "mark_page_furniture", mark))
+    pipeline.mark_page_furniture, pipeline.read_page = mark_all, read_page
+
+    def undo():
+        pipeline.geometry_detector, pipeline.mark_page_furniture, pipeline.read_page = detector, mark, read
+    return undo
 
 
 def one(job):
@@ -170,7 +182,9 @@ def one(job):
                             grid_html(b.table_data, b.table_spans, b.header_rows) if b.table_data else None)
                     for b in sorted(doc.blocks, key=lambda b: b.reading_order)]
         out = {"elements": elements, "chunks": [c["text"] for c in doc.records()]}
-        return {"scores": compare_metrics.score(item, out)}
+        # Every word of the page, for the check that no variant loses any.
+        count = sum(len(compare_metrics.words(e["text"])) for e in elements)
+        return {"scores": compare_metrics.score(item, out), "words": count}
     except Exception as exc:
         return {"error": f"{type(exc).__name__}: {exc}"[:200]}
     finally:
@@ -209,8 +223,9 @@ def main():
                     rows.append({"items": name, "variant": variant, "id": item["id"], "doc": item["doc"], **r})
                     for k, v in r.get("scores", {}).items():
                         scores[k].append(v)
+                total = sum(r.get("words", 0) for r in results)
                 errors = [r["error"] for r in results if "error" in r]
-                print(f"{name:12} {variant:18}", "  ".join(f"{k} {statistics.fmean(v):.3f}" for k, v in scores.items()),
+                print(f"{name:12} {variant:18}", "  ".join(f"{k} {statistics.fmean(v):.3f}" for k, v in scores.items()), f"words {total}",
                       f"ERRORS {len(errors)} {errors[0]}" if errors else "", flush=True)
     if args.out:
         args.out.write_text(json.dumps(rows), encoding="utf-8")

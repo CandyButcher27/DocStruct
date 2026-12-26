@@ -1,0 +1,46 @@
+name: more data
+
+# Labelled pages of scripts/more_data.py with OCR words and model boxes. Push to a branch named
+# bench/data-<name>. The pages may not be published, so the artifact is encrypted.
+
+on:
+  push:
+    branches: ["bench/data-**"]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [d4la, m6doc, receipts_cord, receipts_sroie, charts_chartqa, charts_plotqa, forms_xfund]
+    name: ${{ matrix.suite }}
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get install -y -q libgl1 >/dev/null || true
+          pip install -q uv
+          UV_SYSTEM_PYTHON=1 UV_TORCH_BACKEND=cpu uv pip install -q "transformers==5.27.1" torch torchvision ultralytics pyarrow pymupdf huggingface_hub pypdfium2 -e ".[ocr]"
+      - run: OMP_NUM_THREADS=1 timeout 200m python scripts/more_data.py ${{ matrix.suite }} $(cat .github/more-data.txt) --out pages | cut -c1-600
+      - run: python scripts/layout_predict.py boxes --device cpu --items pages/*.pickle
+      - run: |
+          tar czf all.tgz pages boxes
+          openssl rand -hex 32 > aes
+          openssl enc -aes-256-cbc -pbkdf2 -in all.tgz -out all.tgz.enc -pass file:aes
+          openssl pkeyutl -encrypt -pubin -inkey .github/export.pem -in aes -out aes.enc -pkeyopt rsa_padding_mode:oaep
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-${{ matrix.suite }}
+          path: |
+            all.tgz.enc
+            aes.enc
+          retention-days: 14

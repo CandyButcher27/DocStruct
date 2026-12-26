@@ -230,7 +230,7 @@ def main():
     ap.add_argument("--out", type=Path)
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
-    from multiprocessing import Pool
+    from multiprocessing import get_context
 
     for suite in args.suites or SUITES:
         loader, usual = SUITES[suite]
@@ -243,7 +243,7 @@ def main():
               {k: str(v)[:160] for k, v in items[0].items() if k != "pdf"}, flush=True)
         if args.out:
             args.out.mkdir(parents=True, exist_ok=True)
-            with Pool(args.workers) as pool:
+            with get_context("spawn").Pool(args.workers) as pool:  # the readers above leave threads behind
                 items = pool.map(read, items, chunksize=1)
             print(suite, "read,", sum("error" in i for i in items), "errors", [i["error"] for i in items if "error" in i][:1], flush=True)
             for split in ("tune", "hidden"):
