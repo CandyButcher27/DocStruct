@@ -2,7 +2,7 @@
 
 2026-12-26, DocStruct at f1a2bcf (main, not released), `scripts/compare.py`. Rules and limits: `notes.md`, Stages 51 and 59.
 Rows of the other tools are from 2026-12-25 (Stage 51), those of `tables_crops` from the rerun with corrected gold (Stage
-54), MinerU from 2026-12-26. DocStruct was scored on these pages three times during the work, only to report. 82 of the 102
+54), MinerU from 2026-12-26. DocStruct was scored on these pages several times during the work, to report and to compare versions. 82 of the 102
 pages of manuals come from documents of which other pages were used for tuning.
 `docstruct` is DocStruct with PaddleOCR; for Indian languages, with PaddleOCR for English, Tamil and
 Telugu and Tesseract for the rest. The `bare_` rows are the OCR engines or the text of the PDF alone.
