@@ -88,3 +88,21 @@ def test_table_head_takes_no_cell_text():
     tags = ["<thead>", "<tr>", "<td>", "</td>", "<td", ' colspan="2"', ">", "</td>", "</tr>", "</thead>"]
     markup = compare_data._table_html(tags, [{"tokens": ["a"]}, {"tokens": ["<b>", "b", "</b>"]}])
     assert m.tables(markup) == [[[("a", 1, 1), ("b", 1, 2)]]]
+
+
+def test_receipts_want_the_price_next_to_its_item():
+    item = {"suite": "receipts_cord", "pairs": [("Iced Tea", "12.000"), ("Rice", "8.000")], "fields": {"total": "20.000"},
+            "text": "Iced Tea 12.000 Rice 8.000 Total 20.000"}
+    def out(text):
+        return {"elements": [{"kind": "text", "text": text}], "chunks": [text]}
+    rows = m.score(item, out("Iced Tea 1 12.000\nRice 8.000\nTotal 20.000"))
+    assert rows == {k: 1.0 for k in ("item_with_price", "item_in_chunk", "fields_read", "total_after_label")} | {"word_f1": 20 / 21}
+    columns = m.score(item, out("Iced Tea\nRice and more words that stand between\nTotal\n12.000\n8.000\n20.000"))
+    assert columns["item_with_price"] == 0.0 and columns["item_in_chunk"] == 1.0
+
+
+def test_charts_score_only_values_that_are_printed():
+    item = {"suite": "charts_chartqa", "title": "Sales", "labels": ["Haiti", "Libya"], "rows": [["c", "v"], ["Haiti", "6.12"], ["Libya", "5.32"]],
+            "words": [[{"text": w} for w in ("Sales", "Haiti", "6.12", "Libya")]]}
+    rows = m.score(item, {"elements": [{"kind": "text", "text": "Sales Haiti 6.12"}], "chunks": ["Sales Haiti 6.12"]})
+    assert rows == {"labels_read": 0.5, "title_read": 1.0, "labels_with_title": 0.5, "value_after_label": 1.0}

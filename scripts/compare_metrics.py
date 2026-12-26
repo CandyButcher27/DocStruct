@@ -358,10 +358,71 @@ def made_charts(item, out):
             _share_together(out["chunks"], [[n, gold["caption"]] for n in names])}
 
 
+def layout(item, out):
+    """Pages with labelled regions, whose text was made of the OCR words in them (scripts/more_data.py)."""
+    gold = lambda kind: Counter(w for b in item["blocks"] if b["kind"] == kind for w in words(b["text"]))
+    shown = Counter(words(body(out)))
+    leak = gold("furniture") - Counter(w for b in item["blocks"] if b["kind"] not in ("furniture", "figure") for w in words(b["text"]))
+    everything = Counter(w for b in item["blocks"] for w in words(b["text"]))
+    return {
+        "headings": f1(gold("heading"), of_kind(out, "heading")),
+        "captions": f1(gold("caption"), of_kind(out, "caption")),
+        "table_words": f1(gold("table"), of_kind(out, "table")),
+        "no_leak": 1 - sum((leak & shown).values()) / sum(leak.values()) if leak else None,
+        "words_kept": sum((everything & Counter(w for e in out["elements"] for w in words(e["text"]))).values())
+        / sum(everything.values()) if everything else None,
+    }
+
+
+def _follows_within(first, second, text, gap):
+    """The second passage starts at most ``gap`` characters after the end of the first, both squashed."""
+    first, second = squash(first), squash(second)
+    start = 0
+    while first and second and (at := text.find(first, start)) >= 0:
+        if second in text[at + len(first): at + len(first) + gap + len(second)]:
+            return 1.0
+        start = at + 1
+    return 0.0
+
+
+def receipts(item, out):
+    text = squash(body(out))
+    chunks = None if out["chunks"] is None else [squash(c) for c in out["chunks"]]
+    pairs = item["pairs"]
+    return {
+        # A count and a unit price may stand between the name and the price.
+        "item_with_price": mean([_follows_within(*p, text, 24) for p in pairs]),
+        "item_in_chunk": None if chunks is None else mean([
+            float(any(squash(n) in c and squash(p) in c for c in chunks)) for n, p in pairs]),
+        "fields_read": mean([float(squash(v) in text) for v in item["fields"].values()]),
+        "total_after_label": _follows_within("total", item["fields"]["total"], text, 16) if item["fields"].get("total") else None,
+        "word_f1": f1(Counter(words(item["text"])), Counter(words(body(out)))),
+    }
+
+
+def charts(item, out):
+    text = squash(body(out))
+    chunks = None if out["chunks"] is None else [squash(c) for c in out["chunks"]]
+    labels = [squash(v) for v in item["labels"] if squash(v)]
+    title = squash(item["title"])
+    seen = set(words(" ".join(w["text"] for call in item.get("words") or [] for w in call)))
+    # Only values that are printed on the chart: OCR read them as a word of their own.
+    values = [(row[0], v) for row in item["rows"][1:] for v in row[1:2] if words(v) and set(words(v)) <= seen] \
+        if item["rows"] and len(item["rows"][0]) == 2 else []
+    return {
+        "labels_read": mean([float(v in text) for v in labels]),
+        "title_read": float(title in text) if title else None,
+        "labels_with_title": mean([float(any(title in c and v in c for c in chunks)) for v in labels]) if title and chunks is not None else None,
+        "value_after_label": mean([_follows_within(k, v, text, 4) for k, v in values]),
+    }
+
+
 SCORERS = {"scans_real": scans_real, "scans_made": blocks, "tables_crops": tables_crops, "tables_real": tables_real,
            "manuals": blocks, "forms": forms, "figures": blocks, "magazines": blocks, "slides": blocks, "mixed": blocks,
            "indic": indic, "made_tables": made_tables, "made_manuals": made_manuals, "made_forms": made_forms,
-           "made_slides": made_slides, "made_charts": made_charts}
+           "made_slides": made_slides, "made_charts": made_charts,
+           "d4la": layout, "m6doc": layout, "receipts_cord": receipts, "receipts_sroie": receipts,
+           "charts_chartqa": charts, "charts_plotqa": charts, "forms_xfund": forms}
 
 
 def score(item, out) -> dict:
