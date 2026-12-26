@@ -697,7 +697,7 @@ def _caption_runs(words: List[dict], em: float) -> List[List[_Line]]:
     return runs
 
 
-def _photo_caption(lines: List[_Line], box: BoundingBox, photo: BoundingBox, em: float, distinct: bool) -> bool:
+def _photo_caption(lines: List[_Line], box: BoundingBox, photo: BoundingBox, em: float, distinct: bool, isolated: bool) -> bool:
     size = statistics.median(l.size for l in lines)
     count = sum(len(l.words) for l in lines)
     if size >= config.OCR_SURE_HEADER * em or count > config.CAPTION_MAX_WORDS:
@@ -705,24 +705,33 @@ def _photo_caption(lines: List[_Line], box: BoundingBox, photo: BoundingBox, em:
     short = count <= config.CAPTION_SHORT_WORDS
     narrow = box.width <= config.CAPTION_COLUMN_WIDTH * em
     aligned = abs(box.x0 - photo.x0) <= em and abs(box.x1 - photo.x1) <= em
-    if not short and not (size < config.CAPTION_MAX_SIZE * em or narrow or aligned):
-        return False
     reach = min(config.CAPTION_MAX_DISTANCE, config.CAPTION_MAX_GAP * em)
     overlap = min(box.x1, photo.x1) - max(box.x0, photo.x0)
-    if overlap >= (1 - config.CAPTION_OVERHANG) * box.width:
+    read = lines[0].words[0].get("drawn", 0) is None
+    if overlap <= 0:
+        # OCR boxes follow the ink, so interline gaps vary with the letters.
+        if read:
+            isolated = (distinct or narrow) and (short or size < config.CAPTION_MAX_SIZE * em)
+        return (
+            isolated and -overlap <= config.CAPTION_MAX_DISTANCE
+            and photo.y0 <= box.y0 and box.y1 <= photo.y1
+            and box.y1 > config.FURNITURE_MARGIN * photo.page_height
+            and box.width <= config.CAPTION_SIDE_WIDTH * photo.width
+        )
+    if not short and not (size < config.CAPTION_MAX_SIZE * em or narrow or aligned):
+        return False
+    # Names and roles can extend well past a signature.
+    starts_together = (
+        not read and abs(box.x0 - photo.x0) <= reach
+        and box.width <= config.CAPTION_ALIGNED_WIDTH * photo.width
+    )
+    if starts_together or overlap >= (1 - config.CAPTION_OVERHANG) * box.width:
         if -reach <= box.y0 - photo.y1 <= reach and box.y1 > photo.y1:
             return True
         centered = abs(box.x0 + box.x1 - photo.x0 - photo.x1) <= 2 * em
         if 0 <= photo.y0 - box.y1 <= reach and (distinct or centered or len(lines) > 1):
             return True
-    return (
-        0 <= -overlap <= config.CAPTION_MAX_DISTANCE
-        and photo.y0 <= box.y0 and box.y1 <= photo.y1
-        and box.y1 > config.FURNITURE_MARGIN * photo.page_height
-        and box.width <= config.CAPTION_SIDE_WIDTH * photo.width
-        and (distinct or narrow)
-        and (short or size < config.CAPTION_MAX_SIZE * em)
-    )
+    return False
 
 
 def _photos(page, words: List[dict], tables: List[BoundingBox], em: float) -> List[BoundingBox]:
@@ -784,7 +793,13 @@ def _picture_captions(page, words, figures, tables, em):
         ):
             continue
         distinct = run[0].size < config.CAPTION_MAX_SIZE * em or group[0].get("fontname") != face
-        photo = next((p for p in photos if _photo_caption(run, box, p, em, distinct)), None)
+        # Widely spaced paragraph lines can each form a separate run beside a photo.
+        isolated = not any(
+            min(other[0].x1, box.x1) > max(other[0].x0, box.x0)
+            and max(other[0].top - box.y1, box.y0 - other[-1].bottom) <= reach
+            for other in runs if other is not run
+        )
+        photo = next((p for p in photos if _photo_caption(run, box, p, em, distinct, isolated)), None)
         if photo:
             if not any(bbox_overlap(photo, f) > config.NMS_IOU_THRESHOLD for f in figures):
                 figures.append(photo)

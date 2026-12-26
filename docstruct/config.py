@@ -202,6 +202,7 @@ CAPTION_TORN_GAP = 0.3  # type sizes to a longer run above or below, of which th
 CAPTION_SHORT_WORDS = 14  # maximum words in a body-face caption
 CAPTION_COLUMN_WIDTH = 14  # narrow caption column in em
 CAPTION_OVERHANG = 0.5  # fraction of caption width allowed past a photo
+CAPTION_ALIGNED_WIDTH = 4.0  # maximum caption width in image widths for matching left edges
 CAPTION_SIDE_WIDTH = 1.3  # maximum side caption width relative to the photo
 CAPTION_CHART_DEPTH = 0.2  # top share of a plot that can contain its title
 CAPTION_CHART_TICKS = 2  # minimum numeric labels to identify a plot

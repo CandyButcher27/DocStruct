@@ -53,11 +53,12 @@ def test_group_words_detects_bold_majority():
     assert line.bold is True
 
 
-def _detect(monkeypatch, words, images=(), rects=()):
+def _detect(monkeypatch, words, images=(), rects=(), ocr=True):
+    chars = [{"confidence": 90} if ocr else {} for _ in words]
     page = SimpleNamespace(
-        width=600, height=800, images=list(images), curves=[], rects=list(rects), lines=[], chars=[],
+        width=600, height=800, images=list(images), curves=[], rects=list(rects), lines=[], chars=chars,
         filter=lambda predicate: page,
-        extract_words=lambda **kw: [dict(w, chars=[{"confidence": 90}]) for w in words],
+        extract_words=lambda **kw: [dict(w, chars=[c]) for w, c in zip(words, chars)],
     )
     monkeypatch.setattr("docstruct.geometry.detector.find_tables", lambda *args: [])
     return detect_page(page, 0)
@@ -79,6 +80,21 @@ def test_ocr_portraits_split_shared_rows_and_keep_the_body(monkeypatch):
     assert [(p.bbox.x0, p.bbox.x1, p.bbox.y1) for p in captions] == [(50, 115, 227), (150, 215, 227)]
     assert [p.bbox.x0 for p in proposals if p.label == "figure"] == [50, 150]
     assert any(p.label == "text" and p.bbox.x0 == 240 for p in proposals)
+
+
+def test_caption_can_extend_beyond_left_aligned_image(monkeypatch):
+    image = dict(object_type="image", x0=50, top=100, x1=130, bottom=150)
+    words = [_word("Byline", 54, 155, 274, 165)]
+    proposals = _detect(monkeypatch, words, [image], ocr=False)
+    assert [p.bbox.x1 for p in proposals if p.label == "caption"] == [274]
+
+
+def test_side_caption_needs_space_from_neighbouring_lines(monkeypatch):
+    image = dict(object_type="image", x0=50, top=100, x1=250, bottom=400)
+    words = [_word("Prose", 260, y, 360, y + 10) for y in (140, 160, 180)]
+    words += [_word("Description", 260, 260, 440, 270)]
+    proposals = _detect(monkeypatch, words, [image], ocr=False)
+    assert [p.bbox.y0 for p in proposals if p.label == "caption"] == [260]
 
 
 def test_chart_title_and_units_stop_before_ticks_and_legend(monkeypatch):
