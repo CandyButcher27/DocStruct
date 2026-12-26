@@ -40,7 +40,7 @@ section path.
 
 Three properties define the project:
 
-- **No LLM in the pipeline, and no model for digital PDFs.** Scanned pages are read by an OCR
+- **No LLM in the pipeline, and by default no model for digital PDFs.** Scanned pages are read by an OCR
   engine you choose, on the CPU; everything after it is rules. Same PDF in → same chunks out, for one
   Python and dependency set (measured: 95/95 documents byte-identical across
   independent processes; [what can change it](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely)).
@@ -72,6 +72,7 @@ and needs no network at parse time; everything else is an extra:
 
 ```bash
 pip install "docstruct-rag[ocr]"          # scanned pages: PaddleOCR models on the CPU
+pip install "docstruct-rag[layout]"       # optional layout model on the CPU
 pip install "docstruct-rag[retrieval]"    # docstruct index / query (ChromaDB)
 pip install "docstruct-rag[viz]"          # docstruct visualize (PyMuPDF)
 pip install "docstruct-rag[langchain]"    # doc.to_langchain()
@@ -134,6 +135,31 @@ Only pages that need it are read: scans, pages whose text is unreadable, and lar
 Digital pages of the same file stay as they are. For Hindi, Marathi and Nepali use
 Tesseract (Hindi: 82% of characters right, against 37% with PaddleOCR); Tamil and Telugu read
 better with PaddleOCR (80% and 79%). Urdu does not work yet.
+
+### Optional layout model
+
+```python
+docstruct.parse("paper.pdf", layout="heron")
+```
+
+Off by default. [Heron](https://huggingface.co/docling-project/docling-layout-heron-onnx) (by the Docling
+project, Apache-2.0) marks headings, captions, and page headers and footers; words and reading order still come from rules.
+It needs a 171 MB download and about 2 seconds a page on a laptop CPU. On labelled pages that were not used for tuning:
+
+| | Measure | Rules | With Heron |
+|---|---|---|---|
+| 64 research papers | paragraph in the right section, F1 | 0.677 | 0.843 |
+| | caption to its figure or table, F1 | 0.799 | 0.906 |
+| Magazines, newspapers | headings, F1 | 0.492 | 0.695 |
+| | captions, F1 | 0.244 | 0.567 |
+| Scanned letters, memos | headings, F1 | 0.401 | 0.581 |
+| | headers and footers kept out | 0.234 | 0.724 |
+| Forms in 7 languages | answer after question | 0.506 | 0.497 |
+| Receipts | all | | the same |
+
+It does not make search better in general. On OHR-Bench (3,558 questions, boxes of the larger Heron-101) MRR stayed level
+under span and region relevance, region Recall@5 fell from 0.613 to 0.602 with 9% fewer words in the top five, and at
+an equal budget of 1,000 words page recall rose from 0.620 to 0.639.
 
 ### Kinds of documents
 

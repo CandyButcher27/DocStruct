@@ -100,6 +100,7 @@ doc = docstruct.parse(
     password="secret",                # encrypted PDF (never cached)
     extraction_backend="paddleocr",   # read scanned pages; also "tesseract" or a function
     languages=["en"],                 # for the OCR engine
+    layout="heron",                   # optional layout model; also a function
     config={"MIN_CHUNK_TOKENS": 300}, # per-call config override, thread-safe
     on_page=lambda i, n: print(i, n), # progress callback, every page
 )
@@ -111,6 +112,21 @@ mutation, so two threads can parse with different settings.
 Passing `password` turns `cache_dir` off for that call. Cache files are plain JSON, so
 the text of a protected document is never written there, and a cache hit can never stand
 in for the password check.
+
+#### Layout model
+
+Off by default. `layout="heron"` lets [Docling's Heron model](https://huggingface.co/docling-project/docling-layout-heron-onnx)
+(Apache-2.0) say which regions are headings, captions, tables, pictures, and page headers and footers.
+The words, their order and everything after that still come from rules, and no word is added or lost. It needs
+`pip install "docstruct-rag[layout]"`, runs on the CPU (about 2 seconds a page on a laptop) and downloads its
+171 MB once to `~/.cache/docstruct`, checked against a fixed SHA-256. For a machine without internet, copy
+`model.onnx` there and set `DOCSTRUCT_MODELS` to its folder.
+
+Forms keep the grouping of the rules. Pages with many amounts of money, and pages that are one large
+photo, keep the result of the rules; `diagnostics["layout_skipped"]` counts the pages that never went to the model.
+
+`layout` can also be your own function: it gets the page image and the page index and returns
+`(label, score, x0, y0, x1, y1)` for each region, with coordinates from 0 to 1.
 
 #### Scanned pages
 
@@ -440,6 +456,6 @@ flushing on every boundary — the largest measured gain in the system.
   the structure from the words it returns.
 - **No generation.** DocStruct stops at chunks. It is not a RAG framework.
 - **No LLM anywhere on the parse path.** This is the contract. The only models are those of the
-  OCR engine you pick, for pages that need it. A proposal that puts another model in the pipeline is rejected rather than implemented.
+  OCR engine you pick, for pages that need it, and a layout model that finds regions, if you switch it on.
 - **No async API.** Parsing is CPU-bound; `parse_many` with processes is the right
   parallelism. An `async def` wrapper around blocking CPU work would be theatre.
