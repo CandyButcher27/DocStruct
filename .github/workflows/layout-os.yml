@@ -5,6 +5,7 @@ on:
 jobs:
   parse:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -12,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install -q -e ".[layout]" huggingface_hub
+      - run: pip install -q -e ".[layout]" huggingface_hub pyarrow
       - run: python scripts/fetch_ohrbench.py --limit 24
       - shell: bash
         env: {PYTHONUTF8: "1"}
