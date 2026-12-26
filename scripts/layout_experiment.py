@@ -169,7 +169,11 @@ def one(job):
     from compare_tools import element, grid_html
     from docstruct.ocr import Word
 
-    undo = install(variant, boxes) if variant != "geo" else lambda: None
+    # "lib:heron:0.5" is the library's own way to use a layout model, fed with the stored boxes.
+    how = variant.split(":")[0]
+    more = {"layout": lambda image, page_num: [b for b in boxes.get(page_num, []) if b[1] >= float(variant.split(":")[2])]} \
+        if how == "lib" else {}
+    undo = install(variant, boxes) if how not in ("geo", "lib") else lambda: None
     calls = iter(item.get("words") or [])
     kinds = {"header": "heading", "caption": "caption", "table": "table", "furniture": "furniture"}
     try:
@@ -177,7 +181,7 @@ def one(job):
             path = Path(tmp, "p.pdf")
             path.write_bytes(item["pdf"])
             backend = (lambda image, languages: [Word(**w) for w in next(calls, [])]) if "words" in item else None
-            doc = docstruct.parse(str(path), extraction_backend=backend)
+            doc = docstruct.parse(str(path), extraction_backend=backend, **more)
         elements = [element(kinds.get(b.label, "text"), b.text,
                             grid_html(b.table_data, b.table_spans, b.header_rows) if b.table_data else None)
                     for b in sorted(doc.blocks, key=lambda b: b.reading_order)]
