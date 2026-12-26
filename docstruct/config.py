@@ -89,6 +89,15 @@ DEHYPHENATE = False
 # --- OCR (ocr.py) ---
 # Name of a backend in ocr.BACKENDS, or a function; None reads digital text only.
 EXTRACTION_BACKEND = None
+# "heron", or a function (image, page index) -> [(label, score, x0, y0, x1, y1), ...] with 0..1 coordinates.
+LAYOUT_BACKEND = None
+LAYOUT_BATCH_SIZE = 2  # CPU seconds/page, paired vs single at 160 dpi
+LAYOUT_DPI = 160  # 53/53 digital boxes at IoU >= 0.9 vs 200 dpi, extra detection on scans
+LAYOUT_MIN_SCORE = 0.5  # Heron headings and no_leak
+LAYOUT_DUPLICATE = 0.8  # mutual box coverage in the headings experiment
+LAYOUT_AMOUNT_SHARE = 0.06  # total_after_label on pages with repeated amounts
+LAYOUT_MIN_AMOUNTS = 2  # total_after_label, ignore isolated numbers
+LAYOUT_PHOTO_SHARE = 0.8  # item_in_chunk when a photograph covers the page
 OCR_LANGUAGES = ("en",)
 OCR_DPI = 200  # unvalidated
 OCR_MAX_SIDE = 5000  # pixels; a larger page is drawn at a lower resolution

@@ -251,12 +251,15 @@ def _resolution(page) -> float:
     return min(config.OCR_DPI / 72, config.OCR_MAX_SIDE / max(page.width, page.height))
 
 
-def render(document, page_num: int, page):
+def render(document, page_num: int, page, *, dpi=None):
     """The page as an image whose pixels line up with pdfplumber's coordinates."""
     pdfium_page = document[page_num]
     x0, y0, x1, y1 = page.page_obj.mediabox
     pdfium_page.set_cropbox(x0, y0, x1, y1)
-    return pdfium_page.render(scale=_resolution(page)).to_pil().convert("RGB")
+    scale = _resolution(page)
+    if dpi is not None:
+        scale = min(scale, dpi / 72)
+    return pdfium_page.render(scale=scale).to_pil().convert("RGB")
 
 
 def _ink(gray, scale: float):

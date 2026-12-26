@@ -3235,3 +3235,52 @@ reports have the same words, headings and captions as before.
 Procedures of other publishers were not measured.
 
 **Kept.**
+
+## Stage 62 -- An optional layout model draws the blocks (2026-12-26)
+
+**What.** `docstruct.parse(pdf, layout="heron")`, or `--layout heron`, lets Docling's Heron model (ONNX, Apache-2.0, 171 MB, fixed revision
+and SHA-256) say which regions are headings, captions, tables, pictures and page furniture. Each word goes to one region by its
+centre; words, their order and all later stages stay rules. The option is off by default, and without it the pipeline imports
+neither the module nor onnxruntime. `layout` also takes a function.
+
+**Where the rules stay in charge.** Inside form regions, on pages with many amounts of money (receipts, where the model is not even
+run), and on pages that are one large photo. A first version that trusted the model there lost 0.18 on forms and 0.08 on receipts.
+
+**Hidden pages, scored once with the model that ships.** They are not from DocLayNet, on which Heron was trained; its pages were left out.
+
+| Hidden pages | Measure | rules | with Heron |
+|---|---|---|---|
+| 64 papers, publisher XML | section_of, F1 | 0.677 | 0.843 |
+| | caption_of, F1 | 0.799 | 0.906 |
+| | refers_to, F1 | 0.760 | 0.767 |
+| M6Doc, magazines and newspapers | headings, F1 | 0.492 | 0.695 |
+| | captions, F1 | 0.244 | 0.567 |
+| | furniture kept out | 0.620 | 0.796 |
+| D4LA, letters and memos | headings, F1 | 0.401 | 0.581 |
+| | furniture kept out | 0.234 | 0.724 |
+| | table words, F1 | 0.466 | 0.464 |
+| ChartQA | axis labels in the chunk of the title | 0.277 | 0.349 |
+| XFUND, forms in 7 languages | answer after question | 0.506 | 0.497 |
+| | question and answer in one chunk | 0.809 | 0.805 |
+| CORD and SROIE, receipts | all | | the same |
+
+The number of words is the same on every set.
+
+**Search, no general gain.** Boxes of the larger Heron-101 on OHR-Bench, 3,558 questions: MRR span 0.535 to 0.532 and region 0.513 to
+0.508 (both intervals include zero), page 0.571 to 0.582 (interval above zero by question, not by document). Recall@5 under region fell
+from 0.613 to 0.602, a clear loss, with 9% fewer words in the top five. At 1,000 words page recall rose from 0.620 to 0.639,
+span and region did not move. FinanceBench, 150 questions: only region recall at 2,000 words moved clearly, 0.408 to 0.458.
+
+**Same output on every system.** The first comparison of 24 OHR-Bench documents on Windows and Linux failed: block positions
+differed in all 10 papers, and one chunk in one of them. The model gave the same boxes for the same image, but a font that is missing from a PDF was
+taken from the system, so the images differed. Pages are now drawn for the model with the fonts pdfium brings along. After that, text, section and
+type of all chunks were the same on Linux, Windows and macOS; on macOS (ARM) some block positions differ at the first decimal of a point. The fix
+changed none of 330 page images of 22 of the hidden papers, so their scores were not measured again.
+
+**Speed.** About 2.1 s a page on a laptop CPU, from 2.7 with two pages in a batch and digital pages drawn at 160 dpi.
+
+**Tried, not kept.** Skipping the model on pages of plain text left 56% of paper pages to the rules, but section_of on 20 tuning
+papers fell from 0.893 to 0.786. No labelled scan showed it, because the rule never applied to scans. PP-DocLayoutV3 and V2 and our old YOLO
+gained less than Heron, and so did correcting only the labels of our own blocks.
+
+**Kept, off by default.**

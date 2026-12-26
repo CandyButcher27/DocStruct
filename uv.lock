@@ -1559,6 +1559,9 @@ dev = [
 langchain = [
     { name = "langchain-core" },
 ]
+layout = [
+    { name = "onnxruntime" },
+]
 llamaindex = [
     { name = "llama-index-core" },
 ]
@@ -1588,6 +1591,7 @@ requires-dist = [
     { name = "llama-index-core", marker = "extra == 'all'", specifier = ">=0.11" },
     { name = "llama-index-core", marker = "extra == 'llamaindex'", specifier = ">=0.11" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "onnxruntime", marker = "extra == 'layout'", specifier = ">=1.20" },
     { name = "onnxruntime", marker = "extra == 'ocr'", specifier = ">=1.20" },
     { name = "pdfplumber", specifier = ">=0.11.7" },
     { name = "pymupdf", marker = "extra == 'all'", specifier = ">=1.24.3" },
@@ -1605,7 +1609,7 @@ requires-dist = [
     { name = "unstructured", extras = ["pdf"], marker = "extra == 'benchmark-heavy'", specifier = ">=0.15" },
     { name = "unstructured-inference", marker = "extra == 'benchmark-heavy'", specifier = ">=0.7" },
 ]
-provides-extras = ["retrieval", "ocr", "viz", "benchmark", "benchmark-heavy", "dev", "langchain", "llamaindex", "all"]
+provides-extras = ["layout", "retrieval", "ocr", "viz", "benchmark", "benchmark-heavy", "dev", "langchain", "llamaindex", "all"]
 
 [[package]]
 name = "docutils"
