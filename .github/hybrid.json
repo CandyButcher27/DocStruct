@@ -1,1 +1,1 @@
-{"run": 51946226447, "items": ["charts_plotqa_tune"], "variants": ["geo", "boxes:heron:0.5"]}
+{"run": 51946226447, "items": ["m6doc_tune", "d4la_tune", "forms_xfund_tune", "receipts_cord_tune", "receipts_sroie_tune", "charts_chartqa_tune", "charts_plotqa_tune"], "variants": ["geo", "relabel:heron:0.3", "relabel:heron:0.5", "boxes:heron:0.3", "boxes:heron:0.5", "relabel:yolo:0.5", "boxes:yolo:0.5", "relabel:pp2:0.5", "relabel:pp3:0.5", "boxes:pp2:0.5", "boxes:pp3:0.3", "boxes:pp3:0.5"]}
