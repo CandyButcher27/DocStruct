@@ -1,1 +1,1 @@
-{"base": "main", "candidate": "60c26d681c71db20e4c3ca8692e9c94b884208fc", "limit": 1, "doc_timeout": 3600, "corpora": ["ohrbench", "financebench", "tatdqa"], "shards": {"ohrbench": 1, "financebench": 1, "tatdqa": 1}}
+{"base": "main", "candidate": "60c26d681c71db20e4c3ca8692e9c94b884208fc", "limit": 0, "doc_timeout": 3600, "corpora": ["ohrbench", "financebench", "tatdqa"], "shards": {"ohrbench": 4, "financebench": 8, "tatdqa": 6}}
