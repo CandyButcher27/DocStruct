@@ -346,7 +346,8 @@ def _group_lines_into_blocks(
         ):
             current["kind"] = kind = "title"
         elif (
-            not read and kind == "body" and spaced and n + 2 < len(lines)
+            not read and kind == "body" and n + 2 < len(lines)
+            and (spaced or line.bold and current["kind"] == "header" and line.size < above.size)
             and _is_face_title(line, below, lines[n + 2], body_median)
         ):
             kind = "title"
