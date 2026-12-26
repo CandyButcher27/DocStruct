@@ -212,7 +212,7 @@ def run(args):
                 raise RuntimeError(f"{ref} {mode}: {scored.errors} documents failed while scoring")
             result["rows"][ref][mode] = scored.per_question
             if mode == "span":
-                fate(scored.per_question, {d: parsed[d][ref].get("chunks") for d in docs}, qa, is_relevant)
+                fate(scored.per_question, {d: parsed[d][ref].get("chunks") for d in docs}, qa, is_relevant, pdf_dir)
                 print(ref, collections.Counter(r["fate"] for r in scored.per_question), flush=True)
             for d in scored.per_doc:
                 result["docs"][d["doc"]][ref].update(
@@ -220,8 +220,10 @@ def run(args):
     write(args.out, result)
 
 
-def fate(rows, chunks_of, qa, relevant):
-    """Why a question fails: found, ranked low, split over chunks, or missing from the text."""
+def fate(rows, chunks_of, qa, relevant, pdf_dir):
+    """Why a question fails: found, ranked low, split over chunks, lost by the parser, or no such text in the PDF."""
+    import pypdfium2
+
     from docstruct.eval.relevance import contains_verbatim
 
     answers = {(q.source_doc, q.source_chunk_id, q.question): q for q in qa}
@@ -236,7 +238,11 @@ def fate(rows, chunks_of, qa, relevant):
         elif contains_verbatim(page, q.answer_span) or relevant(page, q.answer_span):
             row["fate"] = "split"
         else:
-            row["fate"] = "missing"
+            pdf = pypdfium2.PdfDocument(pdf_dir / row["doc"])
+            n = int(q.page_num)
+            raw = pdf[n].get_textpage().get_text_range() if 0 <= n < len(pdf) else ""
+            lost = contains_verbatim(raw, q.answer_span) or relevant(raw, q.answer_span)
+            row["fate"] = "lost by the parser" if lost else "not in the PDF text"
 
 
 def collect(plan_, shards, corpus, only=None):
