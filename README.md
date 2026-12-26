@@ -157,9 +157,10 @@ It needs a 171 MB download and about 2 seconds a page on a laptop CPU. On labell
 | Forms in 7 languages | answer after question | 0.506 | 0.497 |
 | Receipts | all | | the same |
 
-It does not make search better in general. On OHR-Bench (3,558 questions, boxes of the larger Heron-101) MRR stayed level
-under span and region relevance, region Recall@5 fell from 0.613 to 0.602 with 9% fewer words in the top five, and at
-an equal budget of 1,000 words page recall rose from 0.620 to 0.639.
+On 123 company reports (TAT-DQA), Heron lowered span MRR from 0.728 to 0.712 and region MRR from 0.676 to 0.661.
+On OHR-Bench, region Recall@5 fell from 0.808 to 0.796, while page MRR rose from 0.757 to 0.770
+and page recall within 1,000 words rose from 0.818 to 0.844. FinanceBench showed no clear change.
+Use Heron for document structure (sections, captions, headings). It does not reliably improve search.
 
 ### Kinds of documents
 
