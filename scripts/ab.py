@@ -111,6 +111,8 @@ def parse_one(args):
     import docstruct.pipeline  # noqa: F401 - import cost is not parse time
     from docstruct.eval.adapters.docstruct_adapter import DocStructAdapter
 
+    if Path(sys.prefix).name == "venv-candidate":  # same code, with the layout model
+        docstruct.config.LAYOUT_BACKEND = "heron"
     start = time.perf_counter()
     chunks = DocStructAdapter().chunk(args.pdf)
     write(args.out, {
@@ -159,6 +161,7 @@ def run(args):
     from docstruct.eval.adapters.base import ChunkAdapter, EvalChunk
     from docstruct.eval.benchmark import benchmark_tool
     from docstruct.eval.qa_generator import load_qa
+    from docstruct.eval.relevance import is_relevant
 
     plan_ = read(args.plan)
     docs = {d: v["pages"] for d, v in plan_["corpora"][args.corpus].items() if v["shard"] == args.shard}
@@ -208,10 +211,32 @@ def run(args):
             if scored.errors:
                 raise RuntimeError(f"{ref} {mode}: {scored.errors} documents failed while scoring")
             result["rows"][ref][mode] = scored.per_question
+            if mode == "span":
+                fate(scored.per_question, {d: parsed[d][ref].get("chunks") for d in docs}, qa, is_relevant)
+                print(ref, collections.Counter(r["fate"] for r in scored.per_question), flush=True)
             for d in scored.per_doc:
                 result["docs"][d["doc"]][ref].update(
                     {k: d[k] for k in ("n_chunks", "avg_words_per_chunk", "coverage", "duplication")})
     write(args.out, result)
+
+
+def fate(rows, chunks_of, qa, relevant):
+    """Why a question fails: found, ranked low, split over chunks, or missing from the text."""
+    from docstruct.eval.relevance import contains_verbatim
+
+    answers = {(q.source_doc, q.source_chunk_id, q.question): q for q in qa}
+    for row in rows:
+        q = answers[row["doc"], row["source_id"], row["question"]]
+        chunks = chunks_of[row["doc"]]
+        page = " ".join(c["text"] for c in chunks if int(q.page_num) in c["metadata"]["pages"])
+        if row["hyb_recall"]:
+            row["fate"] = "found"
+        elif any(relevant(c["text"], q.answer_span) for c in chunks):
+            row["fate"] = "ranked low"
+        elif contains_verbatim(page, q.answer_span) or relevant(page, q.answer_span):
+            row["fate"] = "split"
+        else:
+            row["fate"] = "missing"
 
 
 def collect(plan_, shards, corpus, only=None):

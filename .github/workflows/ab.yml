@@ -73,6 +73,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 12
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: ${{ matrix.corpus }} ${{ matrix.shard }}
@@ -91,8 +92,9 @@ jobs:
         run: |
           for side in base candidate; do
             uv venv "venv-$side"
-            uv pip install --python "venv-$side" -c "ref-$side/.github/bench-constraints.txt" "./ref-$side"
+            uv pip install --python "venv-$side" -c "ref-$side/.github/bench-constraints.txt" "./ref-$side[layout]"
           done
+          venv-candidate/bin/python -c "from docstruct.layout import _load; _load(None)"
       - uses: actions/cache/restore@v4
         if: matrix.corpus == 'ohrbench' || matrix.corpus == 'financebench'
         with:
@@ -109,7 +111,7 @@ jobs:
         with:
           name: plan
       # These PDFs may not be redistributed: no cache and no artifact, every job downloads its own.
-      - if: matrix.corpus == 'uda' || matrix.corpus == 'mmlongbench'
+      - if: matrix.corpus != 'ohrbench' && matrix.corpus != 'financebench'
         run: |
           python scripts/ab.py docs --plan plan.json --corpus ${{ matrix.corpus }} --shard ${{ matrix.shard }} --out docs.json
           python scripts/fetch_${{ matrix.corpus }}.py --docs docs.json
