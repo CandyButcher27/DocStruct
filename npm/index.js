@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "0.8.0";
+const VERSION = "0.9.0";
 // Fixes the Python dependencies too: the same PDF must give the same chunks next year.
 const NEWEST = "2026-12-26T23:00:00Z";
 const FORMATS = ["json", "records", "structure", "md", "text"];

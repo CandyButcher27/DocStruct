@@ -1,6 +1,6 @@
 {
   "name": "docstruct-rag",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Local, deterministic, structure-aware PDF chunking for RAG. Runs the docstruct-rag Python package through uv.",
   "keywords": ["pdf", "rag", "chunking", "document-ai", "layout-analysis", "retrieval"],
   "license": "MIT",
