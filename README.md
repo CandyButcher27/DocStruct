@@ -94,6 +94,9 @@ pdf.prompt("What was revenue in 2023?")       # the prompt itself, to send yours
 pdf.search("What was revenue in 2023?")       # the passages, each with .text and .citation
 ```
 
+`docstruct.rag("report.pdf", embeddings=True)` searches by meaning too, with a small local model (`docstruct-rag[retrieval]`,
+90 MB download). It found more of the evidence in financial reports; parsing itself stays without a model.
+
 Or work with the parsed document:
 
 ```python
