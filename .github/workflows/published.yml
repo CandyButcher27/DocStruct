@@ -1,0 +1,148 @@
+name: published packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        default: "0.9.0"
+  push:
+    branches: [test/published-packages]
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version || '0.9.0' }}
+  PYTHONUTF8: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pdfs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python .github/scripts/pdfs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfs
+          path: pdfs/
+          retention-days: 1
+
+  pip:
+    needs: pdfs
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    env:
+      RUN_NAME: pip-${{ matrix.os }}-${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: pdfs
+          path: ${{ runner.temp }}/check/pdfs
+      - working-directory: ${{ runner.temp }}/check
+        run: |
+          python -m venv venv
+          py=venv/bin/python
+          if [[ "$RUNNER_OS" == Windows ]]; then py=venv/Scripts/python.exe; fi
+          "$py" -m pip install "docstruct-rag==$VERSION"
+          "$py" -I "$GITHUB_WORKSPACE/.github/scripts/published.py" "$RUN_NAME.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ env.RUN_NAME }}
+          path: ${{ runner.temp }}/check/${{ env.RUN_NAME }}.json
+          if-no-files-found: error
+
+  npm:
+    needs: pdfs
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      RUN_NAME: npm-${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: pdfs
+          path: ${{ runner.temp }}/check/pdfs
+      - working-directory: ${{ runner.temp }}/check
+        run: |
+          mkdir app
+          cd app
+          npm install "docstruct-rag@$VERSION"
+          mv ../pdfs .
+          cp "$GITHUB_WORKSPACE"/.github/scripts/published.{mjs,py} .
+          node published.mjs "$RUN_NAME.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ env.RUN_NAME }}
+          path: ${{ runner.temp }}/check/app/${{ env.RUN_NAME }}.json
+          if-no-files-found: error
+
+  offline:
+    needs: pdfs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: pdfs
+          path: ${{ runner.temp }}/check/pdfs
+      - working-directory: ${{ runner.temp }}/check
+        run: |
+          mkdir results
+          python -m venv venv
+          venv/bin/python -m pip install "docstruct-rag==$VERSION"
+          scripts="$GITHUB_WORKSPACE/.github/scripts"
+          venv/bin/python -I "$scripts/published.py" results/online.json
+          sudo unshare -n -- sudo -u "$USER" env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" PYTHONUTF8=1 bash -ec '
+            ip -brief link
+            ip route
+            test -z "$(ip route)"
+            test -z "$(ip -brief link show up)"
+            venv/bin/python -I "$1/published.py" results/offline.json
+          ' bash "$scripts"
+          python "$scripts/compare_published.py" online offline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-offline
+          path: ${{ runner.temp }}/check/results/offline.json
+          if-no-files-found: error
+
+  compare:
+    if: always()
+    needs: [pdfs, pip, npm, offline]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          merge-multiple: true
+          path: results
+      - if: always()
+        run: python .github/scripts/compare_published.py
