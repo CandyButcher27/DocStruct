@@ -66,6 +66,9 @@ CAPTION_MAX_DISTANCE = 40.0  # points of space between a caption and what it nam
 # run together ("IreneAmerini1,ElenaBalashova2"). Scaling the tolerance by font size
 # instead fixes small text without over-splitting large headings.
 TEXT_X_TOLERANCE_RATIO = 0.15
+
+# 1,000 random web PDFs: 5 had CID placeholders. Minimum box IoU for a PDFium match.
+CID_MIN_IOU = 0.4
 # A subscript or superscript is this small next to the character it follows, and this
 # close to it (ems). The lower bound keeps the text beside a drop cap out. On the tuning
 # half of the olmOCR order tests the rule takes 0.853 to 0.875; 0.5, 0.75-0.95 and

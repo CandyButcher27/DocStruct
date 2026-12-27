@@ -14,6 +14,42 @@ from docstruct import config
 from docstruct.schema import Block, BoundingBox
 
 _HYPHEN_BREAK_RE = re.compile(r"(\w)-\s*\n\s*(\w)")
+_MIRROR = str.maketrans("()[]{}<>«»‹›〈〉《》【】（）", ")(][}{><»«›‹〉〈》《】【）（")
+_RUN = re.compile(r"L+(?:[ .'-]+L+)*N*|N+(?:[.,:/+\-٬٫]N+)*L*|.", re.DOTALL)
+_DIRECTION = {"R": "R", "AL": "R", "EN": "N", "AN": "N", "L": "L"}
+
+
+def _logical_line(line: str, region) -> str:
+    classes = [unicodedata.bidirectional(c) for c in line]
+    if "R" not in classes and "AL" not in classes:
+        return line
+    if region is not None and any(
+        ("confidence" in c or c["fontname"] == "Form") and c["text"] in line
+        and any(unicodedata.bidirectional(ch) in ("R", "AL") for ch in c["text"])
+        for c in region.chars
+    ):
+        return line
+    glyphs, kinds = [], []
+    for c, kind in zip(line, classes):
+        if kind == "NSM" and glyphs:
+            glyphs[-1] += c
+            continue
+        glyphs.append(c)
+        kinds.append(_DIRECTION.get(kind, c))
+    order = "".join(kinds)
+    strong = re.sub("[^LR]", "", order)
+    rtl = strong.startswith("R") or (strong.endswith("R") and strong.count("R") > strong.count("L"))
+    spans = [(0, len(order))] if rtl else [m.span() for m in re.finditer("R(?:[^L]*R)?", order)]
+    for start, end in reversed(spans):
+        runs = ["".join(glyphs[m.start():m.end()]) for m in _RUN.finditer(order, start, end)]
+        glyphs[start:end] = ["".join(reversed(runs)).translate(_MIRROR)]
+    return "".join(glyphs)
+
+
+def reading_order(text: str, region=None) -> str:
+    if text.isascii():
+        return text
+    return "\n".join(_logical_line(line, region) for line in text.split("\n"))
 
 
 def _text_kwargs() -> dict:
@@ -139,7 +175,7 @@ def extract_text(page, bbox: BoundingBox, chars=None) -> str:
     region = _crop(page, bbox, chars)
     if region is None:
         return ""
-    return _clean_text((region.extract_text(**_text_kwargs()) or "").strip())
+    return _clean_text(reading_order((region.extract_text(**_text_kwargs()) or "").strip(), region))
 
 
 def median_font_size(page, bbox: BoundingBox) -> float | None:
