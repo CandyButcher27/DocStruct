@@ -485,6 +485,9 @@ RETRIEVAL_TOP_K = 5
 BM25_K1 = 1.5
 BM25_B = 0.75
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
+# Enough to fill RAG_MAX_WORDS. Evidence found in 6,000 words on held-out FinanceBench and UDA: 0.388
+# and 0.871 with 20 chunks, 0.603 and 0.924 with 100, 0.534 and 0.923 without the reranker.
+RERANK_CANDIDATES = 100
 # rag() fills a word budget, so it wants smaller chunks than a retriever that takes five.
 # Six sizes on four corpora, chosen on half the documents (notes.md Stage 45). On the other
 # half, recall at 2,000 words, 200/500 -> these: page 0.725 -> 0.824 on MMLongBench-Doc,
