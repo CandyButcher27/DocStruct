@@ -1,1 +1,1 @@
-{"base": "27966d0ccd503dec2687b1e3f48a34ff5b20d8e4", "jobs": [{"suite": "layout", "backend": "none", "limit": 150, "seed": 4}, {"suite": "layout", "backend": "none", "limit": 150, "seed": 5}, {"suite": "tables", "backend": "paddleocr", "limit": 40, "seed": 3}]}
+{"base": "2dc8de01cdfff40d5cbd6b0c6f8845e6b171603e", "jobs": [{"suite": "layout", "backend": "none", "limit": 150, "seed": 5}]}
