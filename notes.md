@@ -3254,7 +3254,7 @@ We computed paired 95% intervals afterwards by resampling documents, except for 
 | Hidden set | Measure | Pages scored | Rules | With Heron | Change [95% interval] |
 |---|---|---|---|---|---|
 | 64 papers, publisher XML | section_of, F1 | — | 0.677 | 0.843 | — |
-| | caption_of, F1 | — | 0.799 | 0.906 | — |
+| | caption_of, F1 (loose rule, corrected in Stage 65) | — | 0.799 | 0.906 | — |
 | | refers_to, F1 | — | 0.760 | 0.767 | — |
 | M6Doc, 84 pages (60 magazine, 24 newspaper) from 38 issues | headings, F1 | 66 | 0.492 | 0.695 | +0.203 [+0.117, +0.286] |
 | | captions, F1 | 47 | 0.244 | 0.567 | +0.323 [+0.134, +0.493] |
@@ -3337,4 +3337,38 @@ No file got worse. Among the 812 others no word or chunk count changed. Six file
 **Reliability.** Over both samples 1,999 of 2,000 files ended in chunks, an empty result or our own error; one ran out of 4 GB of memory. OCR was off, so scans were empty.
 
 **Kept.** Tried in the same round and not merged: joining letters set far apart. It glued real words and cost some files up to 44 points.
+
+## Stage 65 -- Links against Docling, strict scores and fair times (2026-12-27)
+
+**Why.** The caption score only checked that a caption pointed to some figure or table, not to the right one, and the 64 papers had no intervals and no other tool.
+
+**What.** `scripts/score_relations.py` now checks the number, the page and, for tables, the content. A caption cut into two blocks counts as one; this was
+changed before any score of Docling was seen. The content of figures cannot be checked, because the XML has no positions. Docling 2.159.2 ran with its default settings.
+
+**Result.** 64 held-out PMC papers, F1. Intervals: 95%, papers resampled.
+
+| Link | Rules | Heron | Docling | Heron minus rules | Heron minus Docling |
+|---|---|---|---|---|---|
+| section_of | 0.677 | 0.844 | 0.835 | +0.116 to +0.225 | -0.003 to +0.020 |
+| caption_of | 0.796 | 0.879 | 0.888 | +0.028 to +0.148 | -0.039 to +0.019 |
+| refers_to | 0.910 | 0.932 | 0.948 with our rule, none itself | | -0.037 to +0.003 |
+
+Heron is level with Docling, and the rules are behind both on sections and captions. There is no claim of better links.
+
+**Time.** 16 of the papers, one worker, 4-core Xeon at 2.2 GHz without GPU, start of the program included:
+
+| Tool | Seconds | Same bytes in a second run |
+|---|---|---|
+| Rules | 128 | 16 of 16 |
+| Heron | 564 | 16 of 16 |
+| Docling without OCR | 784 | 10 of 16; text and types the same in all, boxes differ by under 0.0001 points |
+| Docling, default | 1,545 | not run twice |
+
+On these 16 papers Docling without OCR scores 0.758 and 0.967, Heron 0.751 and 0.907 (sections, captions).
+
+**Tried in the same round and not merged.** Short running lines and margin text in every chunk: on 1,000 web PDFs the share of pdfium's words rose from 0.975 to 0.976, but page Recall@5
+fell on FinanceBench (0.484 to 0.474, two questions), MMLongBench (-0.003) and TAT-DQA (-0.002), with OHR-Bench and UDA level. No interval was clearly below zero.
+Following links from the top five chunks finds no more missed evidence than taking as many neighbouring chunks (OHR-Bench, tuning half: 53 against 58 of 118).
+
+**Kept.** The scorer, and the corrected numbers in the README.
 
