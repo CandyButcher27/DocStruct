@@ -18,10 +18,10 @@ from docstruct.eval.benchmark import _rrf, metrics_from_flags, recall_within
 from docstruct.eval.relevance import get_relevance, is_relevant_strict
 from docstruct.eval.stats import _clustered_ci, question_records
 from docstruct.schema import Chunk, SectionPath
-from docstruct.search import Rag
+from docstruct.search import Rag, _load_reranker
 
-SETS = ("50/150", "200/500")
-RANKERS = ("shipped", "harness", "word")
+SETS = ("50/150",)
+RANKERS = ("shipped", "word", "rerank", "rerank 100")
 METRICS = {"hyb_rr": "MRR@5", "hyb_recall_2000w": "Recall 2000w", "hyb_recall_6000w": "Recall 6000w", "hyb_recall": "Recall@5"}
 FATES = ("found", "ranked lower", "split", "not in any chunk", "not in PDF text")
 RELATIONS = ("caption_of", "refers_to", "section_of", "metadata.refers_to")
@@ -55,29 +55,25 @@ def chunk_sets(pdf):
         else:
             blocks[b.page_num].append(b.text or "")
     sets = {
-        "200/500": doc.chunks,
         "50/150": small,
     }
     return doc, {k: [c for c in v if c.content.strip()] for k, v in sets.items()}, "\n".join(raw.values())
 
 
 def rankings(chunks, queries, encoder, reranker):
-    from rank_bm25 import BM25Okapi
-
     texts = [c.content for c in chunks]
     docs = encoder.encode(texts, show_progress_bar=False)
     docs = docs / np.linalg.norm(docs, axis=1, keepdims=True)
-    split = BM25Okapi([search_ab.split_words(t) for t in texts])
     words = Rag([Document("", [], chunks, {})])
-    pool = max(20, config.BM25_CANDIDATES)
     out = {}
     for q, vector in queries.items():
         dense = search_ab.order(docs @ vector)
-        lexical = search_ab.order(split.get_scores(search_ab.split_words(q)))
-        harness = _rrf([dense[:pool], lexical[:pool]])
         shipped = list(words._rank(q))
         word = _rrf([dense[:200], shipped[:200]])[:200]
-        out[q] = {"shipped": shipped[:200], "harness": harness, "word": word}
+        top = shipped[:100]
+        scores = reranker.predict([(q, texts[i]) for i in top], show_progress_bar=False) if top else []
+        out[q] = {"shipped": shipped[:200], "word": word, "rerank": [top[i] for i in search_ab.order(scores[:config.BM25_CANDIDATES])],
+                  "rerank 100": [top[i] for i in search_ab.order(scores)]}
     return out
 
 
@@ -196,7 +192,7 @@ def run(args):
         gold[g["source_doc"]][g["source_chunk_id"], g["question"]].append((i, g))
     result = {"corpus": args.corpus, "failed": {}, "docs": {}}
     encoder = SentenceTransformer(config.EMBEDDING_MODEL)
-    reranker = None
+    reranker = _load_reranker()
     for doc, info in plan["corpora"][args.corpus].items():
         if info["shard"] != args.shard:
             continue
@@ -218,7 +214,7 @@ def tables(corpus, docs):
         selected = {d: sets for d, sets in docs.items() if search_ab.held_out(d) == held}
         if not selected:
             continue
-        clusters = [d for d, sets in selected.items() for _ in sets["200/500"]]
+        clusters = [d for d, sets in selected.items() for _ in sets["50/150"]]
         lines += [f"## {corpus}, {label} ({len(selected)} documents, {len(clusters)} questions)", ""]
         cells = {(name, ranker): [q["cells"][ranker] for sets in selected.values() for q in sets[name]]
                  for name in SETS for ranker in RANKERS}
@@ -245,10 +241,10 @@ def tables(corpus, docs):
 
 
 def complete(corpus, sets):
-    if not sets.get("200/500"):
+    if not sets.get("50/150"):
         return False
     modes = {*ab.modes_of(corpus), "strict"}
-    ids = [q["id"] for q in sets["200/500"]]
+    ids = [q["id"] for q in sets["50/150"]]
     for name in SETS:
         if [q["id"] for q in sets.get(name, [])] != ids:
             return False

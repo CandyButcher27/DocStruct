@@ -4,15 +4,11 @@
   "limit": 0,
   "doc_timeout": 3600,
   "corpora": [
-    "ohrbench",
     "financebench",
-    "uda",
-    "tatdqa"
+    "uda"
   ],
   "shards": {
-    "ohrbench": 12,
     "financebench": 12,
-    "uda": 6,
-    "tatdqa": 6
+    "uda": 8
   }
 }
