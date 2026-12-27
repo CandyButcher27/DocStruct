@@ -121,8 +121,6 @@ route to calibrating the `# unvalidated` confidence constants.
 
 ## 6. Needs you, not me
 
-1. **Publish to PyPI** — `twine upload dist/*` with your token. Everything else is done and validated.
-2. **Affiliation and co-authors** in `paper/main.tex`.
-3. **Send the paper to your professors** — it is submittable now.
-4. **Hand `paper/REFERENCES_TO_VERIFY.md` to another model** — 7 entries have no arXiv id or DOI and were not machine-checkable.
-5. **Check for a corpus backup** on Colab Drive for the 36 unrecovered documents.
+1. **Affiliation and co-authors** in `paper/main.tex`.
+2. **Hand `paper/REFERENCES_TO_VERIFY.md` to another model** — 7 entries have no arXiv id or DOI and were not machine-checkable.
+3. **Check for a corpus backup** on Colab Drive for the 36 unrecovered documents.
