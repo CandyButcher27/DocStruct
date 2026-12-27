@@ -15,6 +15,7 @@ from pdfminer.psparser import PSLiteral
 from pdfminer.utils import decode_text
 
 from docstruct import config
+from docstruct.extraction.text_extractor import reading_order
 from docstruct.geometry.tables import group_rows
 
 CHECKED, UNCHECKED = "\u2611", "\u2610"
@@ -121,7 +122,7 @@ def _label_near(words: List[dict], box: dict, button: bool) -> str:
                 break
             out.append(w)
             edge = w["x1"] if step > 0 else w["x0"]
-        return " ".join(w["text"] for w in sorted(out, key=lambda w: w["x0"])).strip(" :")
+        return reading_order(" ".join(w["text"] for w in sorted(out, key=lambda w: w["x0"]))).strip(" :")
 
     row = [w for w in words if w["top"] - 2 <= y <= w["bottom"] + 2]
     right = [w for w in row if w["x0"] >= box["x1"] - em / 2]
@@ -136,7 +137,8 @@ def _label_near(words: List[dict], box: dict, button: bool) -> str:
         return run(left, -1) if button else ""
     lowest = max(w["bottom"] for w in above)
     line = [w for w in above if lowest - w["bottom"] < em / 2]
-    return " ".join(w["text"] for w in sorted(line, key=lambda w: w["x0"])[: config.FORM_LABEL_WORDS]).strip(" :")
+    words = sorted(line, key=lambda w: w["x0"])[: config.FORM_LABEL_WORDS]
+    return reading_order(" ".join(w["text"] for w in words)).strip(" :")
 
 
 def read_annotations(page) -> Tuple[List[dict], List[str]]:
@@ -227,8 +229,8 @@ def find_pairs(page) -> List[dict]:
                 ), [])
             if value:
                 pairs.append({
-                    "name": " ".join(w["text"] for w in label).rstrip(" :"),
-                    "value": " ".join(w["text"] for w in value),
+                    "name": reading_order(" ".join(w["text"] for w in label)).rstrip(" :"),
+                    "value": reading_order(" ".join(w["text"] for w in value)),
                     "page": page.page_number - 1,
                     "bbox": [round(v, 1) for v in _span(label + value)],
                 })

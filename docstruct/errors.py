@@ -99,7 +99,7 @@ def load_page(page) -> None:
     """Parse a page's content now, so a corrupt one raises InvalidPDFError here rather
     than a pdfminer error from whichever pdfplumber call touches the page first."""
     try:
-        parse_layout(page)
+        matrix = parse_layout(page)
         objects = page.objects
     except Exception as exc:  # content streams fail as widely as the file itself
         raise InvalidPDFError(
@@ -111,3 +111,8 @@ def load_page(page) -> None:
         kind[:] = [
             o for o in kind if math.isfinite(o["x0"] + o["x1"] + o["top"] + o["bottom"])
         ]
+    missing = [c for c in objects.get("char", ()) if c["text"].startswith("(cid:")]
+    if missing:
+        from docstruct.extraction.cid import repair_cids
+
+        repair_cids(page, matrix, missing)
