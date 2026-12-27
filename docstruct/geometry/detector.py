@@ -302,11 +302,11 @@ def _read_titles(
     return titles
 
 
-def _display_titles(lines: List[_Line], body_median: float, height: float) -> Dict[int, int]:
+def _larger_titles(lines: List[_Line], body_median: float, height: float) -> Dict[int, int]:
     titles = {}
     for start, first in enumerate(lines):
         face = first.words[0].get("fontname")
-        if not face or first.size < body_median * config.HEADER_BOLD_RATIO:
+        if not face or first.size * config.HEADER_BOLD_RATIO <= body_median:
             continue
         if start and first.top - lines[start - 1].bottom < config.HEADER_PLAIN_GAP * height:
             continue
@@ -320,14 +320,8 @@ def _display_titles(lines: List[_Line], body_median: float, height: float) -> Di
             end += 1
         if end == len(lines) or end - start > config.HEADER_MAX_LINES:
             continue
-        stacked = (
-            first.text.isupper() and end > start + 1
-            and all(w.get("fontname") == face for line in lines[start:end] for w in line.words)
-            and math.isclose(first.size, below.size)
-        )
-        larger = first.size * config.HEADER_BOLD_RATIO > max(body_median, below.size)
         if (
-            below.words[0].get("fontname") != face and (larger or stacked)
+            below.words[0].get("fontname") != face and below.size < first.size * config.HEADER_BOLD_RATIO
             and below.size >= body_median * config.HEADER_BOLD_RATIO
             and below.text[:1].isupper() and lines[end - 1].text.rstrip()[-1:] not in ",;.-"
             and sum(len(line.words) for line in lines[start:end]) <= config.HEADER_RUN_MAX_WORDS
@@ -364,7 +358,7 @@ def _group_lines_into_blocks(
     if read and body_median:
         titles = _read_titles(lines, body_median, median_line_height, page_height)
     else:
-        titles = _display_titles(lines, body_median, median_line_height) if body_median else {}
+        titles = _larger_titles(lines, body_median, median_line_height) if body_median else {}
     for n, line in enumerate(lines):
         kind = _line_kind(line, body_median)
         if (
