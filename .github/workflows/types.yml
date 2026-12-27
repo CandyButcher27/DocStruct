@@ -72,7 +72,7 @@ jobs:
       - name: Before
         if: needs.plan.outputs.base != ''
         run: |
-          PYTHONPATH=ref-base python -c "import docstruct; print(docstruct.__file__)"
+          PYTHONPATH=ref-base python scripts/where.py; python scripts/where.py
           PYTHONPATH=ref-base python scripts/score_types.py $ARGS --out before.json
           (echo; python scripts/score_types.py --compare before.json after.json) | tee -a summary.md
       - run: (echo "## ${{ matrix.suite }}, ${{ matrix.backend }}"; echo; cat summary.md) >> "$GITHUB_STEP_SUMMARY"
