@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const VERSION = "0.9.0";
 // Fixes the Python dependencies too: the same PDF must give the same chunks next year.
-const NEWEST = "2026-12-26T23:00:00Z";
+// Must be later than the PyPI upload of VERSION, or uv does not find it.
+const NEWEST = "2026-12-27T09:00:00Z";
 const FORMATS = ["json", "records", "structure", "md", "text"];
 
 /** Program and first arguments that run the docstruct command line. */
