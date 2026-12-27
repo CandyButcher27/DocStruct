@@ -17,7 +17,7 @@ from pdfplumber.table import (
 )
 
 from docstruct import config
-from docstruct.extraction.text_extractor import _text_kwargs, crop_objects, region_text
+from docstruct.extraction.text_extractor import _text_kwargs, crop_objects
 from docstruct.geometry.tables import YEAR_RE, TableGrid, is_currency, is_number, text_table
 from docstruct.schema import Block
 
@@ -139,7 +139,7 @@ def extract_table(region) -> List[List[str]] | None:
     The ruled grid is used when it is complete; otherwise the rules are only partial and
     the grid is built from the word positions.
     """
-    grid, _ = _best_grid(region, region_text(region))
+    grid, _ = _best_grid(region, region.extract_text(**_text_kwargs()) or "")
     return grid.data if grid else None
 
 
@@ -309,7 +309,7 @@ def populate_tables(page, blocks: List[Block]) -> None:
         region = crop_objects(page, block.bbox, _TABLE_KINDS)
         if region is None:
             continue
-        raw = region_text(region)
+        raw = (region.extract_text(**_text_kwargs()) or "").strip()
         grid, is_ruled = _best_grid(region, raw)
         block.table_data = grid.data if grid else None
         block.table_spans = grid.spans if grid else None
