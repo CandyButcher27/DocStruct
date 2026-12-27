@@ -353,6 +353,8 @@ Every exported chunk carries this, flat:
 ```
 
 A section level that is not set (`section_h3` here) is left out.
+When enough bookmarks match the printed headings, `section_path` uses up to three outline levels and keeps the deepest title.
+Pass `config={"OUTLINE_SECTIONS": False}` to use font size and numbering alone.
 
 **Flat on purpose.** Chroma, Pinecone and most vector stores reject nested metadata
 values and `None`, and either one here would fail at the user's ingest call rather than
