@@ -118,10 +118,11 @@ class Rag:
                 scores[i] += rarity * weight
         ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
         if self._reranker is not None and ranked:
-            top = [i for i, _ in ranked[: config.BM25_CANDIDATES]]
+            top = [i for i, _ in ranked[: config.RERANK_CANDIDATES]]
             pairs = [(question, self._chunks[i][1].content) for i in top]
             relevance = self._reranker.predict(pairs, show_progress_bar=False)
-            return dict(sorted(zip(top, map(float, relevance)), key=lambda item: (-item[1], item[0])))
+            best = sorted(zip(top, map(float, relevance)), key=lambda item: (-item[1], item[0]))
+            return dict(best + ranked[len(top):])
         return dict(ranked)
 
     def search(self, question: str, max_words: int = config.RAG_MAX_WORDS) -> List[Passage]:

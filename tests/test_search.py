@@ -74,6 +74,16 @@ def test_rerank_reorders_the_matches(monkeypatch):
     assert "second" in docstruct.Rag([doc], rerank=True).search("sales", 50)[0].text
 
 
+def test_rerank_keeps_the_matches_it_does_not_read(monkeypatch):
+    class Model:
+        def __init__(self, *args, **kwargs): pass
+        def predict(self, pairs, **kwargs): return [0.0] * len(pairs)
+    monkeypatch.setattr("docstruct.search._load_reranker", Model)
+    monkeypatch.setattr(docstruct.config, "RERANK_CANDIDATES", 1)
+    doc = _doc("sales one", "sales two", "sales three", "other " * 60)
+    assert len(docstruct.Rag([doc], rerank=True).search("sales", 50)) == 3
+
+
 def test_rerank_without_its_package_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     with pytest.raises(ImportError, match=r"docstruct-rag\[retrieval\]"):
