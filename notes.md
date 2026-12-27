@@ -3391,3 +3391,26 @@ Following links from the top five chunks finds no more missed evidence than taki
 
 **Kept.** The scorer, and the corrected numbers in the README.
 
+## Stage 66 -- Captions inside figures and tables (2026-12-27)
+
+**Why.** On 69 tuning papers with the layout model 116 captions had no right link. 58 are supplementary figures that the PDF does not have. Of the rest, 19 were part of a table or figure block
+and 6 had their number on a line of its own.
+
+**What.** A drawing ends where a numbered figure caption starts in its lower half. A one-line "Table 2 Title." above a borderless table is not its first row.
+"Figure 3" alone on a line takes the line below it. "Figure 3 shows" and "Table 2 lists" do not open a caption.
+
+**Result.** 64 held-out PMC papers, F1. Intervals: 95%, papers resampled. Before is the state after Stage 64.
+
+| Link | Rules before | Rules after | Heron before | Heron after |
+|---|---|---|---|---|
+| caption_of | 0.796 | 0.876 (+0.038 to +0.135) | 0.879 | 0.893 (+0.004 to +0.028) |
+| refers_to | 0.910 | 0.938 (+0.010 to +0.052) | 0.932 | 0.938 (+0.000 to +0.018) |
+| section_of | 0.677 | 0.678 | 0.844 | 0.845 |
+
+Against Docling (0.888 for captions) the rules are now level, -0.067 to +0.042. They stay behind on sections (0.678 against 0.835).
+
+**Search.** Chunks differ in 18 of 648 documents: none of OHR-Bench, FinanceBench and TAT-DQA, 16 of UDA, 2 of MMLongBench. Recall@5 on UDA goes from 0.847 to 0.844 by text
+(-0.007 to 0.000) and from 0.850 to 0.849 by page; the other sets do not move.
+
+**Kept.** No word of the 69 tuning papers was lost or doubled. Left: headings inside other blocks, two captions with one target, captions missing from the blocks.
+
