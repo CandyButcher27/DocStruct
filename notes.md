@@ -3520,3 +3520,14 @@ because the loss in MRR is clear and financial search is a goal.
 
 **Left to try.** The caption rule without the change in which chunk a caption goes to.
 
+## Stage 72 -- The published packages on three systems (2026-12-28)
+
+**Why.** "Same PDF in, same chunks out" was measured on one machine (95 of 95 documents). Users install from PyPI or npm on other systems.
+
+**What.** The workflow `published.yml` installs a released version by name and parses ten public PDFs: four papers, a tax form, a law, an RFC, a Federal Reserve statement and two Arabic documents.
+Six runs come from PyPI (Ubuntu, Windows, macOS with Python 3.11 and 3.13), three from npm (Python 3.12, 3.14 and 3.15, chosen by uv) and one has the network switched off.
+
+**Result.** Version 0.9.0, run 52140672408: text, sections, pages and boxes are identical in all ten runs for all ten PDFs, with numpy 2.4.6 and 2.5.5. Rules only; OCR and the layout model are not in this test.
+
+**Kept.** To be run by hand after each release.
+

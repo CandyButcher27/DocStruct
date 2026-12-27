@@ -6,8 +6,6 @@ on:
       version:
         type: string
         default: "0.9.0"
-  push:
-    branches: [test/published-packages]
 
 permissions:
   contents: read
