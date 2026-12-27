@@ -536,7 +536,7 @@ fraction of the gold each rule can reach at all, identically for every tool, and
 when the question is circular.
 
 ```bash
-python scripts/fetch_pmc.py --per-journal 2 && python scripts/score_sections.py
+python scripts/fetch_pmc.py --per-journal 2 && python scripts/build_jats_gold.py && python scripts/score_sections.py
 python scripts/coverage_report.py                       # extraction fidelity only
 python scripts/ablate.py --name min300 --set MIN_CHUNK_TOKENS=300
 python scripts/compare.py run docling slides --limit 2 --out docling.json   # other tools, by kind
