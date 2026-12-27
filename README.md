@@ -1,7 +1,7 @@
 <h1 align="center">DocStruct</h1>
 
 <p align="center">
-  <strong>Local, deterministic, structure-aware PDF chunking for RAG.</strong>
+  <strong>Turns PDFs into searchable passages, each with its page and section.<br>Runs on your computer, gives the same result every time, and needs no LLM.</strong>
 </p>
 
 <p align="center">
@@ -9,12 +9,17 @@
 </p>
 
 <p align="center">
-  <sub>A real page through the real pipeline — every box above is a
-  <code>run_pipeline()</code> result, not a mock-up.
-  Regenerate with <code>python scripts/make_readme_gif.py &lt;pdf&gt; --page 1</code>.</sub>
+  <sub>DocStruct finds blocks on a two-column page, orders them and groups them into passages.</sub>
 </p>
 
 <p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
+</p>
+
+<p align="center">
+  <a href="#try-it">Try it</a> ·
+  <a href="#when-to-use-it-and-when-not">When to use it</a> ·
   <a href="#install">Install</a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#results">Results</a> ·
@@ -25,33 +30,58 @@
   <a href="https://github.com/CandyButcher27/DocStruct/blob/main/gpt.md">Project overview</a>
 </p>
 
-<p align="center">
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-blue">
-  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-472-brightgreen">
-</p>
+## Try it
 
----
+```bash
+pip install docstruct-rag        # the import name is docstruct
+```
 
-DocStruct turns PDFs, digital or scanned, into retrieval-ready chunks that respect document
-structure. It finds layout blocks with geometry rules over the PDF's own text, lines
-and images, orders them into real reading order, and emits chunks annotated with their
-section path.
+Search *Attention Is All You Need* locally. Only the PDF download needs a connection. No LLM or API key is required.
 
-Three properties define the project:
+```python
+import urllib.request
 
-- **No LLM in the pipeline, and by default no model for digital PDFs.** Scanned pages are read by an OCR
-  engine you choose, on the CPU; everything after it is rules. Same PDF in → same chunks out, for one
-  Python and dependency set (measured: 95/95 documents byte-identical across
-  independent processes; [what can change it](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely)).
-- **Fully local.** No API, no internet at parse time. Runs air-gapped.
-- **Structured output.** Bounding boxes, confidence, reading order and
-  section hierarchy — so retrieval can be filtered (`where={"h1": "3. Methodology"}`).
+import docstruct
 
-Naive chunking splits on token counts, which destroys exactly the structure that makes
-a document navigable: tables split mid-row, captions detach from figures, headers
-orphan from their bodies. DocStruct detects layout first and chunks along document
-boundaries instead.
+path, _ = urllib.request.urlretrieve("https://arxiv.org/pdf/1706.03762", "attention.pdf")
+pdf = docstruct.rag(path)
+for passage in pdf.search("What BLEU score does the model reach on English-to-German?", max_words=200):
+    print(passage.citation)
+    print(passage.text)
+```
+
+Output, shortened:
+
+```text
+attention.pdf, page 8, 6 Results 6.1 Machine Translation
+6 Results
+6.1 Machine Translation
+On the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big)
+in Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0
+BLEU, establishing a new state-of-the-art BLEU score of 28.4. ...
+```
+
+`pdf.prompt(question)` builds a prompt from the passages, and `pdf.ask(question, llm=my_llm)` sends it to your function.
+
+`docstruct.rag(path, embeddings=True)` also searches by meaning. It needs `docstruct-rag[retrieval]`
+and a 90 MB model download. It found more evidence in financial reports.
+
+For Node.js, run `npm install docstruct-rag` (requires `uv`).
+
+## When to use it, and when not
+
+**Use DocStruct when**
+
+- Files must stay private. Digital PDFs need no model download or network access to parse.
+- You need the same chunks each time. With [fixed dependencies](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely), 95/95 documents gave byte-identical results across processes.
+- Speed matters. On a 4-core CPU without OCR, 16 papers took 2.1 minutes with rules, 9.4 with Heron and 13.1 with Docling, one paper at a time.
+- You want page and section citations with each passage or need an MIT licence.
+
+**Choose another tool for**
+
+- Complex tables, manuals or links in papers. [Docling did better](#against-other-tools-by-kind-of-document). On paper links, [mean F1](#layout-and-link-scores) was 0.899 for Docling against 0.848 for DocStruct with Heron.
+- Scans and tables. [Marker scored higher](#against-other-tools-by-kind-of-document).
+- Handwriting or Urdu. DocStruct's OCR is unreliable on handwriting and does not work for Urdu.
 
 | Compared with | DocStruct's difference |
 |---|---|
@@ -62,13 +92,7 @@ boundaries instead.
 
 ## Install
 
-```bash
-pip install docstruct-rag
-```
-
-The distribution is **`docstruct-rag`** — `docstruct` was already taken on PyPI. The
-import name is unchanged. Core install pulls two dependencies (`pdfplumber`, `numpy`)
-and needs no network at parse time; everything else is an extra:
+The base package uses `pdfplumber` and `numpy`. Install extras as needed.
 
 ```bash
 pip install "docstruct-rag[ocr]"          # scanned pages: PaddleOCR models on the CPU
@@ -82,105 +106,47 @@ pip install "docstruct-rag[all]"          # everything incl. benchmark tooling
 
 ## Quickstart
 
-Ask questions about a PDF with any LLM. The plain install is enough; no model is downloaded.
+Use the PDF from [Try it](#try-it) to read the document in order or export its chunks.
 
 ```python
-import docstruct
-
-pdf = docstruct.rag("report.pdf")             # or a list of PDFs
-answer = pdf.ask("What was revenue in 2023?", llm=my_llm)   # my_llm: prompt in, answer out
-
-pdf.prompt("What was revenue in 2023?")       # the prompt itself, to send yourself
-pdf.search("What was revenue in 2023?")       # the passages, each with .text and .citation
+doc = docstruct.parse(path)
+print(doc.sections())
+print(doc.text[:200])
+print(doc.markdown[:200])
+print(len(doc.chunks), len(doc.tables))
 ```
 
-`docstruct.rag("report.pdf", embeddings=True)` searches by meaning too, with a small local model (`docstruct-rag[retrieval]`,
-90 MB download). It found more of the evidence in financial reports; parsing itself stays without a model.
-
-Or work with the parsed document:
-
-```python
-doc = docstruct.parse("paper.pdf")
-doc = docstruct.parse("locked.pdf", password="secret")
-
-doc.text            # whole document in reading order
-doc.markdown        # headings, tables and captions preserved
-doc.sections()      # ["1. Introduction", "2. Method > 2.1 Setup", ...]
-doc.chunks          # retrieval-ready units, each with .chunk_type / .section_path
-doc.tables          # [(grid, page_num, section_path), ...]
-doc.to_json("chunks.json")
-```
-
-Failures raise a typed hierarchy (`DocStructError`, `InvalidPDFError`,
-`EncryptedPDFError`) so you never catch pdfminer internals.
-`parse(..., cache_dir=".cache")` caches detector output and populated blocks by PDF
-content hash.
+`doc.to_json("chunks.json")` saves the chunks. Pass `password="secret"` to open a locked PDF
+or `cache_dir=".cache"` to reuse layout results by file hash.
+Catch `DocStructError` or a specific error such as `InvalidPDFError` or `EncryptedPDFError`.
 
 ### Chunks as records
 
+`pdf.chunks` contains dictionaries with text, type, section, page range, metadata and source regions.
+
 ```python
-document = docstruct.rag("annual_report.pdf")
-document.chunks[0]
-# {"id": "chunk_0000", "text": "...", "type": "table", "section": ["Financial Results", "Revenue"],
-#  "page_start": 12, "page_end": 13, "metadata": {...},
-#  "source_regions": [{"page": 12, "bbox": [72.0, 90.5, 540.0, 700.1], "type": "table"}, ...]}
+record = pdf.chunks[0]
+print(record["id"], record["section"], record["page_start"], record["page_end"])
+print(record["source_regions"][0])
 ```
 
 ### Scanned PDFs
 
-```python
-docstruct.parse("scan.pdf", extraction_backend="paddleocr")
-docstruct.parse("scan.pdf", extraction_backend="tesseract", languages=["hi", "en"])
-docstruct.parse("scan.pdf", extraction_backend=my_ocr)   # your own function
-```
+With the OCR extra, use `docstruct.parse("scan.pdf", extraction_backend="paddleocr")`.
+For Tesseract, pass `extraction_backend="tesseract", languages=["hi", "en"]` for Hindi and English.
+You can also pass your own OCR function.
 
 Only pages that need it are read: scans, pages whose text is unreadable, and large pictures.
 Digital pages of the same file stay as they are. For Hindi, Marathi and Nepali use
 Tesseract (Hindi: 82% of characters right, against 37% with PaddleOCR); Tamil and Telugu read
-better with PaddleOCR (80% and 79%). Urdu does not work yet.
+better with PaddleOCR (80% and 79%).
 
 ### Optional layout model
 
-```python
-docstruct.parse("paper.pdf", layout="heron")
-```
-
-Off by default. [Heron](https://huggingface.co/docling-project/docling-layout-heron-onnx) (by the Docling
-project, Apache-2.0) marks headings, captions, and page headers and footers; words and reading order still come from rules.
-It needs a 171 MB download and about 2 seconds a page on a laptop CPU. On labelled pages that were not used for tuning:
-
-| | Measure | Rules | With Heron |
-|---|---|---|---|
-| 60 research papers | paragraph in the right section, F1 | 0.729 | 0.806 |
-| | caption to its figure or table, F1 | 0.830 | 0.855 |
-| | "see Figure 3" to that figure, F1 | 0.873 | 0.883 |
-| Magazines, newspapers | headings, F1 | 0.492 | 0.695 |
-| | captions, F1 | 0.244 | 0.567 |
-| Scanned letters, memos | headings, F1 | 0.401 | 0.581 |
-| | captions, F1 | 0.125 | 0.299 (no clear change) |
-| | headers and footers kept out | 0.234 | 0.724 |
-| ChartQA (14 charts scored) | axis labels in the same chunk as the title | 0.277 | 0.349 (no clear change) |
-| Forms in 6 languages | answer after question | 0.506 | 0.497 (no clear change) |
-| Receipts | all | | the same |
-
-On 123 company reports (TAT-DQA), Heron lowered span MRR from 0.728 to 0.712 and region MRR from 0.676 to 0.661.
-On OHR-Bench, region Recall@5 fell from 0.808 to 0.796, while page MRR rose from 0.757 to 0.770
-and page recall within 1,000 words rose from 0.818 to 0.844. FinanceBench showed no clear change.
-Use Heron for document structure (sections, captions, headings). It does not reliably improve search.
-
-The rows below the papers were measured before the latest heading and caption rules.
-
-**Docling links the parts of papers better.** Average F1 of the three kinds of links, on the same 60 papers. Docling
-does not link mentions itself, so our mention rule ran on its output:
-
-| Papers | Rules | With Heron | Docling |
-|---|---|---|---|
-| All 60 | 0.811 | 0.848 | **0.899** |
-| 28 from the 7 journals the rules were tuned on | 0.875 | 0.893 | **0.915** |
-| 32 from 7 other journals | 0.761 | 0.815 | **0.887** |
-
-DocStruct is faster: on one 4-core CPU, one paper at a time without OCR, 16 papers took 2.1 minutes with rules,
-9.4 with Heron and 13.1 with Docling.
+With the layout extra, use `docstruct.parse(path, layout="heron")`.
+[Heron](https://huggingface.co/docling-project/docling-layout-heron-onnx) (Apache-2.0) marks headings, captions, and page headers and footers. Rules still determine words and reading order.
+It needs a 171 MB download and about 2 seconds a page on a laptop CPU.
+Heron improves section and caption links but can hurt search. See [layout and link scores](#layout-and-link-scores).
 
 ### Kinds of documents
 
@@ -470,6 +436,40 @@ per-question scores and config snapshots are in [`reports/` of tag `v0.7.0`](htt
 - Long filings take minutes: across 179 benchmark documents, the slowest was a 257-page
   10-K at 62 s on a GitHub Actions runner.
 
+### Layout and link scores
+
+The following scores use labelled pages held out from tuning.
+
+| | Measure | Rules | With Heron |
+|---|---|---|---|
+| 60 research papers | paragraph in the right section, F1 | 0.729 | 0.806 |
+| | caption to its figure or table, F1 | 0.830 | 0.855 |
+| | "see Figure 3" to that figure, F1 | 0.873 | 0.883 |
+| Magazines, newspapers | headings, F1 | 0.492 | 0.695 |
+| | captions, F1 | 0.244 | 0.567 |
+| Scanned letters, memos | headings, F1 | 0.401 | 0.581 |
+| | captions, F1 | 0.125 | 0.299 (no clear change) |
+| | headers and footers kept out | 0.234 | 0.724 |
+| ChartQA (14 charts scored) | axis labels in the same chunk as the title | 0.277 | 0.349 (no clear change) |
+| Forms in 6 languages | answer after question | 0.506 | 0.497 (no clear change) |
+| Receipts | all | | the same |
+
+On 123 company reports (TAT-DQA), Heron lowered span MRR from 0.728 to 0.712 and region MRR from 0.676 to 0.661.
+On OHR-Bench, region Recall@5 fell from 0.808 to 0.796, while page MRR rose from 0.757 to 0.770
+and page recall within 1,000 words rose from 0.818 to 0.844. FinanceBench showed no clear change.
+Use Heron for document structure (sections, captions, headings). It does not reliably improve search.
+
+The rows below the papers were measured before the latest heading and caption rules.
+
+**Docling links the parts of papers better.** Average F1 of the three kinds of links, on the same 60 papers. Docling
+does not link mentions itself, so we ran our mention rule on its output.
+
+| Papers | Rules | With Heron | Docling |
+|---|---|---|---|
+| All 60 | 0.811 | 0.848 | **0.899** |
+| 28 from the 7 journals the rules were tuned on | 0.875 | 0.893 | **0.915** |
+| 32 from 7 other journals | 0.761 | 0.815 | **0.887** |
+
 ## How it works
 
 ```
@@ -574,7 +574,7 @@ full protocol: [`gpt.md` §4](https://github.com/CandyButcher27/DocStruct/blob/m
 
 ```
 docstruct/          the library (geometry, chunking, eval, cli)
-tests/              pytest suite, 472 tests
+tests/              pytest suite
 scripts/            corpus fetching, scoring, and the single-tool ablation runner
 tools/annotate.html browser UI for correcting detection ground truth
 reports/            benchmark summaries; raw per-question files up to 0.7.0 are in tag v0.7.0
@@ -589,7 +589,7 @@ ROADMAP.md          current work queue
 ```bash
 pip install uv
 uv venv && uv pip install -e ".[all,dev]"
-uv run pytest -q                                     # 472 tests, ~2 min
+uv run pytest -q                                     # ~2 min
 ```
 
 Tests that need optional extras, real PDFs or an LLM self-skip when those are absent,
