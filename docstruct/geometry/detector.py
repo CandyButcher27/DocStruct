@@ -10,6 +10,7 @@ detection. Coordinates are top-left (pdfplumber ``top``/``bottom``).
 from __future__ import annotations
 
 import logging
+import math
 import re
 import statistics
 import unicodedata
@@ -296,6 +297,34 @@ def _read_titles(
     return titles
 
 
+def _larger_titles(lines: List[_Line], body_median: float, height: float) -> Dict[int, int]:
+    titles = {}
+    for start, first in enumerate(lines):
+        face = first.words[0].get("fontname")
+        if not face or first.size * config.HEADER_BOLD_RATIO <= body_median:
+            continue
+        if start and first.top - lines[start - 1].bottom < config.HEADER_PLAIN_GAP * height:
+            continue
+        if not _reads_as_title(first, body_median) or _is_caption(first.text) or _CODE_OR_CONTENTS_RE.search(first.text):
+            continue
+        end = start + 1
+        while end < len(lines) and end - start <= config.HEADER_MAX_LINES:
+            below = lines[end]
+            if below.words[0].get("fontname") != face or not math.isclose(below.size, first.size):
+                break
+            end += 1
+        if end == len(lines) or end - start > config.HEADER_MAX_LINES:
+            continue
+        if (
+            below.words[0].get("fontname") != face and below.size < first.size * config.HEADER_BOLD_RATIO
+            and below.size >= body_median * config.HEADER_BOLD_RATIO
+            and below.text[:1].isupper() and lines[end - 1].text.rstrip()[-1:] not in ",;.-"
+            and sum(len(line.words) for line in lines[start:end]) <= config.HEADER_RUN_MAX_WORDS
+        ):
+            titles.update(dict.fromkeys(range(start, end), start))
+    return titles
+
+
 def _is_edge_line(line: _Line, other: _Line, page_height: float) -> bool:
     """Whether ``line`` stands in the margin of the page with blank space before ``other``."""
     band = config.FURNITURE_MARGIN * page_height
@@ -321,7 +350,10 @@ def _group_lines_into_blocks(
     pitch = statistics.median(pitches) if pitches else 0.0
     read = bool(lines) and lines[0].words[0].get("drawn", 0) is None
     play = 1.2 if read else 1.05
-    titles = _read_titles(lines, body_median, median_line_height, page_height) if read and body_median else {}
+    if read and body_median:
+        titles = _read_titles(lines, body_median, median_line_height, page_height)
+    else:
+        titles = _larger_titles(lines, body_median, median_line_height) if body_median else {}
     for n, line in enumerate(lines):
         kind = _line_kind(line, body_median)
         if (
