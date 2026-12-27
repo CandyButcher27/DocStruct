@@ -2,6 +2,7 @@ import random
 from types import SimpleNamespace
 
 from docstruct import config
+from docstruct.blocks import blocks_from_proposals
 from docstruct.geometry.columns import group_rows
 from docstruct.geometry.detector import (
     _Line,
@@ -13,6 +14,7 @@ from docstruct.geometry.detector import (
     _lines,
     detect_page,
 )
+from docstruct.reading_order import attach_captions
 
 
 def _word(text, x0, top, x1, bottom, size=10.0, font="Times-Roman"):
@@ -273,6 +275,67 @@ def test_caption_regex():
     assert _is_caption("Fig. 3a")
     assert not _is_caption("The figure shows the trend")
     assert not _is_caption("In Table form we see")
+
+
+def _check_caption_link(proposals, text, target):
+    blocks = blocks_from_proposals(proposals)
+    caption = next(b for b in blocks if b.label == "caption")
+    caption.text = text
+    for block in blocks:
+        block.block_id = block.label
+    attach_captions(blocks)
+    assert caption.caption_target_id == target
+
+
+def test_framed_picture_keeps_axis_labels_and_releases_caption(monkeypatch):
+    frame = dict(object_type="image", x0=50, top=100, x1=450, bottom=380)
+    words = [
+        _word("Time (days)", 180, 290, 240, 300),
+        _word("Figure", 60, 330, 90, 340),
+        _word("3", 93, 330, 98, 340),
+        _word("Growth over time.", 102, 330, 200, 340),
+    ]
+    proposals = _detect(monkeypatch, words, images=[frame])
+    assert [(p.label, p.bbox.y0, p.bbox.y1) for p in proposals] == [
+        ("caption", 330, 340), ("figure", 100, 330)
+    ]
+    _check_caption_link(proposals, "Figure 3 Growth over time.", "figure")
+
+
+def test_small_number_and_larger_description_share_a_caption(monkeypatch):
+    frame = dict(object_type="image", x0=50, top=100, x1=450, bottom=380)
+    words = [
+        _word("FIGURE 3", 60, 330, 90, 336, size=6),
+        _word("Growth over time.", 60, 339, 200, 348, size=9),
+    ]
+    proposals = _detect(monkeypatch, words, images=[frame])
+    assert [(p.label, p.bbox.y0, p.bbox.y1) for p in proposals] == [
+        ("caption", 330, 348), ("figure", 100, 330)
+    ]
+    _check_caption_link(proposals, "FIGURE 3\nGrowth over time.", "figure")
+
+
+def test_table_title_is_separate_but_a_row_with_cells_stays(monkeypatch):
+    monkeypatch.setattr("docstruct.geometry.detector.find_text_tables", lambda rows, em: [(0, len(rows) - 1)])
+    words = [
+        _word("Table 2", 50, 100, 85, 110),
+        _word("Overall results.", 89, 100, 165, 110),
+        _word("Group", 50, 120, 90, 130),
+        _word("Score", 180, 120, 210, 130),
+        _word("Control", 50, 140, 90, 150),
+        _word("15", 180, 140, 190, 150),
+    ]
+    proposals = _detect(monkeypatch, words)
+    assert [(p.label, p.bbox.y0) for p in proposals] == [("caption", 100), ("table", 120)]
+    _check_caption_link(proposals, "Table 2 Overall results.", "table")
+    words[1] = _word("Overall results.", 180, 100, 260, 110)
+    assert [p.label for p in _detect(monkeypatch, words)] == ["table"]
+
+
+def test_numbered_prose_at_paragraph_start_is_not_a_caption(monkeypatch):
+    for sentence in ("Figure 3 shows growth.", "Table 2 lists results.", "Table2displaysthedata."):
+        proposals = _detect(monkeypatch, [_word(sentence, 50, 100, 200, 110)])
+        assert all(p.label != "caption" for p in proposals)
 
 
 def test_caption_pattern_can_be_overridden():

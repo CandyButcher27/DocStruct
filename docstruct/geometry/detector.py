@@ -127,12 +127,17 @@ def _line_kind(line: _Line, body_median: float) -> str:
 _CAPTION_START_RE = re.compile(
     config.CAPTION_PREFIX_PATTERN + r"[a-z]?\s*(?:[.:|\-\u2013\u2014]|$)", re.IGNORECASE
 )
+_FIGURE_NUMBER = re.compile(r"fig(?:ure)?\.?\s*\d+", re.IGNORECASE)
+_TABLE_TITLE = re.compile(r"(?i:table)\s*\d+\s+[A-Z].*\.")
+_PROSE_REFERENCE = re.compile(r"(?i:fig(?:ure)?\.?|table)\s*\d+\s*(?:shows|lists|displays)")
 
 
 def _opens_caption(line: _Line, kind: str, new: bool) -> bool:
     """Whether a caption begins with this line. "Table 3 shows" within a paragraph does
     not; "Table 3: Results" does anywhere, and so does "Table 3 Results" in bold or on
     its own."""
+    if _PROSE_REFERENCE.match(line.text):
+        return False
     if _CAPTION_START_RE.match(line.text):
         return True
     return (new or kind == "header") and _is_caption(line.text)
@@ -333,7 +338,11 @@ def _group_lines_into_blocks(
         separated = spaced or below is not None and below.top - line.bottom >= space
         if _opens_caption(line, kind, far):
             kind = "caption"
-        elif current and current["kind"] == "caption" and not far and line.size <= play * above.size:
+        elif current and current["kind"] == "caption" and not far and (
+            line.size <= play * above.size
+            or _FIGURE_NUMBER.fullmatch(above.text) and abs(line.x0 - above.x0) <= line.size
+            and line.top - above.bottom <= config.CAPTION_LINE_GAP * line.size
+        ):
             kind = "caption"
         elif not read and (
             _CODE_OR_CONTENTS_RE.search(line.text)
@@ -639,6 +648,19 @@ def _find_figures(
                 elif g["object_type"] != "line" and g["bottom"] - g["top"] > config.GUTTER_MAX_RULE_HEIGHT:
                     bands[round(g["top"]), round(g["bottom"])] += g["x1"] - g["x0"]
         drawn = any(width < config.FIGURE_BAND_WIDTH * (x1 - x0) for width in bands.values())
+        if drawn and any(w["text"].lower().startswith("fig") for w in inside):
+            lines = _lines(group_rows(inside))
+            for i, line in enumerate(lines):
+                marker = _FIGURE_NUMBER.match(line.text)
+                if not marker or line.top - top <= config.CAPTION_MIN_DEPTH * (bottom - top):
+                    continue
+                title = line.text[marker.end():].strip()
+                if not title and i + 1 < len(lines) and abs(lines[i + 1].x0 - line.x0) <= line.size:
+                    title = lines[i + 1].text
+                if title.startswith(("(", "[", "|")) or title[:1].isupper() and _WORD_RE.search(title):
+                    box = replace(box, y1=line.top)
+                    inside = [w for w in inside if w["top"] < line.top]
+                    break
         if (drawn or not inside) and _is_drawing(inside, box, page):
             found.append(_with_axis_labels(box, words, page))
     return found
@@ -871,6 +893,11 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 continue
             found = [(a, b) for a, b in found if b < first or a > last] + [(first, last)]
         for first, last in sorted(found):
+            row = rows[first]
+            if first < last and _TABLE_TITLE.fullmatch(" ".join(w["text"] for w in row)) and all(
+                b["x0"] - a["x1"] <= config.GUTTER_SEGMENT_GAP * em for a, b in zip(row, row[1:])
+            ):
+                first += 1
             box = _words_bbox([w for row in rows[first : last + 1] for w in row], page)
             if any(
                 _inside(box, tb) and not _misses_column(rows[first : last + 1], tb)
@@ -966,7 +993,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                 if any(l.bold for l in blines):
                     conf += config.HEADER_BOLD_BONUS
                 _add("header", bbox, conf, order)
-            elif _is_picture_text(blines, bbox, body_median, figures):
+            elif not _PROSE_REFERENCE.match(blines[0].text) and _is_picture_text(blines, bbox, body_median, figures):
                 _add("caption", bbox, config.GEOMETRY_CONFIDENCE["caption"], order)
             else:
                 _add("text", bbox, config.GEOMETRY_CONFIDENCE["text"], order)
