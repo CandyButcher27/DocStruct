@@ -1,1 +1,1 @@
-{"base": "d5c5e97eced6a1bde4219a379357c4dfb2fbe14d", "candidate": "53085936b5270688a3bace8b6b4a992903b7a760", "limit": 0, "doc_timeout": 3600, "corpora": ["ohrbench", "financebench"], "shards": {"ohrbench": 4, "financebench": 12}}
+{"base": "d5c5e97eced6a1bde4219a379357c4dfb2fbe14d", "candidate": "53085936b5270688a3bace8b6b4a992903b7a760", "limit": 0, "doc_timeout": 3600, "corpora": ["uda", "mmlongbench", "tatdqa"], "shards": {"uda": 6, "mmlongbench": 4, "tatdqa": 8}}
