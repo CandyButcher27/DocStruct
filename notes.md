@@ -3414,3 +3414,23 @@ Against Docling (0.888 for captions) the rules are now level, -0.067 to +0.042. 
 
 **Kept.** No word of the 69 tuning papers was lost or doubled. Left: headings inside other blocks, two captions with one target, captions missing from the blocks.
 
+## Stage 67 -- The reranker of rag() dropped most of the text; embeddings measured (2026-12-27)
+
+**Why.** `rag(rerank=True)` returned only the 20 chunks that the reranker had read, about 2,000 of the 6,000 words it may return. So it found less evidence than without the option.
+
+**What.** The reranker reads 100 chunks (`RERANK_CANDIDATES`), and the matches it did not read follow after them.
+
+**Result.** Evidence found within 6,000 words, span rule, 50/150 chunks, held-out half of each set. Intervals: 95%, documents resampled, against the default.
+
+| | FinanceBench, 79 questions | UDA, 390 questions |
+|---|---|---|
+| Default, words only | 0.534 | 0.923 |
+| `rerank=True` before | 0.388 (-0.228 to -0.077) | 0.871 (-0.075 to -0.032) |
+| `rerank=True` now | 0.603 (-0.007 to +0.143) | 0.924 (-0.007 to +0.008) |
+| Words and embeddings together | 0.670 (+0.067 to +0.212) | 0.983 (+0.041 to +0.081) |
+
+Embeddings are MiniLM-L6 with rank fusion, measured only, not in `rag()`. On TAT-DQA they give 0.980 against 0.978 and on OHR-Bench 0.845 against 0.848. The rule set before the run asked
+for +0.02 on both financial sets, so the default stays.
+
+**Kept.** The repair of the reranker.
+
