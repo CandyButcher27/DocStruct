@@ -206,6 +206,7 @@ HEADER_DIRECTORY_NAMES = 3      # director lists have 5–6 names with initials 
 CAPTION_MAX_WORDS = 60          # unvalidated; small print under a picture
 CAPTION_MAX_SIZE = 0.95         # unvalidated; of the body size
 CAPTION_MAX_GAP = 2.0           # unvalidated; type sizes below the picture
+CAPTION_MIN_DEPTH = 0.5         # 33 captions inside tuning figures began 69.3–98.2% down the frame
 # Captions without a number, found by their place at a picture (_picture_captions). Word F1 of captions
 # on reports: 0.065 to 0.468 (62 tuning pages), 0.029 to 0.511 (36 hidden ones). Single values not swept.
 CAPTION_IMAGE_AREA = 0.003  # minimum page share for a separate raster picture
