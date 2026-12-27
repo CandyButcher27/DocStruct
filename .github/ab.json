@@ -1,1 +1,1 @@
-{"base": "v0.7.1", "candidate": "v0.8.0", "limit": 0, "doc_timeout": 3600, "corpora": ["tatdqa"], "shards": {"tatdqa": 8}}
+{"base": "ae8c7801f22cf25537536b224f58a90ac82941e9", "candidate": "909dde72ba9f5b5a99fe7dfddd51cfa3e55de5c7", "limit": 1, "doc_timeout": 3600, "corpora": ["ohrbench", "financebench"], "shards": {"ohrbench": 4, "financebench": 12}}
