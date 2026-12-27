@@ -1,4 +1,4 @@
-"""Fetch open-access papers from Europe PMC -- PDF *and* the publisher's JATS XML.
+"""Fetch open-access papers from PubMed Central -- PDF *and* the publisher's JATS XML.
 
 Two problems, one source.
 
@@ -8,13 +8,13 @@ PLOS, Frontiers, PeerJ, BMC and the Nature family each run a different typesetti
 engine, so column geometry, header weights, table rules and back matter differ in
 exactly the places the detector and reading-order layers key off.
 
-Gold: every article here also serves `fullTextXML`, the publisher's own JATS. It
+Gold: every article here also comes with the publisher's own JATS XML. It
 carries the real section hierarchy, titles and table markup, authored by the
 publisher and never touched by a chunker. That satisfies the tool-agnostic rule at
 its strongest -- the gold is not merely not-ours, it predates the benchmark -- and
 it is the only route to scoring section paths as a metric rather than a claim.
 
-Europe PMC needs no key and does not throttle the way OpenAlex's anonymous pool does.
+Europe PMC finds the papers and PubMed Central's public bucket has the files; neither needs a key.
 
     python scripts/fetch_pmc.py --per-journal 2      # smoke
     python scripts/fetch_pmc.py --per-journal 20     # ~140 papers
@@ -37,8 +37,10 @@ import urllib.request
 PDF_DIR = os.path.join("data", "pmc")
 MANIFEST = os.path.join("reports", "pmc_manifest.json")
 SEARCH = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
-XML = "https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML"
-PDF = "https://europepmc.org/articles/{pmcid}?pdf=render"
+# europepmc.org answers scripts that ask for a PDF with a bot check (403), so the files
+# come from PubMed Central's public bucket for bulk downloads. ".1" is the first version.
+FILE = "https://pmc-oa-opendata.s3.amazonaws.com/{pmcid}.1/{pmcid}.1."
+PDF, XML = FILE + "pdf", FILE + "xml"
 
 # journal (as Europe PMC indexes it) -> filename slug. Picked for typesetting
 # diversity, not subject.
