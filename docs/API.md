@@ -48,7 +48,7 @@ Same PDF in, same chunks out. No LLM is called anywhere on this path.
 
 ## Entry points
 
-### `rag(pdf, *, rerank=False, **options) -> Rag`
+### `rag(pdf, *, rerank=False, embeddings=False, **options) -> Rag`
 
 From a PDF, or a list of them, to a prompt for any LLM. `options` are those of `parse`.
 
@@ -79,14 +79,20 @@ def my_llm(prompt):
     return "".join(b.text for b in reply.content if b.type == "text")
 ```
 
-`rerank=True` reorders the best matches with a small local model. It needs
-`docstruct-rag[retrieval]`, downloads the model on first use and takes seconds per question on
-a CPU. Against word search alone, it found more of the evidence on financial filings, papers
-and mixed long documents, and less on OHR-Bench, so test it on your own files.
+`embeddings=True` combines word search with search by meaning. It needs `docstruct-rag[retrieval]`
+and downloads about 90 MB on first use. On held-out questions, the fraction of evidence found
+within 6,000 words changed from 0.534 to 0.670 on FinanceBench, 0.923 to 0.983 on UDA,
+0.978 to 0.980 on TAT-DQA and 0.848 to 0.845 on OHR-Bench. `.score` is the reciprocal rank fusion score.
 
-Search matches words (BM25), so ask with the words the document uses. Documents shorter than
+`rerank=True` reorders the first 100 matches with a local model, using the combined ranking
+if embeddings are enabled. It needs `docstruct-rag[retrieval]`, downloads the model on first use
+and takes seconds per question on a CPU. Adding reranking to word search changed evidence
+recall within 6,000 words from 0.534 to 0.603 on FinanceBench (an uncertain gain)
+and from 0.923 to 0.924 on UDA.
+
+By default, search matches words (BM25), so ask with the words the document uses. Documents shorter than
 `max_words` are passed whole. Chunks are smaller here than in `parse` (50 to 150 words, not 200
-to 500), so more places in the document fit in the prompt; set `config` to change that. If no word of the question occurs, you get the start of the text.
+to 500), so more places in the document fit in the prompt; set `config` to change that. If no word of the question occurs, you get the start of the text by default or matches by meaning with embeddings.
 A PDF without text raises `EmptyDocumentError`.
 
 ### `parse(pdf_path, **options) -> Document`
