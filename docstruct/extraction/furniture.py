@@ -310,9 +310,9 @@ def mark_page_furniture(
         small = block.bbox.height / len(block.text.splitlines()) <= config.FURNITURE_MAX_SIZE * usual
         if (
             _PAGE_NUMBER_RE.fullmatch(block.text.strip())
+            or times >= config.FURNITURE_MIN_PAGES
             or small and (
-                times >= config.FURNITURE_MIN_PAGES
-                or len(pages) < config.FURNITURE_MIN_PAGES
+                len(pages) < config.FURNITURE_MIN_PAGES
                 and len(block.text.split()) <= config.FURNITURE_MAX_WORDS and (
                     _set_apart(block, pages[block.page_num])
                     or block.label == "text" and _WITH_PAGE_NUMBER_RE.fullmatch(block.text.strip())

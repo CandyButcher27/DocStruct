@@ -73,29 +73,42 @@ def _space_between(a: BoundingBox, b: BoundingBox) -> float:
     return (across**2 + down**2) ** 0.5
 
 
-def find_caption_target(caption: Block, blocks: List[Block]) -> Optional[str]:
-    """The figure or table closest to a caption, or None if nothing is near.
-
-    "Table 3" names a table if there is one close by; the other captions name a figure.
-    """
+def _caption_candidates(caption: Block, blocks: List[Block]) -> list[tuple]:
     wanted = "table" if _TABLE_WORD_RE.match(caption.text or "") else "figure"
-    near = [
+    return sorted(
         (block.label != wanted, space, -_x_iou(caption.bbox, block.bbox), i, block.block_id)
         for i, block in enumerate(blocks)
         if block.label in ("figure", "table")
         and (space := _space_between(caption.bbox, block.bbox)) <= config.CAPTION_MAX_DISTANCE
-    ]
-    return min(near)[-1] if near else None
+    )
+
+
+def find_caption_target(caption: Block, blocks: List[Block]) -> Optional[str]:
+    near = _caption_candidates(caption, blocks)
+    return near[0][-1] if near else None
 
 
 def attach_captions(blocks: List[Block]) -> None:
     """Set ``caption_target_id`` on every caption block in place."""
+    numbered = []
     for block in blocks:
         if block.label != "caption":
             continue
-        target_id = find_caption_target(block, blocks)
-        if target_id is not None:
-            block.caption_target_id = target_id
+        if re.match(config.CAPTION_PREFIX_PATTERN, block.text or "", re.IGNORECASE):
+            near = [item for item in _caption_candidates(block, blocks) if not item[0]]
+            block.caption_target_id = None
+            if near:
+                numbered.append((near, block))
+        else:
+            block.caption_target_id = find_caption_target(block, blocks)
+
+    claimed = set()
+    for near, block in sorted(numbered, key=lambda pair: (len(pair[0]), pair[0][0])):
+        for *_, target in near:
+            if target not in claimed:
+                block.caption_target_id = target
+                claimed.add(target)
+                break
 
 
 def assign_reading_order(blocks: List[Block], page_width: float) -> List[Block]:

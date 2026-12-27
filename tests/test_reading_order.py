@@ -92,3 +92,16 @@ def test_reading_order_assigned_sequentially():
     ]
     assign_reading_order(blocks, page_width=600)
     assert [b.reading_order for b in blocks] == [1, 0]
+
+
+def test_numbered_captions_do_not_compete_for_the_same_figure():
+    top = _block("top", "figure", make_bbox(50, 100, 300, 200))
+    bottom = _block("bottom", "figure", make_bbox(50, 224, 300, 350))
+    first = _block("a", "caption", make_bbox(50, 210, 300, 220))
+    last = _block("b", "caption", make_bbox(50, 360, 300, 370))
+    first.text = "Figure 1. Before"
+    last.text = "Figure 2. After"
+    attach_captions([first, last, top, bottom])
+    assert (first.caption_target_id, last.caption_target_id) == ("top", "bottom")
+    attach_captions([last, first, bottom])
+    assert (first.caption_target_id, last.caption_target_id) == ("bottom", None)

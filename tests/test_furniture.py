@@ -27,6 +27,15 @@ def test_normalize_maps_digits_to_hash():
     assert _normalize("Page 14 of 20") == "page # of #"
 
 
+def test_large_repeated_masthead_is_furniture(strip_on):
+    logos = [_blk(f"logo{i}", "Field Reports", 20, i) for i in range(3)]
+    for logo in logos:
+        logo.label = "header"
+        logo.bbox.y1 = 45
+    mark_page_furniture(logos + [_blk("body", "Field observations", 120, 0)])
+    assert all(logo.label == "furniture" for logo in logos)
+
+
 @pytest.mark.parametrize("text", ["8 | 2 0 2 2 A N N U A L R E P O R T", "8\nS e a , I n c .", "8 Sea, Ltd."])
 def test_report_imprint_in_small_type(strip_on, text):
     line = _blk("a", text, 760, 0)

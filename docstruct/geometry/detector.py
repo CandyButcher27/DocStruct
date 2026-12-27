@@ -197,15 +197,20 @@ def _is_two_line_title(first: _Line, last: _Line, below: _Line, column: _Line) -
     )
 
 
-def _is_numbered_title(line: _Line) -> bool:
-    """A section number with its dot, in bold or italic: "B. Anarchical A-terms"."""
+def _is_numbered_title(line: _Line, above: _Line | None, below: _Line | None) -> bool:
     face = (line.words[0].get("fontname") or "").lower()
     return (
         "." in line.text.split()[0]
         and numbering_depth(line.text) is not None
         and len(line.words) <= config.HEADER_RUN_MAX_WORDS
         and _WORD_RE.search(line.text) is not None
-        and (line.bold or any(m in face for m in config.HEADER_ITALIC_MARKERS))
+        and (
+            line.bold or any(m in face for m in config.HEADER_ITALIC_MARKERS)
+            or re.match(r"^\d+(?:\.\d+)+\.\s", line.text) is not None
+            and line.text[-1:].isalnum()
+            and (above is None or above.bottom <= line.top)
+            and (below is None or line.bottom <= below.top)
+        )
     )
 
 
@@ -297,11 +302,11 @@ def _read_titles(
     return titles
 
 
-def _larger_titles(lines: List[_Line], body_median: float, height: float) -> Dict[int, int]:
+def _display_titles(lines: List[_Line], body_median: float, height: float) -> Dict[int, int]:
     titles = {}
     for start, first in enumerate(lines):
         face = first.words[0].get("fontname")
-        if not face or first.size * config.HEADER_BOLD_RATIO <= body_median:
+        if not face or first.size < body_median * config.HEADER_BOLD_RATIO:
             continue
         if start and first.top - lines[start - 1].bottom < config.HEADER_PLAIN_GAP * height:
             continue
@@ -315,8 +320,14 @@ def _larger_titles(lines: List[_Line], body_median: float, height: float) -> Dic
             end += 1
         if end == len(lines) or end - start > config.HEADER_MAX_LINES:
             continue
+        stacked = (
+            first.text.isupper() and end > start + 1
+            and all(w.get("fontname") == face for line in lines[start:end] for w in line.words)
+            and math.isclose(first.size, below.size)
+        )
+        larger = first.size * config.HEADER_BOLD_RATIO > max(body_median, below.size)
         if (
-            below.words[0].get("fontname") != face and below.size < first.size * config.HEADER_BOLD_RATIO
+            below.words[0].get("fontname") != face and (larger or stacked)
             and below.size >= body_median * config.HEADER_BOLD_RATIO
             and below.text[:1].isupper() and lines[end - 1].text.rstrip()[-1:] not in ",;.-"
             and sum(len(line.words) for line in lines[start:end]) <= config.HEADER_RUN_MAX_WORDS
@@ -353,7 +364,7 @@ def _group_lines_into_blocks(
     if read and body_median:
         titles = _read_titles(lines, body_median, median_line_height, page_height)
     else:
-        titles = _larger_titles(lines, body_median, median_line_height) if body_median else {}
+        titles = _display_titles(lines, body_median, median_line_height) if body_median else {}
     for n, line in enumerate(lines):
         kind = _line_kind(line, body_median)
         if (
@@ -394,7 +405,7 @@ def _group_lines_into_blocks(
             kind = "title"
         elif not read and kind == "body" and _is_styled_title(line, above, below, body_median, spaced):
             kind = "header"
-        elif not read and kind == "body" and separated and _is_numbered_title(line):
+        elif not read and kind == "body" and separated and _is_numbered_title(line, above, below):
             kind = "title"
         elif (
             not read and current and current["kind"] == "title" and not far
