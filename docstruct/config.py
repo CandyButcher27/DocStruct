@@ -383,6 +383,8 @@ GEOMETRY_CONFIDENCE = {
 # document-global, no model. [MEASURE — noise removal, plausible
 # retrieval gain and a definite doc.text/markdown quality gain]
 STRIP_PAGE_FURNITURE = True
+# Margin or repeated lines accounting for most of a page's words are body text.
+FURNITURE_MAX_WORD_SHARE = 0.5
 # Running headers and footers once per chunk. Without them OHR-Bench page Recall@5 falls
 # from 0.907 to 0.896 (95 documents, run 51691973261).
 RUNNING_TEXT_IN_CHUNKS = True

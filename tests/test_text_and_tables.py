@@ -1,6 +1,8 @@
 """Every word of a page is in the text flow or in a table, and in only one of them."""
 
 import docstruct
+import pdfplumber
+import pytest
 from docstruct.extraction.table_extractor import _is_sound
 from tests.raw_pdf import text, write_pdf
 
@@ -20,6 +22,24 @@ def _parse(tmp_path, *parts):
 
 def _count(doc, word):
     return " ".join(b.text or "" for b in doc.blocks).split().count(word)
+
+
+@pytest.mark.parametrize("pages,stream,phrase", [
+    (2, text(55, 770, "Customer name address and contact information")
+     + text(55, 740, "Shipping instructions and destination") + text(55, 400, "Approved"), "Customer name"),
+    (16, text(55, 770, "Standard shipping address") + text(55, 400, "Approved"), "Standard shipping"),
+    (2, text(55, 770, "Shipping Address 12"), "Shipping Address"),
+], ids=["form", "labels", "only-line"])
+def test_main_text_in_margin(tmp_path, pages, stream, phrase):
+    path = write_pdf(tmp_path / "labels.pdf", [(PAGE, stream)] * pages)
+    assert sum(c.content.count(phrase) for c in docstruct.parse(path).chunks) == pages
+
+
+def test_repeated_body_after_references(tmp_path):
+    stream = text(55, 690, "References", 22) + text(55, 400, "Standard shipping address")
+    path = write_pdf(tmp_path / "refs.pdf", [(PAGE, stream)] * 3)
+    doc = docstruct.parse(path, config={"KEEP_REFERENCES": False})
+    assert sum(c.content.count("Standard shipping address") for c in doc.chunks) == 3
 
 
 def test_ruled_spans_preserve_real_blanks_and_escape_html(tmp_path):
@@ -114,8 +134,7 @@ def test_labels_outside_the_rules_stay_with_their_row(tmp_path):
 def test_lines_with_overlapping_boxes_are_read_once(tmp_path):
     from docstruct.extraction.text_extractor import populate_text
     from docstruct.schema import Block, BoundingBox, ConfidenceBreakdown
-    import pdfplumber
-
+    
     path = write_pdf(tmp_path / "a.pdf", [(PAGE, text(72, 700, "upper line") + text(72, 691, "lower line"))])
     with pdfplumber.open(path) as pdf:
         page = pdf.pages[0]
