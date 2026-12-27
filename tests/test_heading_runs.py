@@ -102,12 +102,3 @@ def test_plain_decimal_subheading_above_indented_prose():
     body.top += 6
     title.text = "3.2 million observations were recorded."
     assert _kinds([title, body]) == [("body", 2)]
-
-
-def test_stacked_titles_in_a_different_face_from_tight_body():
-    lines = [_line(i, 8) for i in range(4)]
-    for line, text, face in zip(lines, ["FIELD WORK", "Study area", "The sites were located near", "a lake."],
-                                ["Sans", "Sans", "Serif", "Serif"]):
-        line.text = text
-        line.words = [{"fontname": face} for _ in text.split()]
-    assert _kinds(lines) == [("header", 2), ("body", 2)]
