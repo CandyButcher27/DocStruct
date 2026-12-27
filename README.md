@@ -148,8 +148,9 @@ It needs a 171 MB download and about 2 seconds a page on a laptop CPU. On labell
 
 | | Measure | Rules | With Heron |
 |---|---|---|---|
-| 64 research papers | paragraph in the right section, F1 | 0.677 | 0.843 |
-| | caption to its figure or table, F1 | 0.799 | 0.906 |
+| 64 research papers | paragraph in the right section, F1 | 0.778 | 0.847 |
+| | caption to its figure or table, F1 | 0.876 | 0.893 |
+| | "see Figure 3" to that figure, F1 | 0.938 | 0.938 |
 | Magazines, newspapers | headings, F1 | 0.492 | 0.695 |
 | | captions, F1 | 0.244 | 0.567 |
 | Scanned letters, memos | headings, F1 | 0.401 | 0.581 |
@@ -163,6 +164,10 @@ On 123 company reports (TAT-DQA), Heron lowered span MRR from 0.728 to 0.712 and
 On OHR-Bench, region Recall@5 fell from 0.808 to 0.796, while page MRR rose from 0.757 to 0.770
 and page recall within 1,000 words rose from 0.818 to 0.844. FinanceBench showed no clear change.
 Use Heron for document structure (sections, captions, headings). It does not reliably improve search.
+
+The rows below the papers were measured before the latest heading and caption rules. On the same 64 papers Docling reaches 0.835 for sections and 0.888 for captions: level with Heron. The rules are
+level with it on captions and behind on sections. On one
+4-core CPU, one paper at a time without OCR, 16 papers took 2.1 minutes with rules, 9.4 with Heron and 13.1 with Docling.
 
 ### Kinds of documents
 

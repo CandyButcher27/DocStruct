@@ -66,6 +66,9 @@ CAPTION_MAX_DISTANCE = 40.0  # points of space between a caption and what it nam
 # run together ("IreneAmerini1,ElenaBalashova2"). Scaling the tolerance by font size
 # instead fixes small text without over-splitting large headings.
 TEXT_X_TOLERANCE_RATIO = 0.15
+
+# 1,000 random web PDFs: 5 had CID placeholders. Minimum box IoU for a PDFium match.
+CID_MIN_IOU = 0.4
 # A subscript or superscript is this small next to the character it follows, and this
 # close to it (ems). The lower bound keeps the text beside a drop cap out. On the tuning
 # half of the olmOCR order tests the rule takes 0.853 to 0.875; 0.5, 0.75-0.95 and
@@ -203,6 +206,7 @@ HEADER_DIRECTORY_NAMES = 3      # director lists have 5–6 names with initials 
 CAPTION_MAX_WORDS = 60          # unvalidated; small print under a picture
 CAPTION_MAX_SIZE = 0.95         # unvalidated; of the body size
 CAPTION_MAX_GAP = 2.0           # unvalidated; type sizes below the picture
+CAPTION_MIN_DEPTH = 0.5         # 33 captions inside tuning figures began 69.3–98.2% down the frame
 # Captions without a number, found by their place at a picture (_picture_captions). Word F1 of captions
 # on reports: 0.065 to 0.468 (62 tuning pages), 0.029 to 0.511 (36 hidden ones). Single values not swept.
 CAPTION_IMAGE_AREA = 0.003  # minimum page share for a separate raster picture
@@ -481,6 +485,9 @@ RETRIEVAL_TOP_K = 5
 BM25_K1 = 1.5
 BM25_B = 0.75
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
+# Enough to fill RAG_MAX_WORDS. Evidence found in 6,000 words on held-out FinanceBench and UDA: 0.388
+# and 0.871 with 20 chunks, 0.603 and 0.924 with 100, 0.534 and 0.923 without the reranker.
+RERANK_CANDIDATES = 100
 # rag() fills a word budget, so it wants smaller chunks than a retriever that takes five.
 # Six sizes on four corpora, chosen on half the documents (notes.md Stage 45). On the other
 # half, recall at 2,000 words, 200/500 -> these: page 0.725 -> 0.824 on MMLongBench-Doc,

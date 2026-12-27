@@ -3254,7 +3254,7 @@ We computed paired 95% intervals afterwards by resampling documents, except for 
 | Hidden set | Measure | Pages scored | Rules | With Heron | Change [95% interval] |
 |---|---|---|---|---|---|
 | 64 papers, publisher XML | section_of, F1 | — | 0.677 | 0.843 | — |
-| | caption_of, F1 | — | 0.799 | 0.906 | — |
+| | caption_of, F1 (loose rule, corrected in Stage 65) | — | 0.799 | 0.906 | — |
 | | refers_to, F1 | — | 0.760 | 0.767 | — |
 | M6Doc, 84 pages (60 magazine, 24 newspaper) from 38 issues | headings, F1 | 66 | 0.492 | 0.695 | +0.203 [+0.117, +0.286] |
 | | captions, F1 | 47 | 0.244 | 0.567 | +0.323 [+0.134, +0.493] |
@@ -3314,3 +3314,151 @@ papers fell from 0.893 to 0.786. No labelled scan showed it, because the rule ne
 gained less than Heron, and so did correcting only the labels of our own blocks.
 
 **Kept, off by default.**
+
+## Stage 63 -- Right-to-left text and unmapped glyphs, found on random web PDFs (2026-12-27)
+
+**Why.** The first run on 1,000 random PDFs of the SafeDocs web corpus (12,087 pages) had no crash and no timeout, but 26 files shared under half of their
+words with pdfium's text. Two causes were ours: Arabic and Hebrew came out as seen on the page, with letters backwards, and glyphs without a Unicode
+mapping came out as "(cid:123)" where pdfium reads them.
+
+**What.** Lines with right-to-left characters are put in the order of reading by their bidi classes. Glyphs that pdfminer gives as "(cid:...)" take the
+character that pdfium has at the same place; without a match they stay as they were. Other pages take the old path.
+
+**Result.** 1,000 fresh files from ten other archives, share of pdfium's words found in our chunks:
+
+| Files | Number | Before | After |
+|---|---|---|---|
+| Mostly Arabic or Hebrew | 6 | 0.219 | 0.853 |
+| With "(cid:...)" in the text | 60 | 0.917 | 0.919 |
+| All others | 812 | 0.975 | 0.975 |
+
+No file got worse. Among the 812 others no word or chunk count changed. Six files are few, and one of them is still at 0.32.
+
+**Reliability.** Over both samples 1,999 of 2,000 files ended in chunks, an empty result or our own error; one ran out of 4 GB of memory. OCR was off, so scans were empty.
+
+**Kept.** Tried in the same round and not merged: joining letters set far apart. It glued real words and cost some files up to 44 points.
+
+## Stage 64 -- "Figure 2A" and "Figs. 2 and 3" are links too (2026-12-27)
+
+**Why.** On 69 tuning papers (PMC, XML as reference) 242 mentions of a figure or table had no link in the hybrid mode. 143 of them were parts with a capital letter, "Figure 2A", and
+25 were lists or ranges. 56 of 59 wrong links were supplementary or appendix items that ended at the main figure with the same number.
+
+**What.** A mention may end in a capital letter. A plural is read to its end: "Figs. 2 and 4-6" is four mentions. "Supplementary Figure 2" no longer points to Figure 2.
+`structure()` and the `refers_to` metadata of chunks now use the same function; before, a chunk with "Figure 2a" had no link at all.
+
+**Result.** `refers_to` on 64 held-out papers, F1. The new rule ran on the stored elements of the earlier runs; with the old rule this gives the stored links on 62 of the 64 papers with the layout model and on 63 with rules only.
+
+| Mode | Before | After |
+|---|---|---|
+| Rules only | 0.760 | 0.910 |
+| With the layout model | 0.764 | 0.932 (difference 0.108 to 0.235, 95% by paper) |
+
+**Limits.** This is no advantage over Docling: the same rule on Docling's output reaches 0.948 (ours minus Docling's -0.037 to +0.003). Docling has no such links itself. All papers are English journal articles.
+
+**Kept.** The text of chunks does not change.
+
+## Stage 65 -- Links against Docling, strict scores and fair times (2026-12-27)
+
+**Why.** The caption score only checked that a caption pointed to some figure or table, not to the right one, and the 64 papers had no intervals and no other tool.
+
+**What.** `scripts/score_relations.py` now checks the number, the page and, for tables, the content. A caption cut into two blocks counts as one; this was
+changed before any score of Docling was seen. The content of figures cannot be checked, because the XML has no positions. Docling 2.159.2 ran with its default settings.
+
+**Result.** 64 held-out PMC papers, F1. Intervals: 95%, papers resampled.
+
+| Link | Rules | Heron | Docling | Heron minus rules | Heron minus Docling |
+|---|---|---|---|---|---|
+| section_of | 0.677 | 0.844 | 0.835 | +0.116 to +0.225 | -0.003 to +0.020 |
+| caption_of | 0.796 | 0.879 | 0.888 | +0.028 to +0.148 | -0.039 to +0.019 |
+| refers_to | 0.910 | 0.932 | 0.948 with our rule, none itself | | -0.037 to +0.003 |
+
+Heron is level with Docling, and the rules are behind both on sections and captions. There is no claim of better links.
+
+**Time.** 16 of the papers, one worker, 4-core Xeon at 2.2 GHz without GPU, start of the program included:
+
+| Tool | Seconds | Same bytes in a second run |
+|---|---|---|
+| Rules | 128 | 16 of 16 |
+| Heron | 564 | 16 of 16 |
+| Docling without OCR | 784 | 10 of 16; text and types the same in all, boxes differ by under 0.0001 points |
+| Docling, default | 1,545 | not run twice |
+
+On these 16 papers Docling without OCR scores 0.758 and 0.967, Heron 0.751 and 0.907 (sections, captions).
+
+**Tried in the same round and not merged.** Short running lines and margin text in every chunk: on 1,000 web PDFs the share of pdfium's words rose from 0.975 to 0.976, but page Recall@5
+fell on FinanceBench (0.484 to 0.474, two questions), MMLongBench (-0.003) and TAT-DQA (-0.002), with OHR-Bench and UDA level. No interval was clearly below zero.
+Following links from the top five chunks finds no more missed evidence than taking as many neighbouring chunks (OHR-Bench, tuning half: 53 against 58 of 118).
+
+**Kept.** The scorer, and the corrected numbers in the README.
+
+## Stage 66 -- Captions inside figures and tables (2026-12-27)
+
+**Why.** On 69 tuning papers with the layout model 116 captions had no right link. 58 are supplementary figures that the PDF does not have. Of the rest, 19 were part of a table or figure block
+and 6 had their number on a line of its own.
+
+**What.** A drawing ends where a numbered figure caption starts in its lower half. A one-line "Table 2 Title." above a borderless table is not its first row.
+"Figure 3" alone on a line takes the line below it. "Figure 3 shows" and "Table 2 lists" do not open a caption.
+
+**Result.** 64 held-out PMC papers, F1. Intervals: 95%, papers resampled. Before is the state after Stage 64.
+
+| Link | Rules before | Rules after | Heron before | Heron after |
+|---|---|---|---|---|
+| caption_of | 0.796 | 0.876 (+0.038 to +0.135) | 0.879 | 0.893 (+0.004 to +0.028) |
+| refers_to | 0.910 | 0.938 (+0.010 to +0.052) | 0.932 | 0.938 (+0.000 to +0.018) |
+| section_of | 0.677 | 0.678 | 0.844 | 0.845 |
+
+Against Docling (0.888 for captions) the rules are now level, -0.067 to +0.042. They stay behind on sections (0.678 against 0.835).
+
+**Search.** Chunks differ in 18 of 648 documents: none of OHR-Bench, FinanceBench and TAT-DQA, 16 of UDA, 2 of MMLongBench. Recall@5 on UDA goes from 0.847 to 0.844 by text
+(-0.007 to 0.000) and from 0.850 to 0.849 by page; the other sets do not move.
+
+**Kept.** No word of the 69 tuning papers was lost or doubled. Left: headings inside other blocks, two captions with one target, captions missing from the blocks.
+
+## Stage 67 -- The reranker of rag() dropped most of the text; embeddings measured (2026-12-27)
+
+**Why.** `rag(rerank=True)` returned only the 20 chunks that the reranker had read, about 2,000 of the 6,000 words it may return. So it found less evidence than without the option.
+
+**What.** The reranker reads 100 chunks (`RERANK_CANDIDATES`), and the matches it did not read follow after them.
+
+**Result.** Evidence found within 6,000 words, span rule, 50/150 chunks, held-out half of each set. Intervals: 95%, documents resampled, against the default.
+
+| | FinanceBench, 79 questions | UDA, 390 questions |
+|---|---|---|
+| Default, words only | 0.534 | 0.923 |
+| `rerank=True` before | 0.388 (-0.228 to -0.077) | 0.871 (-0.075 to -0.032) |
+| `rerank=True` now | 0.603 (-0.007 to +0.143) | 0.924 (-0.007 to +0.008) |
+| Words and embeddings together | 0.670 (+0.067 to +0.212) | 0.983 (+0.041 to +0.081) |
+
+Embeddings are MiniLM-L6 with rank fusion, measured only, not in `rag()`. On TAT-DQA they give 0.980 against 0.978 and on OHR-Bench 0.845 against 0.848. The rule set before the run asked
+for +0.02 on both financial sets, so the default stays.
+
+**Kept.** The repair of the reranker.
+
+## Stage 68 -- Larger headings in their own typeface (2026-12-27)
+
+**Why.** With rules only, 0.685 of the section links of 69 tuning papers were right (F1), with the layout model 0.854. Of 632 links that only the model got, 553 were headings the rules
+missed. 499 of these were set larger than the text and 294 ran over more than one line; the counts overlap.
+
+**What.** One rule: lines that are larger than the text, share one typeface and size, and stand above smaller text in another typeface are one heading. It uses the limits that were already there.
+
+**Result.** F1 of `section_of`. Intervals: 95%, papers resampled.
+
+| Papers | Rules before | Rules after | Heron before | Heron after |
+|---|---|---|---|---|
+| 69 tuning papers | 0.685 | 0.789 | | |
+| 64 held-out papers | 0.678 | 0.778 (+0.064 to +0.142) | 0.845 | 0.847 |
+
+Captions and mentions stay level. Docling has 0.835, so the rules are still behind it (-0.082 to -0.031).
+
+| Other checks | Before | After |
+|---|---|---|
+| 900 labelled layout pages, headings | 0.712 | 0.722 (+0.003 to +0.017) |
+| The same pages, headers and footers | 0.700 | 0.699 (-0.003 to 0.000) |
+
+Forms and table pages do not change.
+
+**Search.** Chunks differ in 155 of 648 documents. Recall@5, change by text and by page: OHR-Bench +0.001 and 0.000, FinanceBench 0.000 and 0.000, UDA -0.001 and +0.001,
+TAT-DQA -0.001 and +0.001, MMLongBench 0.000 by page (-0.0003). No interval is clear of zero on the lower side.
+
+**Kept.** Two tuning papers lost seven right links together. Left: headings that run into the paragraph, and headings smaller than or as large as the text.
+

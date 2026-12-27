@@ -6,13 +6,12 @@ DocStruct is a **local, deterministic, structure-aware PDF chunking library for 
 It is *not* a RAG framework. The core contract is:
 
 > No LLM calls in the pipeline. Same PDF in → same chunks out. Fully local, auditable.
-> The one model allowed is an OCR engine that the caller picks with `extraction_backend`, for
-> pages that need reading. Digital pages never reach it.
+> Callers may enable two models, both off by default. `extraction_backend` selects OCR for
+> pages without digital text. `layout="heron"` enables the hash-pinned local layout model.
 
 `indexing/`, `query/` and `eval/` exist to *prove* the chunks are retrieval-good,
 not as product surfaces. `docstruct run` and `docstruct.parse()` are the primary entry
-points. Any proposal that puts a model call inside the pipeline violates the contract and
-is rejected, not implemented.
+points. Other model calls are outside the contract.
 
 `notes.md` is the chronological engineering log (what changed, what it measured, whether
 it was kept). Project memory is in `mimi/` (loaded below).
