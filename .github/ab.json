@@ -10,9 +10,9 @@
     "tatdqa"
   ],
   "shards": {
-    "ohrbench": 40,
-    "financebench": 28,
-    "uda": 20,
-    "tatdqa": 24
+    "ohrbench": 12,
+    "financebench": 12,
+    "uda": 6,
+    "tatdqa": 6
   }
 }

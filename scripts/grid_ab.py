@@ -18,11 +18,11 @@ from docstruct.eval.benchmark import _rrf, metrics_from_flags, recall_within
 from docstruct.eval.relevance import get_relevance, is_relevant_strict
 from docstruct.eval.stats import _clustered_ci, question_records
 from docstruct.schema import Chunk, SectionPath
-from docstruct.search import Rag, _load_reranker
+from docstruct.search import Rag
 
-SETS = ("200/500", "50/150", "PyMuPDF 400", "blocks 400")
-RANKERS = ("harness", "word", "rerank")
-METRICS = {"hyb_rr": "MRR@5", "hyb_recall_2000w": "Recall 2000w", "hyb_recall": "Recall@5"}
+SETS = ("50/150", "200/500")
+RANKERS = ("shipped", "harness", "word")
+METRICS = {"hyb_rr": "MRR@5", "hyb_recall_2000w": "Recall 2000w", "hyb_recall_6000w": "Recall 6000w", "hyb_recall": "Recall@5"}
 FATES = ("found", "ranked lower", "split", "not in any chunk", "not in PDF text")
 RELATIONS = ("caption_of", "refers_to", "section_of", "metadata.refers_to")
 
@@ -57,8 +57,6 @@ def chunk_sets(pdf):
     sets = {
         "200/500": doc.chunks,
         "50/150": small,
-        "PyMuPDF 400": windows(raw),
-        "blocks 400": windows({p: " ".join(lines) for p, lines in blocks.items()}),
     }
     return doc, {k: [c for c in v if c.content.strip()] for k, v in sets.items()}, "\n".join(raw.values())
 
@@ -76,10 +74,10 @@ def rankings(chunks, queries, encoder, reranker):
     for q, vector in queries.items():
         dense = search_ab.order(docs @ vector)
         lexical = search_ab.order(split.get_scores(search_ab.split_words(q)))
-        harness = _rrf([dense[:pool], lexical[:pool]])[:20]
-        word = _rrf([dense[:50], list(words._rank(q))[:50]])[:50]
-        scores = reranker.predict([(q, texts[i]) for i in word], show_progress_bar=False)
-        out[q] = {"harness": harness, "word": word, "rerank": [word[i] for i in search_ab.order(scores)]}
+        harness = _rrf([dense[:pool], lexical[:pool]])
+        shipped = list(words._rank(q))
+        word = _rrf([dense[:200], shipped[:200]])[:200]
+        out[q] = {"shipped": shipped[:200], "harness": harness, "word": word}
     return out
 
 
@@ -134,7 +132,7 @@ def score(doc, corpus, name, chunks, ranked, gold, raw):
     block_pages = {b.block_id: b.page_num for b in doc.blocks}
     pages = [{block_pages[b] for b in c.source_block_ids if b in block_pages} or {c.page_num}
              for c in chunks]
-    edges = graph(doc, chunks) if name == "200/500" and corpus != "tatdqa" else None
+    edges = None
     records = []
     for (source, question), evidence in gold.items():
         orders = ranked[question]
@@ -159,7 +157,8 @@ def score(doc, corpus, name, chunks, ranked, gold, raw):
                     rr, _, recall, _ = metrics_from_flags(flags[:5])
                     within = recall_within(flags, [lengths[i] for i in order], 2000)
                     rows[ranker][mode].append({"doc": doc.path, "question": question, "source_id": source,
-                                               "hyb_rr": rr, "hyb_recall": recall, "hyb_recall_2000w": within})
+                                               "hyb_rr": rr, "hyb_recall": recall, "hyb_recall_2000w": within,
+                                               "hyb_recall_6000w": recall_within(flags, [lengths[i] for i in order], 6000)})
                     if mode == "strict":
                         fates[ranker][row_id] = "found" if recall else miss
         record = {"id": evidence[0][0], "cells": {}}
@@ -197,7 +196,7 @@ def run(args):
         gold[g["source_doc"]][g["source_chunk_id"], g["question"]].append((i, g))
     result = {"corpus": args.corpus, "failed": {}, "docs": {}}
     encoder = SentenceTransformer(config.EMBEDDING_MODEL)
-    reranker = _load_reranker()
+    reranker = None
     for doc, info in plan["corpora"][args.corpus].items():
         if info["shard"] != args.shard:
             continue
@@ -232,7 +231,7 @@ def tables(corpus, docs):
                     row = [title, name]
                     for ranker in RANKERS:
                         x = values[name, ranker]
-                        delta = x - values["200/500", "harness"]
+                        delta = x - values["50/150", "shipped"]
                         lo, hi = _clustered_ci(delta, clusters)
                         row.append(f"{x.mean():.3f} ({delta.mean():+.3f} [{lo:+.3f}, {hi:+.3f}])")
                     body.append(row)
@@ -242,14 +241,6 @@ def tables(corpus, docs):
             counts = Counter(f for c in rows for f in c["fates"].values())
             body.append([*key, *(counts[f] for f in FATES)])
         lines += ["### Strict evidence rows", "", *ab.table(["Chunks", "Ranker", *FATES], body)]
-        if corpus != "tatdqa":
-            body = []
-            for kind in (*RELATIONS, "any"):
-                checks = [q["links"][kind] for sets in selected.values() for q in sets["200/500"]]
-                body.append([kind, sum(c["misses"] for c in checks), sum(c["reached"] for c in checks),
-                             sum(len(c["linked"]) for c in checks), sum(len(c["adjacent"]) for c in checks)])
-            lines += ["### One hop from the word top five, 200/500", "",
-                      *ab.table(["Relation", "Ranked lower", "Extra chunks", "Linked hits", "Adjacent hits"], body)]
     return lines
 
 
@@ -262,8 +253,6 @@ def complete(corpus, sets):
         if [q["id"] for q in sets.get(name, [])] != ids:
             return False
         for q in sets[name]:
-            if name == "200/500" and corpus != "tatdqa" and not q.get("links"):
-                return False
             if set(q["cells"]) != set(RANKERS):
                 return False
             for cell in q["cells"].values():
@@ -296,7 +285,7 @@ def summary(args):
     for (corpus, doc), reason in sorted(failed.items()):
         docs[corpus].pop(doc, None)
         lines.append(f"- {corpus} / {doc} ({reason})")
-    lines += ["", "Each question weighs one. Parentheses show the difference from 200/500 harness "
+    lines += ["", "Each question weighs one. Parentheses show the difference from 50/150 shipped "
               "and its paired 95% bootstrap interval by document.", ""]
     for corpus, by_doc in docs.items():
         lines += tables(corpus, by_doc)
