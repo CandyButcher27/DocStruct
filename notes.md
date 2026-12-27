@@ -3488,3 +3488,15 @@ unreadable glyph codes did not improve, and one file fell from 0.909 to 0.885.
 
 **Rule from now on.** Hold out whole journals, not only papers.
 
+## Stage 70 -- `rag(embeddings=True)` (2026-12-27)
+
+**Why.** Words and embeddings together found clearly more evidence on FinanceBench and UDA (table in Stage 67).
+
+**What.** An option, off by default: the best 200 chunks by meaning (MiniLM-L6) and the best 200 by words, joined by reciprocal rank fusion. All other chunks follow, so a large word budget loses nothing.
+Parsing does not change and uses no model.
+
+**Check.** On two 10-K reports the first 200 chunks are the same as in the measured setup for 10 of 10 questions. On a laptop CPU the first question took 9.5 and 10.6 s, because the chunks
+are encoded then, and later ones about 0.02 s; word search takes under 0.001 s.
+
+**Kept.** As an option, because TAT-DQA (0.978 to 0.980) and OHR-Bench (0.848 to 0.845) hardly move and the extra install is large.
+
