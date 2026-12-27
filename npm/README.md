@@ -2,7 +2,7 @@
 
 Split PDFs into chunks that follow the document's own structure, for retrieval (RAG). Local, no LLM, and the same PDF always gives the same chunks.
 
-This package is a thin wrapper around the Python package [docstruct-rag](https://pypi.org/project/docstruct-rag/) 0.8.0 and returns the same chunks. It has no npm dependencies.
+This package is a thin wrapper around the Python package [docstruct-rag](https://pypi.org/project/docstruct-rag/) 0.9.0 and returns the same chunks. It has no npm dependencies.
 
 ## Install
 
@@ -12,7 +12,7 @@ npm install docstruct-rag
 
 You also need [uv](https://docs.astral.sh/uv/getting-started/installation/). On first use, uv downloads the Python package, and Python 3.11 or newer if the machine has none. After that it can work offline.
 
-To use your own Python instead of uv, run `pip install docstruct-rag==0.8.0` there and set `DOCSTRUCT_PYTHON` to that Python.
+To use your own Python instead of uv, run `pip install docstruct-rag==0.9.0` there and set `DOCSTRUCT_PYTHON` to that Python.
 
 ## Use
 

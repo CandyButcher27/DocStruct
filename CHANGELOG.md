@@ -3,6 +3,24 @@
 All notable changes are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-27
+
+Chunks change for some documents: about a quarter or more of the files in our five search sets. Parse your documents again
+if you compare chunks or keep them in an index.
+
+### Added
+- `rag(embeddings=True)`: search by meaning and by words, with a small local model (`retrieval` extra). Off by default.
+- `parse(layout="heron")`: an optional layout model for headings, captions, page headers and footers (`layout` extra). Off by default.
+- `docstruct-rag` on npm: the same results in Node.js, through uv.
+- `Document.structure()` links steps whose label is a caption, and "Figure 2A", "Figs. 2 and 3".
+
+### Fixed
+- `rag(rerank=True)` returned at most 20 chunks and found less than without it. It now reads 100, and the others follow.
+- Arabic, Hebrew and other right-to-left text came out reversed.
+- Letters without a readable code no longer appear as "(cid:12)" where the PDF says what they are.
+- More headings are found: larger type in another typeface, and bold sub-headings right under a heading.
+- Captions inside a figure or table area are found and linked.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
