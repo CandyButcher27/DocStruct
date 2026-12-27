@@ -75,7 +75,7 @@ For Node.js, run `npm install docstruct-rag` (requires `uv`).
 - Files must stay private. Digital PDFs need no model download or network access to parse.
 - You need the same chunks each time. Version 0.9.0 gave identical text, sections, pages and boxes for [10 public PDFs](https://github.com/CandyButcher27/DocStruct/actions/workflows/published.yml) on Windows, macOS and Linux, with Python 3.11 to 3.15, from PyPI and from npm. [What can change it](https://github.com/CandyButcher27/DocStruct/blob/main/docs/API.md#determinism-precisely).
 - Speed matters. On a 4-core CPU without OCR, 16 papers took 2.1 minutes with rules, 9.4 with Heron and 13.1 with Docling, one paper at a time.
-- You want page and section citations with each passage or need an MIT licence.
+- You want page and section citations with each passage or need an MIT licence. Section names come from the PDF's outline (bookmarks) if it has a usable one: right for 95% of the passages in 64 papers. Without an outline they are guessed from font size and numbering, which often fails on textbooks.
 
 **Choose another tool for**
 

@@ -234,7 +234,7 @@ def _metadata(section: SectionPath, blocks: List[Block]) -> dict:
 
 
 def build_chunks(
-    blocks: List[Block], levels: Optional[Dict[str, int]] = None
+    blocks: List[Block], levels: Optional[Dict[str, int]] = None, *, outline_paths=None
 ) -> List[Chunk]:
     """Build the chunk list from reading-ordered, text-populated blocks."""
     if levels is None:
@@ -275,6 +275,7 @@ def build_chunks(
         if config.KEEP_REFERENCES and (block.text or "").strip():
             ref_buffer.append(block)
 
+    offsets = {}
     counter = 0
 
     def emit(
@@ -289,6 +290,21 @@ def build_chunks(
         if not content.strip():
             return
         path = section_path if section_path is not None else _snapshot(section)
+        if outline_paths:
+            # Only the emitted metadata changes. The buffer and reference logic use the original path.
+            middle = 0 if chunk_type == "table" else len(content.split()) // 2
+            anchor = blocks_in[0]
+            if chunk_type in ("text", "abstract", "references"):
+                for anchor in blocks_in:
+                    size = len((anchor.text or "").split())
+                    if middle < size:
+                        break
+                    middle -= size
+            middle += offsets.get(id(anchor), 0)
+            changes = outline_paths[anchor.block_id]
+            outline = next(p for start, p in reversed(changes) if start <= middle)
+            if outline:
+                path = SectionPath(*outline)
         chunks.append(
             Chunk(
                 chunk_id=f"chunk_{counter:04d}",
@@ -438,7 +454,11 @@ def build_chunks(
             ):
                 skip_reference(block)
                 continue
+            offset = 0
             for piece in _pieces(block):
+                if outline_paths and piece is not block:
+                    offsets[id(piece)] = offset
+                    offset += len(piece.text.split())
                 buffer_append(piece)
                 if _token_count(buffer) >= config.MAX_CHUNK_TOKENS:
                     flush_text(keep_overlap=True)

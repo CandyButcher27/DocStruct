@@ -3531,3 +3531,27 @@ Six runs come from PyPI (Ubuntu, Windows, macOS with Python 3.11 and 3.13), thre
 
 **Kept.** To be run by hand after each release.
 
+## Stage 73 -- Section names from the PDF outline (2026-12-28)
+
+**Why.** On textbooks the section names were mostly wrong. A list item, caption or contents line with a number ("6 Parallel Processors from Client to Cloud 500") became the top heading and stayed for hundreds of pages. On eleven books the right deepest section was named in 0.447 of the chunks.
+
+**What.** `chunking/outline.py` reads the bookmarks, finds each title on its target page and gives every chunk the path that holds at its middle word. An outline is ignored when fewer than half of its titles are printed on their pages. Only section names change: labels, chunk borders and text stay as they are.
+
+**Result.** Unseen documents, rule written before the scores:
+
+| | before | after |
+|---|---|---|
+| 64 papers, right deepest section, against publisher XML | 0.734 | 0.952 |
+| 64 papers, a wrong section named | 0.063 | 0.032 |
+| 4 textbooks, right deepest section, against their outlines | 0.461 | 0.990 |
+| 7 further books, the same | 0.438 | 0.862 |
+
+For the books the outline is both source and truth, so they only show that the names arrive. The papers are the independent proof.
+Chunk text is identical in all 112 documents. 36 papers without an outline are identical in every output. Relations: section_of F1 0.717 to 0.719, captions and mentions unchanged.
+A first version failed the rule (wrong section 0.077): several headings inside one text block all took the start of the block. Headings are now placed by their offset in the text. The cause was found on these same papers, so for the second version they are not fully unseen.
+
+A review then found slow cases with hostile outlines, matches inside longer words, rotated pages and missing names outside a partial outline; all fixed, and the numbers above are from after that. 10,000 equal titles on one page take 0.2 s.
+
+**Not solved.** PDFs without an outline (36 of 100 papers, 70 of 84 financial reports) are as before. One of the seven books draws its chapter titles as pictures, so its outline is rejected (0.05).
+
+**Kept.** `OUTLINE_SECTIONS = True`.

@@ -80,6 +80,7 @@ class Document:
         self.blocks = blocks
         self.chunks = chunks
         self.diagnostics = diagnostics
+        self._outline_levels = {}
 
     def __repr__(self) -> str:
         return (
@@ -122,7 +123,7 @@ class Document:
         deliberately merge across headings, which is the wrong shape for a document
         you intend to read.
         """
-        levels = assign_header_levels(self.blocks)
+        levels = assign_header_levels(self.blocks) | self._outline_levels
         parts: List[str] = []
         for block in self._ordered_blocks:
             if block.label == "figure":
@@ -420,7 +421,9 @@ def parse(
         pdf_path, cache_dir=cache_dir, password=password,
         config=config, on_page=on_page,
     )
-    return Document(pdf_path, result.blocks, result.chunks, result.diagnostics)
+    document = Document(pdf_path, result.blocks, result.chunks, result.diagnostics)
+    document._outline_levels = result.outline_levels
+    return document
 
 
 def parse_bytes(

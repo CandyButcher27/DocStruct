@@ -166,7 +166,7 @@ def _boxes_on(blocks: List[Block]) -> Dict[int, List[Tuple[BoundingBox, int]]]:
 
 def _elements(doc, blocks: List[Block]) -> List[Dict]:
     """Every element in reading order, a form field right after the block nearest to it."""
-    levels = assign_header_levels(blocks)
+    levels = assign_header_levels(blocks) | doc._outline_levels
     placed = [((n, 0), _block_element(doc, block, levels)) for n, block in enumerate(blocks)]
     boxes = _boxes_on(blocks)
     for number, field in enumerate(doc.fields):

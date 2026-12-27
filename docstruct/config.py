@@ -423,6 +423,15 @@ MAX_CHUNK_TOKENS = 500
 SPLIT_BLOCK_WORDS = 0  # cut longer text blocks at line ends; 0 keeps every block whole
 CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
+# Section names of chunks from the PDF's own outline. On 64 papers not used for tuning, the right deepest
+# section went from 0.734 to 0.952, a wrong one from 0.063 to 0.032 (publisher XML, notes.md Stage 73).
+OUTLINE_SECTIONS = True
+OUTLINE_MIN_ENTRIES = 4
+OUTLINE_MIN_PRINTED = 0.5  # share of titles found on their pages; rejects "page425", file names
+OUTLINE_MAX_TITLE = 300
+OUTLINE_MAX_ENTRIES = 10000
+OUTLINE_MAX_DEPTH = 32
+OUTLINE_TAIL_SHARE = 0.4
 # Rank header levels by (font size, bold) instead of font size alone, so a bold and a
 # regular heading at the same size become different levels (bold above). Weight is a
 # real depth signal the font-rank-only approach throws away. [MEASURE — changes only

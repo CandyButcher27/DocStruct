@@ -24,7 +24,7 @@ from docstruct.extraction.table_extractor import merge_multipage_tables, populat
 from docstruct.utils.page_objects import use_slim_objects
 from docstruct.extraction.forms import find_pairs, read_annotations
 from docstruct.extraction.furniture import mark_page_furniture
-from docstruct.chunking.hierarchy_builder import assign_header_levels
+from docstruct.chunking.outline import outline_sections, read_outline
 from docstruct.chunking.assembler import build_chunks
 
 logger = logging.getLogger(__name__)
@@ -35,6 +35,7 @@ class PipelineResult:
     blocks: List[Block]
     chunks: List[Chunk]
     diagnostics: Dict[str, object] = field(default_factory=dict)
+    outline_levels: dict[str, int] = field(default_factory=dict)
 
 
 def _group_by_page(proposals) -> Dict[int, list]:
@@ -90,10 +91,14 @@ def run_pipeline(
         hit = block_cache.get(pdf_path)
         if hit is not None:
             cached_blocks, cached_diag = hit
-            chunks = build_chunks(cached_blocks, assign_header_levels(cached_blocks))
+            levels, paths = {}, {}
+            if _config.OUTLINE_SECTIONS:
+                with open_pdf(pdf_path) as pdf:
+                    levels, paths = outline_sections(read_outline(pdf), cached_blocks, len(pdf.pages))
+            chunks = build_chunks(cached_blocks, outline_paths=paths)
             cached_diag = {**cached_diag, "n_chunks": len(chunks), "cached_blocks": True}
             logger.info("pipeline complete (cached blocks): %s", cached_diag)
-            return PipelineResult(blocks=cached_blocks, chunks=chunks, diagnostics=cached_diag)
+            return PipelineResult(cached_blocks, chunks, cached_diag, levels)
 
     geo_cache = None
     cached = None
@@ -116,6 +121,7 @@ def run_pipeline(
     # detection and extraction share that parse and the page is released afterwards.
     with open_pdf(pdf_path, password=password) as pdf, _page_images(pdf_path, password) as images:
         n_pages = len(pdf.pages)
+        outline = read_outline(pdf) if _config.OUTLINE_SECTIONS else []
         batch_size = _config.LAYOUT_BATCH_SIZE if _config.LAYOUT_BACKEND == "heron" else 1
         pending = []
         for page_num, page in enumerate(pdf.pages):
@@ -179,8 +185,8 @@ def run_pipeline(
     all_blocks = merge_multipage_tables(all_blocks)
     all_blocks = suppress_text_in_tables(all_blocks)
 
-    levels = assign_header_levels(all_blocks)
-    chunks = build_chunks(all_blocks, levels)
+    levels, paths = outline_sections(outline, all_blocks, n_pages)
+    chunks = build_chunks(all_blocks, outline_paths=paths)
 
     pages_with_text = {b.page_num for b in all_blocks if (b.text or "").strip()}
     pages_with_text.update(rotated_pages)  # it is there, just not read: OCR is no help
@@ -214,4 +220,4 @@ def run_pipeline(
     if block_cache is not None:
         block_cache.set(pdf_path, all_blocks, {k: v for k, v in diagnostics.items() if k != "n_chunks"})
     logger.info("pipeline complete: %s", diagnostics)
-    return PipelineResult(blocks=all_blocks, chunks=chunks, diagnostics=diagnostics)
+    return PipelineResult(all_blocks, chunks, diagnostics, levels)
