@@ -3500,3 +3500,23 @@ are encoded then, and later ones about 0.02 s; word search takes under 0.001 s.
 
 **Kept.** As an option, because TAT-DQA (0.978 to 0.980) and OHR-Bench (0.848 to 0.845) hardly move and the extra install is large.
 
+## Stage 71 -- Headings and captions on more journals: tried, not merged (2026-12-27)
+
+**Why.** Rules reach an average of 0.761 on journals they were not tuned on, against 0.887 for Docling (Stage 69).
+
+**What.** 50 tuning papers from ten other journals. Four rules lifted their average F1 from 0.754 to 0.803. Each was then checked on data it had not seen.
+
+| Rule | Gain on the tuning papers | Why it is out |
+|---|---|---|
+| Text that repeats on three pages is a page header at any size | part of the 0.803 | removes real headings that repeat; the test suite found it |
+| Headings of several lines in capitals | 0.002 | too small to keep |
+| Numbered headings in normal text ("3.2.1. Data") | part of the 0.035 left | headings on 900 labelled pages 0.704 to 0.700 and on 900 others 0.712 to 0.708, no interval includes zero; the loss sits on government tenders in the set looked at, which number their clauses |
+| One figure or table for each numbered caption | captions 0.721 to 0.787 | search on FinanceBench: MRR by span 0.2305 to 0.2243 (-0.0131 to -0.0009), Recall@5 0.388 to 0.370 (-0.044 to +0.002) |
+
+The caption rule changed nothing on the labelled pages and hardly anything on the other four search sets. The rule set before the run looked at Recall@5 only and would have let it pass. It is out
+because the loss in MRR is clear and financial search is a goal.
+
+**Before values** on 40 papers from eight journals that are in no other set, average F1: rules 0.781, Heron 0.810, Docling 0.860 with our mention rule.
+
+**Left to try.** The caption rule without the change in which chunk a caption goes to.
+
