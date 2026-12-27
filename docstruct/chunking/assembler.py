@@ -292,7 +292,7 @@ def build_chunks(
         path = section_path if section_path is not None else _snapshot(section)
         if outline_paths:
             # Only the emitted metadata changes. The buffer and reference logic use the original path.
-            middle = len(content.split()) // 2
+            middle = 0 if chunk_type == "table" else len(content.split()) // 2
             anchor = blocks_in[0]
             if chunk_type in ("text", "abstract", "references"):
                 for anchor in blocks_in:
@@ -302,7 +302,9 @@ def build_chunks(
                     middle -= size
             middle += offsets.get(id(anchor), 0)
             changes = outline_paths[anchor.block_id]
-            path = SectionPath(*next(p for start, p in reversed(changes) if start <= middle))
+            outline = next(p for start, p in reversed(changes) if start <= middle)
+            if outline:
+                path = SectionPath(*outline)
         chunks.append(
             Chunk(
                 chunk_id=f"chunk_{counter:04d}",

@@ -424,7 +424,7 @@ SPLIT_BLOCK_WORDS = 0  # cut longer text blocks at line ends; 0 keeps every bloc
 CHUNK_OVERLAP_TOKENS = 75  # tail words carried into next chunk on token-limit flush
 HEADER_LEVELS = 3
 # Section names of chunks from the PDF's own outline. On 64 papers not used for tuning, the right deepest
-# section went from 0.734 to 0.954, a wrong one from 0.063 to 0.030 (publisher XML, notes.md Stage 73).
+# section went from 0.734 to 0.952, a wrong one from 0.063 to 0.032 (publisher XML, notes.md Stage 73).
 OUTLINE_SECTIONS = True
 OUTLINE_MIN_ENTRIES = 4
 OUTLINE_MIN_PRINTED = 0.5  # share of titles found on their pages; rejects "page425", file names

@@ -1,7 +1,11 @@
+from time import perf_counter
+from types import SimpleNamespace
+
 import pytest
 
 import docstruct
 from docstruct import config
+from docstruct.chunking import outline
 from docstruct.chunking.assembler import build_chunks
 from docstruct.chunking.outline import Entry, outline_sections
 from docstruct.schema import Block, BoundingBox, SectionPath
@@ -161,3 +165,94 @@ def test_running_mention_is_not_a_heading():
 def test_later_heading_wins_over_earlier_duplicate():
     chunks = _run_in("Overview\nDiscussion\nContext\nFindings\nDiscussion follows here\nConclusions", 1)
     assert [c.section_path.h1 for c in chunks] == ["Overview", *TITLES]
+
+
+def _block(i, text, label="text", page=0):
+    return Block(BoundingBox(0, i * 50, 400, i * 50 + 30, 600, 800), label, None, page, str(i), i, text=text)
+
+
+def test_title_bounded_before_decoding(monkeypatch):
+    decode = outline.decode_text
+
+    def bounded(raw):
+        assert len(raw) <= 4 * config.OUTLINE_MAX_TITLE + 2
+        return decode(raw)
+
+    monkeypatch.setattr(outline, "decode_text", bounded)
+    pages = {1: (0, SimpleNamespace(page_obj=SimpleNamespace(mediabox=(0, 0, 600, 800), rotate=0)))}
+    for raw, char in [(b"A" * 100000, "A"), ("B" * 100000, "B"), (b"\xfe\xff" + b"\x03\xa9" * 500, "Ω")]:
+        node = {"Title": raw, "Dest": [SimpleNamespace(objid=1), SimpleNamespace(name="Fit")]}
+        assert outline._entry(node, 1, pages, {}).title == char * config.OUTLINE_MAX_TITLE
+
+
+@pytest.mark.parametrize("repeat", [True, False])
+def test_many_titles_on_one_page(repeat):
+    titles = ["Echo" if repeat else f"Topic {chr(0x4e00 + i)}" for i in range(10000)]
+    entries = [Entry(1, title, 0, None) for title in titles]
+    block = _block(0, "\n".join(titles))
+    start = perf_counter()
+    _, paths = outline_sections(entries, [block], 1)
+    assert perf_counter() - start < 2
+    assert len(paths["0"]) == len(entries)
+    assert paths["0"][-1] == (len(block.text.split()) - len(titles[-1].split()), (titles[-1],))
+
+
+def test_name_tree_budgets():
+    class Kids(list):
+        def __iter__(self):
+            pytest.fail("oversized child array was traversed")
+
+    with pytest.raises(ValueError):
+        list(outline._walk({"Kids": Kids([{}] * config.OUTLINE_MAX_ENTRIES)}, names=True))
+    pairs = [b"name", 1] * 10000
+    root = {"Kids": [{"Names": [b"extra", 2]}, {"Names": pairs}, {"Names": pairs}]}
+    catalog = {"Names": {"Dests": root}}
+    assert outline._destinations(catalog) == {b"name": 1}
+    catalog["Outlines"] = {"First": {"Title": b"Start", "Dest": [SimpleNamespace(objid=1)]}}
+    page = SimpleNamespace(page_obj=SimpleNamespace(pageid=1, mediabox=(0, 0, 600, 800), rotate=0))
+    pdf = SimpleNamespace(doc=SimpleNamespace(catalog=catalog), pages=[page])
+    assert outline.read_outline(pdf) == [Entry(1, "Start", 0, None)]
+
+
+def test_original_word_end_and_table_exclusion():
+    blocks = [_block(0, "Articles", "header"), _block(1, "Art", "table"), _block(2, "Art"),
+              _block(3, "C O N T E X T"), _block(4, "Phenotypes"), _block(5, "of ﬂies. To investigate ..."),
+              _block(6, "End")]
+    entries = [Entry(1, title, 0, None) for title in ("Art", "Context", "Phenotypes of flies", "End")]
+    levels, paths = outline_sections(entries, blocks, 1)
+    assert set(levels) == {"2", "3", "4", "6"}
+    assert paths["1"] == [(0, ())]
+
+
+@pytest.mark.parametrize("top, chosen", [(98, "2"), (None, "0")])
+def test_nearest_exact_repetition(top, chosen):
+    blocks = [_block(0, "Summary", "header"), _block(1, "Summary of results"), _block(2, "Summary")]
+    blocks.extend(_block(i, title) for i, title in enumerate(TITLES, 3))
+    entries = [Entry(1, title, 0, top) for title in ["Summary", *TITLES]]
+    levels, _ = outline_sections(entries, blocks, 1)
+    assert set(levels) & {"0", "1", "2"} == {chosen}
+
+
+@pytest.mark.parametrize("rotation, expected", [(0, 720), (90, 60), (180, 120), (270, 580)])
+def test_destination_rotation_and_origin(rotation, expected):
+    obj = SimpleNamespace(rotate=rotation, mediabox=(10, 20, 610, 820))
+    page = SimpleNamespace(page_obj=obj, mediabox=(10, 20, 610, 820))
+    dest = [None, SimpleNamespace(name="XYZ"), 50, 120]
+    assert outline._destination_top(page, dest) == expected
+    for invalid in (None, -1, 10000, float("nan")):
+        dest[2:4] = [invalid, invalid]
+        assert outline._destination_top(page, dest) is None
+
+
+def test_partial_outline_preserves_local_paths():
+    blocks = [_block(0, "Preface", "header"), _block(1, "Before the first entry")]
+    blocks.extend(_block(i, title, "header", i) for i, title in enumerate(TITLES, 2))
+    blocks.extend([_block(7, "Appendix", "header", 14), _block(8, "After the last entry", page=14)])
+    entries = [Entry(1, title, i, None) for i, title in enumerate(TITLES, 2)]
+    _, paths = outline_sections(entries, blocks, 15)
+    with config.override(**CONFIG):
+        before = build_chunks(blocks, {"0": 1, "7": 1})
+        after = build_chunks(blocks, {"0": 1, "7": 1}, outline_paths=paths)
+    assert paths
+    for i, title in [(0, "Preface"), (-1, "Appendix")]:
+        assert after[i].section_path == before[i].section_path == SectionPath(title)

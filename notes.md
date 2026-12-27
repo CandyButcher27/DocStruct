@@ -3541,14 +3541,16 @@ Six runs come from PyPI (Ubuntu, Windows, macOS with Python 3.11 and 3.13), thre
 
 | | before | after |
 |---|---|---|
-| 64 papers, right deepest section, against publisher XML | 0.734 | 0.954 |
-| 64 papers, a wrong section named | 0.063 | 0.030 |
-| 4 textbooks, right deepest section, against their outlines | 0.461 | 0.996 |
+| 64 papers, right deepest section, against publisher XML | 0.734 | 0.952 |
+| 64 papers, a wrong section named | 0.063 | 0.032 |
+| 4 textbooks, right deepest section, against their outlines | 0.461 | 0.990 |
 | 7 further books, the same | 0.438 | 0.862 |
 
 For the books the outline is both source and truth, so they only show that the names arrive. The papers are the independent proof.
 Chunk text is identical in all 112 documents. 36 papers without an outline are identical in every output. Relations: section_of F1 0.717 to 0.719, captions and mentions unchanged.
 A first version failed the rule (wrong section 0.077): several headings inside one text block all took the start of the block. Headings are now placed by their offset in the text. The cause was found on these same papers, so for the second version they are not fully unseen.
+
+A review then found slow cases with hostile outlines, matches inside longer words, rotated pages and missing names outside a partial outline; all fixed, and the numbers above are from after that. 10,000 equal titles on one page take 0.2 s.
 
 **Not solved.** PDFs without an outline (36 of 100 papers, 70 of 84 financial reports) are as before. One of the seven books draws its chapter titles as pictures, so its outline is rejected (0.05).
 
