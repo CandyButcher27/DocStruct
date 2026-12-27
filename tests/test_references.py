@@ -1,6 +1,18 @@
+import pytest
+
 from docstruct.chunking.assembler import build_chunks
+from docstruct.chunking.references import find_mentions
 from docstruct.schema import Block, ConfidenceBreakdown
 from tests.conftest import make_bbox
+
+
+@pytest.mark.parametrize("text,numbers", [
+    ("Figure 2A shows", "2A"), ("Fig. 3b,c", "3B"), ("Figs. 2 and 3", "2 3"), ("Figures 2, 4, and 6", "2 4 6"),
+    ("Tables 2\u20134 list", "2 3 4"), ("Figures 2-4", "2 3 4"), ("Table 2-1", "2-1"), ("Table 2 and 3 men", "2"),
+    ("Supplementary Figure 2", ""), ("Appendix 1\u2014figure 2", "1"),
+])
+def test_wording_of_mentions(text, numbers):
+    assert [number for _, _, number, _ in find_mentions(text)] == numbers.split()
 
 
 def _blk(bid, label, text, order, target=None):

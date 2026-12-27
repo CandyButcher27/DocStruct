@@ -7,14 +7,17 @@ numbered figure, table or section is linked to the chunk that holds it.
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, Iterator, List, Tuple
 
 from docstruct.schema import Block, Chunk
 
 _KINDS = {"fig": "Figure", "tab": "Table", "sec": "Section", "cha": "Chapter", "app": "Appendix",
           "exh": "Exhibit", "ste": "Step"}
-_NUMBER = r"(?P<number>\d+(?:[.\-]\d+)*[a-z]?|[A-Z](?:[.\-]?\d+)*)(?![\w%])"
-_MENTION_RE = re.compile(rf"\b(?P<kind>[Ff]ig(?:ure|\.)?|FIGURE|[Tt]able|TABLE|[Ss]ection|[Cc]hapter|[Aa]ppendix|[Ee]xhibit)s?\s*{_NUMBER}")
+_NUMBER = r"(?P<number>\d+(?:[.\-]\d+)*[a-zA-Z]?|[A-Z](?:[.\-]?\d+)*)(?![\w%])"
+# "Supplementary Figure 2" and "Appendix 1—figure 2" are not Figure 2.
+_NOT_MAIN = r"(?<!(?i:supplementary)\s)(?<!(?i:supplemental)\s)(?<!\d\u2014)"
+_MENTION_RE = re.compile(rf"\b{_NOT_MAIN}(?P<kind>[Ff]ig(?:ure|\.)?|FIGURE|[Tt]able|TABLE|[Ss]ection|[Cc]hapter|[Aa]ppendix|[Ee]xhibit)(?P<many>s\.?)?\s*{_NUMBER}")
+_MORE_RE = re.compile(rf"\s*(?P<join>,\s*and|,|and|&|to|[-\u2013])\s*{_NUMBER}")
 _HEADING_RE = re.compile(rf"\s*(?:(?P<kind>section|chapter|appendix)\s+)?{_NUMBER}[.:)]?\s", re.IGNORECASE)
 
 WARNING_RE = re.compile(
@@ -35,6 +38,36 @@ def _has_steps(text: str) -> bool:
 
 def _key(kind: str, number: str) -> Tuple[str, str]:
     return _KINDS[kind.lower()[:3]], number.rstrip(".").upper()
+
+
+def find_mentions(text: str) -> Iterator[Tuple[int, str, str, str]]:
+    """Start, kind, number and wording of each mention; "Figs. 2 and 4-6" is four of them."""
+    for found in _MENTION_RE.finditer(text):
+        kind, number = _key(found["kind"], found["number"])
+        numbers = [number]
+        if found["many"]:
+            if (span := re.fullmatch(r"(\d+)-(\d+)", number)) and int(span[1]) < int(span[2]):
+                numbers = _between(span[1], span[2])
+            end = found.end()
+            while more := _MORE_RE.match(text, end):
+                last = more["number"].rstrip(".").upper()
+                is_range = more["join"] in ("to", "-", "\u2013")
+                numbers += _between(numbers[-1], last)[1:] if is_range else [last]
+                end = more.end()
+        yield found.start(), kind, numbers[0], " ".join(found[0].split())
+        for number in numbers[1:]:
+            yield found.start(), kind, number, f"{kind} {number}"
+
+
+def _between(first: str, last: str) -> List[str]:
+    if first.isdigit() and last.isdigit() and 0 < int(last) - int(first) < 20:
+        return [str(n) for n in range(int(first), int(last) + 1)]
+    return [first, last]
+
+
+def whole(number: str) -> str:
+    """The figure that a part belongs to: "3A" is in 3."""
+    return re.sub(r"(?<=\d)[A-Z]$", "", number)
 
 
 def link_references(chunks: List[Chunk], blocks: List[Block]) -> None:
@@ -61,9 +94,8 @@ def link_references(chunks: List[Chunk], blocks: List[Block]) -> None:
         if contains:
             chunk.metadata["contains"] = contains
         links = {}
-        for found in _MENTION_RE.finditer(chunk.content):
-            kind, number = _key(found["kind"], found["number"])
-            target = targets.get((kind, number))
+        for _, kind, number, _ in find_mentions(chunk.content):
+            target = targets.get((kind, number)) or targets.get((kind, whole(number)))
             if target and target != chunk.chunk_id:
                 links[f"{kind} {number}"] = target
         if links:

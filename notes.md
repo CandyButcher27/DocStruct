@@ -3338,6 +3338,25 @@ No file got worse. Among the 812 others no word or chunk count changed. Six file
 
 **Kept.** Tried in the same round and not merged: joining letters set far apart. It glued real words and cost some files up to 44 points.
 
+## Stage 64 -- "Figure 2A" and "Figs. 2 and 3" are links too (2026-12-27)
+
+**Why.** On 69 tuning papers (PMC, XML as reference) 242 mentions of a figure or table had no link in the hybrid mode. 143 of them were parts with a capital letter, "Figure 2A", and
+25 were lists or ranges. 56 of 59 wrong links were supplementary or appendix items that ended at the main figure with the same number.
+
+**What.** A mention may end in a capital letter. A plural is read to its end: "Figs. 2 and 4-6" is four mentions. "Supplementary Figure 2" no longer points to Figure 2.
+`structure()` and the `refers_to` metadata of chunks now use the same function; before, a chunk with "Figure 2a" had no link at all.
+
+**Result.** `refers_to` on 64 held-out papers, F1. The new rule ran on the stored elements of the earlier runs; with the old rule this gives the stored links on 62 of the 64 papers with the layout model and on 63 with rules only.
+
+| Mode | Before | After |
+|---|---|---|
+| Rules only | 0.760 | 0.910 |
+| With the layout model | 0.764 | 0.932 (difference 0.108 to 0.235, 95% by paper) |
+
+**Limits.** This is no advantage over Docling: the same rule on Docling's output reaches 0.948 (ours minus Docling's -0.037 to +0.003). Docling has no such links itself. All papers are English journal articles.
+
+**Kept.** The text of chunks does not change.
+
 ## Stage 65 -- Links against Docling, strict scores and fair times (2026-12-27)
 
 **Why.** The caption score only checked that a caption pointed to some figure or table, not to the right one, and the 64 papers had no intervals and no other tool.

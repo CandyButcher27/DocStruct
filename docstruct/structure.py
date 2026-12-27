@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Tuple
 
 from docstruct.chunking.assembler import _REFERENCES_RE
 from docstruct.chunking.hierarchy_builder import assign_header_levels
-from docstruct.chunking.references import _HEADING_RE, _MENTION_RE, STEP_RE, WARNING_RE, _key
+from docstruct.chunking.references import _HEADING_RE, _MENTION_RE, STEP_RE, WARNING_RE, _key, find_mentions, whole
 from docstruct.extraction.forms import CHECKED, UNCHECKED
 from docstruct.reading_order import _space_between
 from docstruct.schema import Block, BoundingBox
@@ -265,7 +265,7 @@ def _find(named: Dict[Tuple[str, str], str], kind: str, number: str) -> Optional
     if number[0].isalpha() and kind in ("Section", "Appendix"):
         return named.get((kind, number)) or named.get(("Appendix", number)) or named.get(("Section", number))
     # "Figure 3a" is a part of Figure 3.
-    return named.get((kind, number)) or named.get((kind, re.sub(r"(?<=\d)[A-Z]$", "", number)))
+    return named.get((kind, number)) or named.get((kind, whole(number)))
 
 
 def _references(body: List[Dict], captions: Dict[str, str]) -> Relations:
@@ -276,10 +276,9 @@ def _references(body: List[Dict], captions: Dict[str, str]) -> Relations:
             continue
         own = (element["id"], captions.get(element["id"]))
         seen = set()
-        for found in _MENTION_RE.finditer(element["text"]):
-            target = _find(named, *_key(found["kind"], found["number"]))
-            text = " ".join(found[0].split())
-            if element["type"] == "caption" and not element["text"][:found.start()].strip():
+        for start, kind, number, text in find_mentions(element["text"]):
+            target = _find(named, kind, number)
+            if element["type"] == "caption" and not element["text"][:start].strip():
                 continue  # its own name
             if target and target not in own and (target, text) not in seen:
                 seen.add((target, text))
