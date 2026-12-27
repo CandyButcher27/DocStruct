@@ -488,6 +488,9 @@ RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
 # Enough to fill RAG_MAX_WORDS. Evidence found in 6,000 words on held-out FinanceBench and UDA: 0.388
 # and 0.871 with 20 chunks, 0.603 and 0.924 with 100, 0.534 and 0.923 without the reranker.
 RERANK_CANDIDATES = 100
+# Held-out evidence within 6,000 words, word search to fusion: FinanceBench 0.534 to
+# 0.670, UDA 0.923 to 0.983, TAT-DQA 0.978 to 0.980, OHR-Bench 0.848 to 0.845.
+FUSION_CANDIDATES = 200
 # rag() fills a word budget, so it wants smaller chunks than a retriever that takes five.
 # Six sizes on four corpora, chosen on half the documents (notes.md Stage 45). On the other
 # half, recall at 2,000 words, 200/500 -> these: page 0.725 -> 0.824 on MMLongBench-Doc,

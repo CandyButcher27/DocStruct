@@ -1,6 +1,7 @@
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
 import docstruct
@@ -84,10 +85,66 @@ def test_rerank_keeps_the_matches_it_does_not_read(monkeypatch):
     assert len(docstruct.Rag([doc], rerank=True).search("sales", 50)) == 3
 
 
-def test_rerank_without_its_package_names_the_extra(monkeypatch):
+@pytest.mark.parametrize("option", ["rerank", "embeddings"])
+def test_missing_package_names_the_extra(monkeypatch, option):
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     with pytest.raises(ImportError, match=r"docstruct-rag\[retrieval\]"):
-        docstruct.Rag([_doc("text")], rerank=True)
+        docstruct.Rag([_doc("text")], **{option: True})
+
+
+def test_default_search_loads_no_model(monkeypatch):
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    assert docstruct.Rag([_doc("other", "sales")]).search("sales", 1)[0].text == "sales"
+
+
+@pytest.fixture
+def encoder(monkeypatch):
+    calls = []
+
+    class Encoder:
+        def encode(self, texts, show_progress_bar):
+            calls.append(texts)
+            vectors = {"income earned": [1, 0], "cash flow": [3, 4], "revenue": [1, 0], "sales": [1, 0]}
+            return np.array([vectors.get(text, [0, 1]) for text in texts])
+
+    monkeypatch.setattr("docstruct.search._load_encoder", Encoder)
+    return calls
+
+
+def test_embeddings_only_encode_chunks_once_when_needed(encoder):
+    texts = ["cash flow", "income earned"]
+    r = docstruct.Rag([_doc(*texts)], embeddings=True)
+    assert [p.text for p in r.search("revenue", 4)] == texts
+    assert encoder == []
+    for question in ("revenue", "sales"):
+        hit = r.search(question, 2)[0]
+        assert hit.text == "income earned"
+        assert hit.score == 1 / (docstruct.config.RRF_K + 1)
+    assert encoder == [texts, ["revenue"], ["sales"]]
+
+
+def test_fusion_keeps_ties_and_the_dense_tail(encoder, monkeypatch):
+    monkeypatch.setattr(docstruct.config, "FUSION_CANDIDATES", 1)
+    doc = _doc("sales report", "other text", "income earned", "cash flow", "last text")
+    hits = docstruct.Rag([doc], embeddings=True).search("sales", 9)
+    assert [p.text for p in hits] == ["income earned", "sales report", "cash flow", "other text", "last"]
+    assert hits[0].score == hits[1].score
+    assert hits[2].score == 0
+
+
+def test_rerank_reads_fused_candidates_and_keeps_the_rest(encoder, monkeypatch):
+    class Model:
+        def predict(self, pairs, **kwargs):
+            assert pairs == [("sales", "sales report"), ("sales", "income earned")]
+            return [0, 1]
+
+    monkeypatch.setattr("docstruct.search._load_reranker", Model)
+    monkeypatch.setattr(docstruct.config, "RERANK_CANDIDATES", 2)
+    doc = _doc("other text", "sales report", "income earned", "cash flow")
+    hits = docstruct.Rag([doc], embeddings=True, rerank=True).search("sales", 7)
+    assert [p.text for p in hits] == ["income earned", "sales report", "cash flow", "other"]
+    k = docstruct.config.RRF_K
+    assert hits[1].score == 1 / (k + 4) + 1 / (k + 1)
 
 
 def test_rag_makes_smaller_chunks_unless_told_otherwise(tmp_path):

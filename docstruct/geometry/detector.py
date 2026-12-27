@@ -197,20 +197,15 @@ def _is_two_line_title(first: _Line, last: _Line, below: _Line, column: _Line) -
     )
 
 
-def _is_numbered_title(line: _Line, above: _Line | None, below: _Line | None) -> bool:
+def _is_numbered_title(line: _Line) -> bool:
+    """A section number with its dot, in bold or italic: "B. Anarchical A-terms"."""
     face = (line.words[0].get("fontname") or "").lower()
     return (
         "." in line.text.split()[0]
         and numbering_depth(line.text) is not None
         and len(line.words) <= config.HEADER_RUN_MAX_WORDS
         and _WORD_RE.search(line.text) is not None
-        and (
-            line.bold or any(m in face for m in config.HEADER_ITALIC_MARKERS)
-            or re.match(r"^\d+(?:\.\d+)+\.\s", line.text) is not None
-            and line.text[-1:].isalnum()
-            and (above is None or above.bottom <= line.top)
-            and (below is None or line.bottom <= below.top)
-        )
+        and (line.bold or any(m in face for m in config.HEADER_ITALIC_MARKERS))
     )
 
 
@@ -399,7 +394,7 @@ def _group_lines_into_blocks(
             kind = "title"
         elif not read and kind == "body" and _is_styled_title(line, above, below, body_median, spaced):
             kind = "header"
-        elif not read and kind == "body" and separated and _is_numbered_title(line, above, below):
+        elif not read and kind == "body" and separated and _is_numbered_title(line):
             kind = "title"
         elif (
             not read and current and current["kind"] == "title" and not far
