@@ -3462,3 +3462,29 @@ TAT-DQA -0.001 and +0.001, MMLongBench 0.000 by page (-0.0003). No interval is c
 
 **Kept.** Two tuning papers lost seven right links together. Left: headings that run into the paragraph, and headings smaller than or as large as the text.
 
+## Stage 69 -- Fresh papers: a gain on sections that did not carry over (2026-12-27)
+
+**Why.** The 64 held-out papers had been scored after several changes, and they come from the same seven journals as the tuning papers.
+
+**What.** 60 papers from 2022 that no change had seen: 28 from those seven journals, 32 from seven others (Nucleic Acids Research, Sensors, JMIR Medical Informatics, BMJ Open, Heliyon,
+Royal Society Open Science, ACS Omega). JAMA Network Open refused the downloads. "Before" is commit 7c921bf, "after" has Stages 63 to 68. Docling ran without OCR, with our mention rule on its output.
+
+| F1 | Rules before | Rules after | Heron before | Heron after | Docling |
+|---|---|---|---|---|---|
+| Sections | 0.680 | 0.729 (+0.018 to +0.086) | 0.806 | 0.806 | 0.840 |
+| Captions | 0.812 | 0.830 (+0.003 to +0.037) | 0.853 | 0.855 | 0.906 |
+| Mentions | 0.733 | 0.873 (+0.075 to +0.218) | 0.748 | 0.883 (+0.072 to +0.211) | 0.950 |
+| Average | 0.742 | 0.811 | 0.803 | 0.848 | 0.899 |
+| Average, known journals | 0.769 | 0.875 | 0.838 | 0.893 | 0.915 |
+| Average, other journals | 0.721 | 0.761 | 0.776 | 0.815 | 0.887 |
+
+- The heading rule of Stage 68 lifts sections from 0.671 to 0.784 on the known journals and not at all on the others (0.687 before and after). Held-out papers of the same journals did not show this.
+- The caption rule of Stage 66 helps the known journals (0.857 to 0.888) and hardly the others (0.775 to 0.780). The mention rule of Stage 64 helps both.
+- Docling is ahead of Heron by 0.049 (0.021 to 0.085). "Level with Docling", as the README said after Stage 65, was true only of the 64 papers. The README now shows these 60.
+- Sensors is the worst journal: captions 0.42 against 0.89 for Docling, mentions 0.57 against 0.95 (five papers).
+
+**Robustness.** 1,000 more PDFs from the web, before and after: no crash, timeout or lack of memory. Words found 0.964 to 0.968, in seven right-to-left files 0.238 to 0.771. The 58 files with
+unreadable glyph codes did not improve, and one file fell from 0.909 to 0.885.
+
+**Rule from now on.** Hold out whole journals, not only papers.
+

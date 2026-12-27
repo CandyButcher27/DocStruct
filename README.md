@@ -148,9 +148,9 @@ It needs a 171 MB download and about 2 seconds a page on a laptop CPU. On labell
 
 | | Measure | Rules | With Heron |
 |---|---|---|---|
-| 64 research papers | paragraph in the right section, F1 | 0.778 | 0.847 |
-| | caption to its figure or table, F1 | 0.876 | 0.893 |
-| | "see Figure 3" to that figure, F1 | 0.938 | 0.938 |
+| 60 research papers | paragraph in the right section, F1 | 0.729 | 0.806 |
+| | caption to its figure or table, F1 | 0.830 | 0.855 |
+| | "see Figure 3" to that figure, F1 | 0.873 | 0.883 |
 | Magazines, newspapers | headings, F1 | 0.492 | 0.695 |
 | | captions, F1 | 0.244 | 0.567 |
 | Scanned letters, memos | headings, F1 | 0.401 | 0.581 |
@@ -165,9 +165,19 @@ On OHR-Bench, region Recall@5 fell from 0.808 to 0.796, while page MRR rose from
 and page recall within 1,000 words rose from 0.818 to 0.844. FinanceBench showed no clear change.
 Use Heron for document structure (sections, captions, headings). It does not reliably improve search.
 
-The rows below the papers were measured before the latest heading and caption rules. On the same 64 papers Docling reaches 0.835 for sections and 0.888 for captions: level with Heron. The rules are
-level with it on captions and behind on sections. On one
-4-core CPU, one paper at a time without OCR, 16 papers took 2.1 minutes with rules, 9.4 with Heron and 13.1 with Docling.
+The rows below the papers were measured before the latest heading and caption rules.
+
+**Docling links the parts of papers better.** Average F1 of the three kinds of links, on the same 60 papers. Docling
+does not link mentions itself, so our mention rule ran on its output:
+
+| Papers | Rules | With Heron | Docling |
+|---|---|---|---|
+| All 60 | 0.811 | 0.848 | **0.899** |
+| 28 from the 7 journals the rules were tuned on | 0.875 | 0.893 | **0.915** |
+| 32 from 7 other journals | 0.761 | 0.815 | **0.887** |
+
+DocStruct is faster: on one 4-core CPU, one paper at a time without OCR, 16 papers took 2.1 minutes with rules,
+9.4 with Heron and 13.1 with Docling.
 
 ### Kinds of documents
 
