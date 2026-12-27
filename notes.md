@@ -3314,3 +3314,27 @@ papers fell from 0.893 to 0.786. No labelled scan showed it, because the rule ne
 gained less than Heron, and so did correcting only the labels of our own blocks.
 
 **Kept, off by default.**
+
+## Stage 63 -- Right-to-left text and unmapped glyphs, found on random web PDFs (2026-12-27)
+
+**Why.** The first run on 1,000 random PDFs of the SafeDocs web corpus (12,087 pages) had no crash and no timeout, but 26 files shared under half of their
+words with pdfium's text. Two causes were ours: Arabic and Hebrew came out as seen on the page, with letters backwards, and glyphs without a Unicode
+mapping came out as "(cid:123)" where pdfium reads them.
+
+**What.** Lines with right-to-left characters are put in the order of reading by their bidi classes. Glyphs that pdfminer gives as "(cid:...)" take the
+character that pdfium has at the same place; without a match they stay as they were. Other pages take the old path.
+
+**Result.** 1,000 fresh files from ten other archives, share of pdfium's words found in our chunks:
+
+| Files | Number | Before | After |
+|---|---|---|---|
+| Mostly Arabic or Hebrew | 6 | 0.219 | 0.853 |
+| With "(cid:...)" in the text | 60 | 0.917 | 0.919 |
+| All others | 812 | 0.975 | 0.975 |
+
+No file got worse. Among the 812 others no word or chunk count changed. Six files are few, and one of them is still at 0.32.
+
+**Reliability.** Over both samples 1,999 of 2,000 files ended in chunks, an empty result or our own error; one ran out of 4 GB of memory. OCR was off, so scans were empty.
+
+**Kept.** Tried in the same round and not merged: joining letters set far apart. It glued real words and cost some files up to 44 points.
+
