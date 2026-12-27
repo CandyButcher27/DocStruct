@@ -37,6 +37,28 @@ def test_body_size_heading_changes_face_before_prose():
     assert _kinds(lines) == [("body", 3)]
 
 
+def test_slightly_larger_face_over_tightly_set_prose():
+    lines = [_line(0, 8.5), _line(1, 8), _line(2, 8)]
+    for line, text in zip(lines, ["Sample preparation", "We collected samples from the field", "throughout the year."]):
+        line.text = text
+        line.words = [{"fontname": "Serif"} for _ in text.split()]
+    assert _kinds(lines) == [("body", 3)]
+    for word in lines[0].words:
+        word["fontname"] = "Sans"
+    assert _kinds(lines) == [("header", 1), ("body", 2)]
+
+
+def test_larger_heading_keeps_lowercase_continuation_in_same_face():
+    lines = [_line(0, 11), _line(1, 11), _line(2, 8)]
+    for line, text in zip(lines, ["Variation in the timing of", "seasonal changes", "We observed changes over time."]):
+        line.text = text
+        line.words = [{"fontname": "Sans" if line.size == 11 else "Serif"} for _ in text.split()]
+    assert _kinds(lines) == [("header", 2), ("body", 1)]
+    for word in lines[1].words:
+        word["fontname"] = "Serif"
+    assert _kinds(lines) == [("body", 3)]
+
+
 def _scan(*rows):
     return [
         _Line([{"drawn": None}] * len(text.split()), 72, 300, top, top + 10, size, False, text)

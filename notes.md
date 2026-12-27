@@ -3434,3 +3434,31 @@ for +0.02 on both financial sets, so the default stays.
 
 **Kept.** The repair of the reranker.
 
+## Stage 68 -- Larger headings in their own typeface (2026-12-27)
+
+**Why.** With rules only, 0.685 of the section links of 69 tuning papers were right (F1), with the layout model 0.854. Of 632 links that only the model got, 553 were headings the rules
+missed. 499 of these were set larger than the text and 294 ran over more than one line; the counts overlap.
+
+**What.** One rule: lines that are larger than the text, share one typeface and size, and stand above smaller text in another typeface are one heading. It uses the limits that were already there.
+
+**Result.** F1 of `section_of`. Intervals: 95%, papers resampled.
+
+| Papers | Rules before | Rules after | Heron before | Heron after |
+|---|---|---|---|---|
+| 69 tuning papers | 0.685 | 0.789 | | |
+| 64 held-out papers | 0.678 | 0.778 (+0.064 to +0.142) | 0.845 | 0.847 |
+
+Captions and mentions stay level. Docling has 0.835, so the rules are still behind it (-0.082 to -0.031).
+
+| Other checks | Before | After |
+|---|---|---|
+| 900 labelled layout pages, headings | 0.712 | 0.722 (+0.003 to +0.017) |
+| The same pages, headers and footers | 0.700 | 0.699 (-0.003 to 0.000) |
+
+Forms and table pages do not change.
+
+**Search.** Chunks differ in 155 of 648 documents. Recall@5, change by text and by page: OHR-Bench +0.001 and 0.000, FinanceBench 0.000 and 0.000, UDA -0.001 and +0.001,
+TAT-DQA -0.001 and +0.001, MMLongBench 0.000 by page (-0.0003). No interval is clear of zero on the lower side.
+
+**Kept.** Two tuning papers lost seven right links together. Left: headings that run into the paragraph, and headings smaller than or as large as the text.
+
