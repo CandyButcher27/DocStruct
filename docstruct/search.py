@@ -77,13 +77,16 @@ class Passage:
 class Rag:
     """Parsed documents with a word index over their chunks.
 
+    ``embeddings`` combines word matches with matches by meaning.
     ``rerank`` reads the best matches again with a small local model
     (``config.RERANK_MODEL``), downloaded on first use. It takes seconds instead
     of milliseconds on a CPU, and helps on some collections and hurts on others.
     """
 
-    def __init__(self, documents: Sequence[Document], rerank: bool = False):
+    def __init__(self, documents: Sequence[Document], rerank: bool = False, embeddings: bool = False):
         self._reranker = _load_reranker() if rerank else None
+        self._encoder = _load_encoder() if embeddings else None
+        self._vectors = None
         self.documents = list(documents)
         self._chunks = [(d.path, c) for d in self.documents for c in d.chunks if c.content.strip()]
         if not self._chunks:
@@ -109,6 +112,24 @@ class Rag:
         """Every chunk as a dictionary, see :meth:`docstruct.document.Document.records`."""
         return [record for document in self.documents for record in document.records()]
 
+    def _fuse(self, question, ranked):
+        import numpy as np
+
+        if self._vectors is None:
+            texts = [chunk.content for _, chunk in self._chunks]
+            vectors = self._encoder.encode(texts, show_progress_bar=False)
+            self._vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+        query = self._encoder.encode([question], show_progress_bar=False)[0]
+        dense = np.argsort(-(self._vectors @ query), kind="stable").tolist()
+        limit = config.FUSION_CANDIDATES
+        scores = defaultdict(float)
+        for order in (dense[:limit], [i for i, _ in ranked[:limit]]):
+            for pos, i in enumerate(order, 1):
+                scores[i] += 1.0 / (config.RRF_K + pos)
+        fused = sorted(scores.items(), key=lambda item: -item[1])
+        fused.extend((i, 0.0) for i in dense[limit:] if i not in scores)
+        return fused
+
     def _rank(self, question: str) -> Dict[int, float]:
         scores: Dict[int, float] = defaultdict(float)
         for word in tokens(question):
@@ -117,18 +138,23 @@ class Rag:
             for i, weight in found.items():
                 scores[i] += rarity * weight
         ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+        if self._encoder is not None:
+            ranked = self._fuse(question, ranked)
         if self._reranker is not None and ranked:
             top = [i for i, _ in ranked[: config.RERANK_CANDIDATES]]
             pairs = [(question, self._chunks[i][1].content) for i in top]
             relevance = self._reranker.predict(pairs, show_progress_bar=False)
             best = sorted(zip(top, map(float, relevance)), key=lambda item: (-item[1], item[0]))
+            if self._encoder is not None:
+                fusion = dict(ranked[:len(top)])
+                best = [(i, fusion[i]) for i, _ in best]
             return dict(best + ranked[len(top):])
         return dict(ranked)
 
     def search(self, question: str, max_words: int = config.RAG_MAX_WORDS) -> List[Passage]:
         """Best passages first, ``max_words`` words in total.
 
-        Text that fits is returned whole, in reading order. When no word of the question
+        Text that fits is returned whole, in reading order. Without embeddings, when no word of the question
         occurs, as in "summarise this", the result is the start of the text.
         """
         if sum(self._words) <= max_words:
@@ -156,21 +182,31 @@ class Rag:
         return llm(self.prompt(question, max_words))
 
 
-def _load_reranker():
+def _transformers(option):
     try:
-        from sentence_transformers import CrossEncoder
+        import sentence_transformers
     except ImportError as exc:
-        raise ImportError('rerank=True needs: pip install "docstruct-rag[retrieval]"') from exc
-    return CrossEncoder(config.RERANK_MODEL, max_length=512)
+        raise ImportError(f'{option}=True needs: pip install "docstruct-rag[retrieval]"') from exc
+    return sentence_transformers
 
 
-def rag(pdf: Union[str, Path, Sequence[Union[str, Path]]], *, rerank: bool = False, **options) -> Rag:
+def _load_reranker():
+    return _transformers("rerank").CrossEncoder(config.RERANK_MODEL, max_length=512)
+
+
+def _load_encoder():
+    return _transformers("embeddings").SentenceTransformer(config.EMBEDDING_MODEL)
+
+
+def rag(
+    pdf: Union[str, Path, Sequence[Union[str, Path]]], *, rerank: bool = False, embeddings: bool = False, **options
+) -> Rag:
     """Parse one PDF, or a list of them, and make it searchable.
 
     Chunks are smaller than those of :func:`docstruct.parse` (``config.RAG_CHUNKS``), so
-    more places in the document fit in the prompt. ``rerank`` is explained at :class:`Rag`;
-    other ``options`` are those of :func:`docstruct.parse`.
+    more places in the document fit in the prompt. See :class:`Rag` for ``rerank`` and ``embeddings``.
+    Other ``options`` are those of :func:`docstruct.parse`.
     """
     options["config"] = {**config.RAG_CHUNKS, **(options.get("config") or {})}
     paths = [pdf] if isinstance(pdf, (str, os.PathLike)) else pdf
-    return Rag([parse(path, **options) for path in paths], rerank)
+    return Rag([parse(path, **options) for path in paths], rerank, embeddings)
