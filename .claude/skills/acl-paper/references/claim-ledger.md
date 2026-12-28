@@ -15,7 +15,7 @@ brings it back for `scripts/review_summary.py`, `budget_compare.py` and `make_pa
 
 Source: `reports/ohr_results_{span,page,region}.json`, prose tables in
 `reports/ohr_report_{span,page,region}.md`.
-Protocol: 95 born-digital documents, **3,558** human-authored questions, seven
+Protocol: 95 born-digital documents, **3,558** questions (written by GPT-4o, checked by the OHR-Bench authors), seven
 chunkers, top-5, one fixed embedder. The three runs share identical chunks
 (`n_chunks` and `mean_chunk_words` are equal across modes; chunking came from a warm
 cache and only scoring changed), so the relevance rule is the only variable.

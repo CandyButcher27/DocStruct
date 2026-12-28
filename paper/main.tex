@@ -1,5 +1,5 @@
 % =====================================================================
-% DocStruct --- draft 5, 2026-09-03. Narrative rewrite on the ACL 2023 template.
+% DocStruct --- draft 5, corrected 2026-12-29. Narrative rewrite on the ACL 2023 template.
 %
 % Compile: pdflatex main && bibtex main && pdflatex main && pdflatex main
 %
@@ -51,7 +51,7 @@
 \maketitle
 
 \begin{abstract}
-PDF documents encode information through both text and spatial layout, but conventional extraction loses the layout before the text reaches a retrieval system: columns interleave, tables fragment, and sections mix during chunking. We present \ds{}, a deterministic chunking engine that recovers layout first. A geometry-based detector finds structural blocks, which are ordered and used to rebuild the heading hierarchy before any chunk is cut; an optional vision detector can add block proposals. No language model runs on this path, so the same PDF always yields the same chunks. On 3{,}558 human-written questions over 95 documents, \ds{} ranks first among seven model-free chunkers under two relevance rules and sixth of eight systems under a third, on identical chunks. LumberChunker, which asks a language model where each chunk should end, ties \ds{} under one rule and beats it under the other two, at the cost of about 9{,}500 model calls and chunks that differ between runs. Chunk size predicts the ranking under the third rule almost perfectly, and the vision detector adds no measurable retrieval gain.
+PDF documents encode information through both text and spatial layout, but conventional extraction loses the layout before the text reaches a retrieval system: columns interleave, tables fragment, and sections mix during chunking. We present \ds{}, a deterministic chunking engine that recovers layout first. A geometry-based detector finds structural blocks, which are ordered and used to rebuild the heading hierarchy before any chunk is cut. No language model runs on this path, so the same PDF always yields the same chunks. On 3{,}558 questions over 95 documents, written by GPT-4o and checked by the benchmark's authors, \ds{} ranks first among seven model-free chunkers under two relevance rules and sixth of eight systems under a third, on identical chunks. LumberChunker, which asks a language model where each chunk should end, ties \ds{} under one rule and beats it under the other two, at the cost of about 9{,}500 model calls and chunks that differ between runs. Chunk size predicts the ranking under the third rule almost perfectly, and a vision detector we tested added no measurable retrieval gain, so we removed it.
 \end{abstract}
 
 % =====================================================================
@@ -62,7 +62,7 @@ When we open an academic paper in a PDF viewer, we can view its two columns neat
 
 There are two broad approaches to this problem. The first is to accept this loss of structure and use simple, cheap, and repeatable splitting methods. The second is to introduce contextual methods that determine where topics or semantic boundaries change, such as language-model-based approaches \citep{duarte2024lumberchunker}, or methods that cluster sentence embeddings based on semantic similarity \citep{smith2024chunking}. The first approach can lose information because it does not account for the natural flow of the document and may split sentences, paragraphs, or related ideas across different chunks. The second approach provides greater contextual awareness, but introduces additional computational and operational costs. It may require external model calls, tie the pipeline to a particular model or version, and introduce variability in the resulting chunks.
 
-\ds{} takes a third approach by recovering document structure before performing chunking. In born-digital PDFs, much of the information needed to reconstruct this structure is available through the document geometry, including font properties, ruling lines, whitespace, and the positions of text elements. \ds{} uses geometry-based methods to identify blocks on each page and can optionally incorporate proposals from a vision model. These signals are then reconciled before the blocks are arranged into a reader-oriented order. The pipeline subsequently extracts text and tables, reconstructs the document's heading hierarchy, and generates chunks only after this structure has been established (Figure~\ref{fig:pipeline}). Each resulting chunk retains information about its page, position in reading order, block type, and associated headings.
+\ds{} takes a third approach by recovering document structure before performing chunking. In born-digital PDFs, much of the information needed to reconstruct this structure is available through the document geometry, including font properties, ruling lines, whitespace, and the positions of text elements. \ds{} uses geometry-based methods to identify blocks on each page and arranges them into a reader-oriented order. The pipeline subsequently extracts text and tables, reconstructs the document's heading hierarchy, and generates chunks only after this structure has been established (Figure~\ref{fig:pipeline}). Each resulting chunk retains information about its page, position in reading order, block type, and associated headings.
 
 Keeping language models off the parsing path makes the pipeline deterministic, and its core needs no network or GPU.
 
@@ -72,9 +72,9 @@ We evaluate \ds{} using three relevance criteria: whether the chunk directly con
 This work makes three main contributions:
 
 \begin{enumerate}\itemsep2pt
-\item A deterministic, layout-aware chunking pipeline. \ds{} reconstructs document structure before chunking, combining geometry-based layout analysis, reading-order reconstruction, and hierarchy-aware chunk assembly, with an optional vision detector. Each chunk retains its section path, page, reading-order position, and structural type (\S\ref{sec:method}).
+\item A deterministic, layout-aware chunking pipeline. \ds{} reconstructs document structure before chunking, combining geometry-based layout analysis, reading-order reconstruction, and hierarchy-aware chunk assembly. Each chunk retains its section path, page, reading-order position, and structural type (\S\ref{sec:method}).
 
-\item An evaluation on three protocols against seven baselines, including a layout-aware converter and an LLM-guided chunker: retrieval on 3{,}558 human-written questions with budget-matched controls, agreement with publisher section boundaries across 134 papers, and a two-process reproducibility check (\S\ref{sec:results}).
+\item An evaluation on three protocols against seven baselines, including a layout-aware converter and an LLM-guided chunker: retrieval on 3{,}558 author-checked questions with budget-matched controls, agreement with publisher section boundaries across 134 papers, and a two-process reproducibility check (\S\ref{sec:results}).
 
 \item An analysis of how relevance definitions affect chunker evaluation. With chunks and retriever fixed, \ds{} moves from second to sixth of eight, and chunk size predicts the page-rule ranking almost perfectly ($\rho=-0.95$) while barely relating to the other two (\S\ref{sec:inversion}).
 \end{enumerate}
@@ -85,7 +85,7 @@ This work makes three main contributions:
 
 \subsection{PDF Structure Recovery}
 
-Much prior work recovers the structure of PDF documents and measures the fidelity of the result. OmniDocBench \citep{ouyang2025omnidocbench} and READoc \citep{li2025readoc}, for example, evaluate text, table, and reading-order extraction, while Docling \citep{auer2024docling} provides a practical document-conversion pipeline built around similar structural representations. \ds{} works downstream of this parsing problem and uses the recovered layout to build retrieval chunks. Its optional vision component also draws on established document-layout analysis methods and models trained on datasets such as DocLayNet \citep{pfitzmann2022doclaynet}.
+Much prior work recovers the structure of PDF documents and measures the fidelity of the result. OmniDocBench \citep{ouyang2025omnidocbench} and READoc \citep{li2025readoc}, for example, evaluate text, table, and reading-order extraction, while Docling \citep{auer2024docling} provides a practical document-conversion pipeline built around similar structural representations. \ds{} works downstream of this parsing problem and uses the recovered layout to build retrieval chunks. The vision detector we tested (\S\ref{sec:cost}) was trained on DocLayNet \citep{pfitzmann2022doclaynet}.
 
 \subsection{Retrieval-Oriented Chunking}
 
@@ -93,7 +93,7 @@ A second line of work studies how extracted text should be divided for retrieval
 
 \subsection{Evaluating Chunking}
 
-The evaluation of chunking systems presents a separate challenge because the definition of a relevant chunk can itself affect the measured result. \citet{elbachyr2026empirical} evaluate parser and chunker combinations for question answering, while OHR-Bench \citep{zhang2025ocrhindersrag} provides the human-annotated corpus used in our retrieval evaluation. These approaches evaluate relevance using a particular criterion. We extend this evaluation setting by comparing multiple relevance definitions and by adding structure-based evaluation using section-boundary agreement metrics such as Pk \citep{beeferman1999statistical} and WindowDiff \citep{pevzner2002critique}. This allows us to separate retrieval relevance from the structural quality of the chunks and examine how the choice of relevance criterion affects chunker rankings.
+The evaluation of chunking systems presents a separate challenge because the definition of a relevant chunk can itself affect the measured result. \citet{elbachyr2026empirical} evaluate parser and chunker combinations for question answering, while OHR-Bench \citep{zhang2025ocrhindersrag} provides the annotated corpus used in our retrieval evaluation. These approaches evaluate relevance using a particular criterion. We extend this evaluation setting by comparing multiple relevance definitions and by adding structure-based evaluation using section-boundary agreement metrics such as Pk \citep{beeferman1999statistical} and WindowDiff \citep{pevzner2002critique}. This allows us to separate retrieval relevance from the structural quality of the chunks and examine how the choice of relevance criterion affects chunker rankings.
 
 % =====================================================================
 \section{Methodology}
@@ -109,11 +109,10 @@ The evaluation of chunking systems presents a separate challenge because the def
  ar/.style={-{Latex[length=2mm]}, line width=0.5pt},
  lbl/.style={font=\scriptsize\itshape, inner sep=1.5pt, fill=white},
 ]
-% --- row A: evidence and reconciliation
+% --- row A: layout
 \node[term] (pdf) at (1.1, 0) {PDF};
-\node[box]  (geo) at (5.3, 0.95) {geometry detector\\[1pt]{\scriptsize\color{black!60} fonts, ruling lines, gaps}};
-\node[box]  (vis) at (5.3,-0.95) {vision detector \emph{(opt.)}\\[1pt]{\scriptsize\color{black!60} YOLOv8, DocLayNet}};
-\node[box]  (fuse) at (9.9, 0) {fusion\\[1pt]{\scriptsize\color{black!60} match by overlap}};
+\node[box]  (geo) at (5.5, 0) {geometry detector\\[1pt]{\scriptsize\color{black!60} fonts, ruling lines, gaps}};
+\node[box]  (fuse) at (9.9, 0) {deduplication\\[1pt]{\scriptsize\color{black!60} by overlap}};
 \node[box]  (order) at (14.3, 0) {reading order\\[1pt]{\scriptsize\color{black!60} column-aware sweep}};
 
 % --- row B: content and assembly
@@ -122,10 +121,8 @@ The evaluation of chunking systems presents a separate challenge because the def
 \node[box, text width=24mm] (asm) at (10.6, -3.9) {chunk assembly\\[1pt]{\scriptsize\color{black!60} boundaries, size floor}};
 \node[term] (out) at (14.5, -3.9) {\texttt{Chunk[]}};
 
-\draw[ar] (pdf.east) -- ++(0.35,0) |- (geo.west);
-\draw[ar] (pdf.east) -- ++(0.35,0) |- (vis.west);
-\draw[ar] (geo.east) -- ++(0.35,0) |- (fuse.west);
-\draw[ar] (vis.east) -- ++(0.35,0) |- (fuse.west);
+\draw[ar] (pdf) -- (geo);
+\draw[ar] (geo) -- (fuse);
 \draw[ar] (fuse) -- node[lbl,above] {\upshape\texttt{Block[]}} (order);
 \draw[ar] (order.south) -- ++(0,-1.35)
  node[lbl, above, pos=0.9, xshift=-8mm] {ordered blocks}
@@ -133,17 +130,10 @@ The evaluation of chunking systems presents a separate challenge because the def
 \draw[ar] (extr) -- node[lbl,above] {with content} (hier);
 \draw[ar] (hier) -- node[lbl,above] {\upshape\texttt{SectionPath}} (asm);
 \draw[ar] (asm)  -- (out);
-
-\node[draw=black!35, dashed, rounded corners=3pt, inner sep=6pt,
- fit=(geo)(vis), label={[font=\scriptsize\itshape, color=black!60]above:layout evidence}]
-      (evbox) {};
 \end{tikzpicture}
-\caption{The \ds{} pipeline. The two detectors read the same page through
-disjoint evidence and never see each other's output; all reconciliation happens
-in fusion. The label on each arrow names the object handed downstream, and each
-stage receives a richer object than the one before it. The vision detector is
-off by default and every result outside \S\ref{sec:cost} runs without it; with
-it, we call the system \dsv{}. Only that detector calls a model.}
+\caption{The \ds{} pipeline. The label on each arrow names the object handed
+downstream, and each stage receives a richer object than the one before it. No
+stage calls a model.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -151,9 +141,8 @@ it, we call the system \dsv{}. Only that detector calls a model.}
 \centering
 \includegraphics[width=0.90\textwidth]{pipeline.pdf}
 \caption{The same path on a real page. (a) the input page as the PDF stores it;
-(b) the blocks after fusion, coloured by type, with the count both detectors
-agreed on; (c) the reading order the pipeline infers, drawn as a line through
-the block centres, and the four chunks it cuts.}
+(b) the detected blocks, coloured by type; (c) the reading order the pipeline infers, drawn as a line through
+the block centres, and the chunks it cuts.}
 \label{fig:realpage}
 \end{figure*}
 
@@ -162,16 +151,12 @@ the block centres, and the four chunks it cuts.}
 \subsection{Finding the Blocks}
 \label{sec:detect}
 
-\ds{} has two block detectors, the second optional. The first is geometry-based and operates directly on PDF primitives, including text positions, font properties, ruling lines, and whitespace. These signals are used to group text into lines and blocks and to identify structural elements such as headings, tables, figures, and captions.
+The block detector is geometry-based and operates directly on PDF primitives, including text positions, font properties, ruling lines, and whitespace. These signals are used to group text into lines and blocks and to identify structural elements such as headings, tables, figures, and captions.
 
-The second detector is a YOLOv8 model trained on DocLayNet \citep{pfitzmann2022doclaynet}. It operates on a rendered image of each page and independently proposes regions based on visual appearance. The two detectors therefore provide complementary views of the page: geometry captures information explicitly available in the PDF, while vision can identify structures that leave little or no geometric trace, such as borderless tables.
-
-\subsection{Fusion and Reading Order}
+\subsection{Reading Order}
 \label{sec:fusion}
 
-The two sets of detected regions are reconciled using bounding-box overlap. Matching regions are merged, while regions detected by only one detector are retained. This allows, for example, a borderless table identified by the vision detector to survive even when the geometry-based detector cannot detect it.
-
-The resulting blocks are then ordered by page layout. For pages with multiple columns, \ds{} identifies column bands from horizontal gaps between blocks and reads each band from top to bottom. Captions are associated with nearby figures or tables. Page-level orders are then combined into a document-wide reading order.
+Where two detected blocks overlap, the more confident one is kept. The resulting blocks are then ordered by page layout. For pages with multiple columns, \ds{} identifies column bands from horizontal gaps between blocks and reads each band from top to bottom. Captions are associated with nearby figures or tables. Page-level orders are then combined into a document-wide reading order.
 
 \subsection{Extracting Text and Tables}
 \label{sec:extract}
@@ -195,7 +180,7 @@ To avoid producing short chunks around headings, a heading does not close the cu
 
 We compare \ds{} with seven chunkers: PyMuPDF4LLM, Unstructured, LangChain's recursive splitter, LlamaIndex's sentence and semantic splitters, Docling \citep{auer2024docling} with its hybrid chunker, the closest layout-aware system, and LumberChunker \citep{duarte2024lumberchunker}. For LumberChunker we use the original prompt and 550-token window over PyMuPDF text blocks, with Gemini 3.5 Flash-Lite at temperature 0; the corpus took about 9{,}500 calls. Every system reads the text layer with OCR off and goes through the same retrieval harness, so only the chunking method varies, and all OHR-Bench numbers come from one software install. Chunks are indexed using both BM25 \citep{robertson2009bm25} and embeddings from \texttt{all-MiniLM-L6-v2} \citep{reimers2019sbert}, with the rankings combined using reciprocal rank fusion at $k{=}60$ \citep{cormack2009rrf}. The retriever returns the top five chunks per question, and performance is measured using mean reciprocal rank (MRR) with bootstrap confidence intervals and paired bootstrap significance tests \citep{efron1993bootstrap}.
 
-We use three complementary datasets. OHR-Bench \citep{zhang2025ocrhindersrag} provides the primary retrieval evaluation, containing 95 born-digital documents and 3{,}558 human-written questions with annotated evidence. For structural evaluation, we use 134 papers from PubMed Central together with their publisher-provided JATS XML, fetched through Europe PMC \citep{europepmc}, allowing chunk boundaries to be compared against the original section structure without involving a retriever. FinanceBench \citep{islam2023financebench} is evaluated separately to determine whether the retrieval protocol is suitable for financial question answering (\S\ref{sec:financebench}).
+We use three complementary datasets. OHR-Bench \citep{zhang2025ocrhindersrag} provides the primary retrieval evaluation, containing 95 born-digital documents and 3{,}558 questions with annotated evidence, which GPT-4o wrote from the page content and the benchmark's authors checked. For structural evaluation, we use 134 papers from PubMed Central together with their publisher-provided JATS XML, fetched through Europe PMC \citep{europepmc}, allowing chunk boundaries to be compared against the original section structure without involving a retriever. FinanceBench \citep{islam2023financebench} is evaluated separately to determine whether the retrieval protocol is suitable for financial question answering (\S\ref{sec:financebench}).
 
 Retrieval relevance is measured using three criteria. Under the \textbf{span} rule, a chunk is relevant if it contains the gold answer sentence. Under the \textbf{region} rule, it is relevant if its overlap coefficient with the annotated evidence (shared words over the smaller of the two) is at least $0.7$, a value we fixed before scoring any system. Under the \textbf{page} rule, it is relevant if it comes from the annotated page. All three rules are applied to the same retrieved chunks, allowing the effect of the relevance definition itself to be isolated.
 
@@ -211,7 +196,7 @@ We additionally evaluate structural recovery using Pk \citep{beeferman1999statis
 \begin{table}[t]
 \centering
 \small
-\caption{OHR-Bench: 95 documents, 3{,}558 human-written questions, eight
+\caption{OHR-Bench: 95 documents, 3{,}558 questions, eight
 chunkers, MRR under three relevance rules on \emph{identical chunks}. Rank in
 parentheses; best MRR per rule in bold. Ctx is the number of context words
 returned per query (top five chunks). LumberChunker calls a language model.}
@@ -264,7 +249,7 @@ The retrieval advantage comes mainly from law and manuals: \ds{} has the best sp
 \small
 \caption{Section-boundary agreement with publisher-written JATS gold on 134
 PubMed Central papers. Pk and WindowDiff are error rates; lower is better.
-Docling and LumberChunker were scored later, on the 122 papers with locatable gold, where \ds{} scores $0.424$ and $0.345$.}
+Docling and LumberChunker were scored later, on the 122 papers with locatable gold, where \ds{} scores $0.424$ and $0.345$. \dsv{} adds the vision detector of \S\ref{sec:cost}.}
 \label{tab:sections}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lcccr@{}}
@@ -297,13 +282,13 @@ We parse all 95 OHR-Bench documents twice in independent processes and compare e
 \subsection{Failure Analysis}
 \label{sec:cost}
 
-The vision detector does not produce a measurable retrieval improvement on OHR-Bench: \dsv{} changes MRR by $+0.0012$ under span ($p=0.80$) and $+0.0090$ under region ($p=0.12$), and it scores worse on section boundaries while running slower. The one place it changes the output is borderless tables: on a single SEC filing (3M's 2018 10-K) it finds 122 tables where geometry finds 4. That is a detection count, not a retrieval result, so \ds{} runs without the detector.
+We tested a second detector, a YOLOv8 model trained on DocLayNet that proposes blocks from a rendered image of each page, merged with the geometry blocks by overlap; \dsv{} is \ds{} with it. It does not produce a measurable retrieval improvement on OHR-Bench: \dsv{} changes MRR by $+0.0012$ under span ($p=0.80$) and $+0.0090$ under region ($p=0.12$), and it scores worse on section boundaries while running slower. The one place it changes the output is borderless tables: on a single SEC filing (3M's 2018 10-K) it finds 122 tables where geometry finds 4. That is a detection count, not a retrieval result, so we removed the detector.
 
 \ds{} also uses more retrieval context than the smallest baselines: 2{,}328 words per query against 556 for Unstructured, a $4.2\times$ larger context bill. Its word coverage is $0.964$ against $1.000$ for LangChain, and its duplication rate of $1.13$ is the second highest of the eight systems, after Docling's $1.15$. LumberChunker's lead costs about 9{,}500 model calls on this corpus and ties the chunks to a hosted model.
 
 Finally, we do not report a FinanceBench leaderboard.
 \label{sec:financebench}
-A pilot on two 10-K filings and seven questions scored MRR $0$ for both systems we ran. We checked the harness first. Each question has a chunk whose region overlap with the evidence is $0.990$ or $1.000$, and the retriever does rank it, at positions 42 to 299 under three different encoders, so the scoring works and the evidence sits outside the top five. The questions are analyst prompts with little word overlap with their evidence, the evidence is a numeric table, and one filing yields 729 to 1{,}176 chunks. \citet{elbachyr2026empirical} reach MRR $0.700$--$0.844$ on these filings with a different retriever and page-level gold. The same weakness appears on OHR-Bench as table-sourced questions, where every system scores between $0.18$ and $0.31$ span MRR and only $35.7\%$ of the table evidence appears in the raw text at all. Two untested changes target it: header--value serialisation of table rows, implemented behind a default-off flag, and the vision detector's borderless-table proposals.
+A pilot on two 10-K filings and seven questions scored MRR $0$ for both systems we ran. We checked the harness first. Each question has a chunk whose region overlap with the evidence is $0.990$ or $1.000$, and the retriever does rank it, at positions 42 to 299 under three different encoders, so the scoring works and the evidence sits outside the top five. The questions are analyst prompts with little word overlap with their evidence, the evidence is a numeric table, and one filing yields 729 to 1{,}176 chunks. \citet{elbachyr2026empirical} reach MRR $0.700$--$0.844$ on these filings with a different retriever and page-level gold. The same weakness appears on OHR-Bench as table-sourced questions, where every system scores between $0.18$ and $0.31$ span MRR and only $35.7\%$ of the table evidence appears in the raw text at all. Two untested changes target it: header--value serialisation of table rows, implemented behind a default-off flag, and better detection of borderless tables.
 
 % =====================================================================
 \section{Conclusion}
@@ -321,16 +306,16 @@ The broader finding is about evaluation itself: chunker rankings depend on how r
 
 \paragraph{Context budget and baselines.} At $k{=}5$ \ds{} returns about four times more context per query than Unstructured. Raising the baselines' top-$k$ leaves our lead in place; enlarging their chunks removes the span lead and keeps the region lead (\S\ref{sec:inversion}). Neither control scores the page rule, and the enlarged LangChain and LlamaIndex chunks overshoot our budget. LumberChunker's numbers come from one run of one model, and a different model or run would give different chunks.
 
-\paragraph{Parse fidelity.} We do not evaluate PDF parsing fidelity with benchmarks such as OmniDocBench or READoc; our structural evaluation instead measures agreement with publisher-provided section boundaries. We report no layout detection accuracy: our two annotated documents were drafted from the pipeline's output, so a score would favour \ds{}, and DocLayNet is the vision detector's training data.
+\paragraph{Parse fidelity.} We do not evaluate PDF parsing fidelity with benchmarks such as OmniDocBench or READoc; our structural evaluation instead measures agreement with publisher-provided section boundaries. We report no layout detection accuracy: our two annotated documents were drafted from the pipeline's output, so a score would favour \ds{}, and the vision detector we tested was trained on DocLayNet.
 
-\paragraph{Chunking and fusion parameters.} The 200/500-word bounds were first chosen on an internal corpus whose annotations we later found unreliable; the re-sweep in \S\ref{sec:inversion} finds them within noise on retrieval and slightly behind smaller minimums on section boundaries. The fusion overlap threshold has not been ablated; fusion is inactive in the default, geometry-only configuration.
+\paragraph{Chunking parameters.} The 200/500-word bounds were first chosen on an internal corpus whose annotations we later found unreliable; the re-sweep in \S\ref{sec:inversion} finds them within noise on retrieval and slightly behind smaller minimums on section boundaries.
 
 \paragraph{Computational cost.} Three long financial filings exceeded the 30-minute parse limit in the determinism evaluation.
 
 % =====================================================================
 \section*{Ethics Statement}
 
-All three corpora are public and are fetched by script instead of redistributed. None involves human subjects or personal data beyond published author lists. The parse pipeline calls no language model, so its cost is local CPU time. Model use in the project is limited to the optional vision detector and the LumberChunker baseline, which calls a hosted model. We report our losses in the main text.
+All three corpora are public and are fetched by script instead of redistributed. None involves human subjects or personal data beyond published author lists. The parse pipeline calls no language model, so its cost is local CPU time. Model use in the project is limited to the vision detector we tested, the embedding models used for retrieval and the LumberChunker baseline, which calls a hosted model. We report our losses in the main text.
 
 % =====================================================================
 \section*{Acknowledgements}
