@@ -24,7 +24,8 @@ import numpy as np
 from docstruct import config
 from docstruct.chunking.hierarchy_builder import numbering_depth
 from docstruct.extraction.table_extractor import find_tables
-from docstruct.geometry.columns import group_rows, split_regions
+from docstruct.geometry.columns import group_rows
+from docstruct.geometry.labels import LabelRegion, label_regions
 from docstruct.geometry.tables import find_banded_tables, find_text_tables
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
@@ -914,7 +915,13 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     # A region is a list of rows and, between them, the boxes of unruled tables.
     em = statistics.median(w["bottom"] - w["top"] for w in words) if words else 0.0
     regions: List[List[Any]] = []
-    for region in split_regions(words, rules, grids):
+    labels = {}
+    for region in label_regions(words, rules, grids, table_boxes, page, em):
+        if isinstance(region, LabelRegion):
+            box = _words_bbox(region.words, page)
+            labels[id(box)] = region.grid
+            regions.append([box])
+            continue
         parts: List[Any] = []
         done = 0
         rows = group_rows(region)
@@ -1006,7 +1013,10 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     for part in flow:
         if isinstance(part, BoundingBox):
             label = "caption" if id(part) in emitted else "table"
+            if id(part) in labels and labels[id(part)] is None:
+                label = "header"
             _add(label, part, config.GEOMETRY_CONFIDENCE[label], order)
+            proposals[-1].label_grid = labels.get(id(part))
             order += 1
             continue
         for block in _group_lines_into_blocks(part, body_median, median_line_height, page.height):

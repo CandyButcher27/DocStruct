@@ -276,7 +276,7 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
             table, between = block, []
             continue
         rows, lines = block.table_data, (block.text or "").splitlines()
-        skip = table.header_rows or 1
+        skip = 1 if table.header_rows is None else table.header_rows
         if rows[:skip] != table.table_data[:skip] or any(
             s["row"] < skip < s["row"] + s["rows"] for s in block.table_spans or ()
         ):
@@ -291,6 +291,10 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
         if table.parts is None:
             table.parts = [_part(table, len((table.text or "").splitlines()))]
         table.parts.append(_part(block, len(lines)))
+        if table.is_label_table and block.is_label_table and _cols(rows) == 2 and not rows[0][0]:
+            label, value = table.table_data[-1]
+            table.table_data = table.table_data[:-1] + [[label, "\n".join(filter(None, [value, rows[0][1]]))]]
+            rows = rows[1:]
         table.table_data = table.table_data + rows[skip:]
         table.text = "\n".join([table.text or "", *lines])
         drop.update(b.block_id for b in (block, *between))
@@ -312,6 +316,10 @@ def populate_tables(page, blocks: List[Block]) -> None:
         if region is None:
             continue
         raw = reading_order((region.extract_text(**_text_kwargs()) or "").strip(), region)
+        if block.is_label_table:
+            plain = table_to_plaintext(block.table_data)
+            block.text = plain if sorted("".join(plain.split())) == sorted("".join(raw.split())) else raw
+            continue
         grid, is_ruled = _best_grid(region, raw)
         block.table_data = grid.data if grid else None
         block.table_spans = grid.spans if grid else None

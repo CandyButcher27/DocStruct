@@ -248,6 +248,19 @@ FIGURE_LABEL_WORDS = 5  # unvalidated
 FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
 FIGURE_MIN_CHUNK_WORDS = 5  # labels of a figure without a caption, to make a chunk; no effect
 # on OHR-Bench or UDA retrieval (run 51694424501)
+LABEL_MIN_PAIRS = 4  # Distinct labels with aligned values needed for a list.
+LABEL_MARKED_SHARE = 0.65  # Fraction of paired labels with numbering, bullets or a final colon.
+LABEL_EDGE_PLAY = 2.5  # Points of horizontal drift allowed at the value edge.
+LABEL_MIN_WIDTH = 0.22  # Minimum label column width as a fraction of page width.
+LABEL_MAX_WIDTH = 0.72  # Rightmost value edge as a fraction of page width.
+LABEL_ROW_PITCH = 1.7  # Line heights between independent, unmarked rows.
+LABEL_VALUE_DELAY = 1.9  # Maximum line heights from label end to first value.
+LABEL_BREAK = 4.5  # Line heights separating unrelated regions.
+LABEL_EXTRA_GAP = 1.5  # Em of internal whitespace suggesting another column.
+LABEL_MAX_LINES = 4  # Maximum lines of label text per pair.
+LABEL_ODD_SHARE = 0.2  # Rows with a sign against a list: spaced-out or very long labels, code, late values.
+LABEL_ALIGNED_SHARE = 0.8  # Minimum fraction of first value lines at the common edge.
+
 TABLE_MIN_ROWS = 2
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
