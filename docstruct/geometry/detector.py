@@ -26,6 +26,7 @@ from docstruct.chunking.hierarchy_builder import numbering_depth
 from docstruct.extraction.table_extractor import find_tables
 from docstruct.geometry.columns import group_rows
 from docstruct.geometry.labels import LabelRegion, label_regions
+from docstruct.geometry.table_breaks import TableEnd, continues_grid
 from docstruct.geometry.tables import find_banded_tables, find_text_tables
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
@@ -858,7 +859,7 @@ def _picture_captions(page, words, figures, tables, em):
     return captions
 
 
-def detect_page(page, page_num: int) -> List[Proposal]:
+def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
     counter = 0
@@ -881,19 +882,23 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     table_boxes: List[BoundingBox] = []
     grids: List[tuple] = []
     boxed_rows = []
+    ruled = {}
     for table in find_tables(page, config.TABLE_SETTINGS or None):
-        if len(table.rows) == 1:
-            boxes = [cell for cell in table.rows[0].cells if cell]
-            if len(boxes) >= config.GUTTER_TABLE_MIN_COLUMNS:
-                boxed_rows.append(boxes)
-            continue
-        if not _has_filled_rows(table, page.chars):
+        single = len(table.rows) == 1
+        sparse = single or not _has_filled_rows(table, page.chars)
+        if sparse and not (previous and continues_grid(page, table, previous)):
+            if single:
+                boxes = [cell for cell in table.rows[0].cells if cell]
+                if len(boxes) >= config.GUTTER_TABLE_MIN_COLUMNS:
+                    boxed_rows.append(boxes)
             continue
         x0, top, x1, bottom = table.bbox
         px0, ptop, px1, pbottom = page.bbox
         if x0 < px0 or top < ptop or x1 > px1 or bottom > pbottom:
             continue  # page decoration
-        table_boxes.append(_to_bbox(x0, top, x1, bottom, page))
+        box = _to_bbox(x0, top, x1, bottom, page)
+        table_boxes.append(box)
+        ruled[id(box)] = (sorted({cell[0] for cell in table.cells} | {x1}), sparse)
         # Boxed columns also come back as "tables", but with few cells per row.
         columns = max(sum(cell is not None for cell in row.cells) for row in table.rows)
         if columns >= config.GUTTER_TABLE_MIN_COLUMNS:
@@ -1001,6 +1006,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                      max(tb.x1, box.x1), max(tb.y1, box.y1), page),
             config.GEOMETRY_CONFIDENCE["table"],
         )
+        proposals[-1].ruled_edges, proposals[-1].continues_table = ruled[id(tb)]
     table_boxes = kept + text_tables
     lines = [l for part in flow if isinstance(part, list) for l in part]
 

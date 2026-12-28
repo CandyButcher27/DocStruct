@@ -262,6 +262,10 @@ LABEL_ODD_SHARE = 0.2  # Rows with a sign against a list: spaced-out or very lon
 LABEL_ALIGNED_SHARE = 0.8  # Minimum fraction of first value lines at the common edge.
 
 TABLE_MIN_ROWS = 2
+TABLE_BREAK_EDGE = 3.0  # points of drift between outer rules in consecutive report pages
+TABLE_BREAK_TOP = 125.0  # points from the top, allowing for running heads up to 110 pt
+TABLE_BREAK_DRAWN = 0.2  # share of the box that pictures may cover, for ticks and icons in cells
+TABLE_BREAK_INSET = 0.04  # page height reserved for ruled mastheads and page borders
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
 # the region, build the grid from the words instead.

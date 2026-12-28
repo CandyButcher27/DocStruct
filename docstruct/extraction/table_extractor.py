@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from bisect import bisect_left
+from itertools import zip_longest
 from typing import List, Tuple
 
 from pdfplumber.table import (
@@ -19,7 +20,7 @@ from pdfplumber.table import (
 from docstruct import config
 from docstruct.extraction.text_extractor import _text_kwargs, crop_objects, reading_order
 from docstruct.geometry.tables import YEAR_RE, TableGrid, is_currency, is_number, text_table
-from docstruct.schema import Block
+from docstruct.schema import Block, BoundingBox
 
 
 _log = logging.getLogger(__name__)
@@ -247,7 +248,9 @@ def _continues(top: Block, bottom: Block) -> bool:
     ) <= config.MULTIPAGE_TABLE_X_TOLERANCE * width
 
 
-def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
+def merge_multipage_tables(
+    blocks: List[Block], continuations: dict[int, BoundingBox] | None = None
+) -> List[Block]:
     """Join a table that goes on over page breaks, however many, into one block.
 
     The parts must follow each other with nothing but page furniture, or a caption that
@@ -258,6 +261,7 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
 
     drop: set = set()
     table: Block | None = None  # the last thing read, if that was a table
+    last_table = None
     between: List[Block] = []
     for block in sorted(blocks, key=lambda b: b.reading_order):
         if block.label == "furniture":
@@ -272,18 +276,23 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
         if block.label != "table" or not block.table_data:
             table, between = None, []
             continue
+        recovered = continuations is not None and continuations.get(block.page_num) == block.bbox
+        if recovered and table is None:
+            table = last_table
+        last_table = block
         if table is None or block.page_num != table.last_page + 1 or not _continues(table, block):
             table, between = block, []
             continue
         rows, lines = block.table_data, (block.text or "").splitlines()
-        skip = 1 if table.header_rows is None else table.header_rows
+        skip = 0 if recovered or table.is_label_table else table.header_rows or 1
         if rows[:skip] != table.table_data[:skip] or any(
             s["row"] < skip < s["row"] + s["rows"] for s in block.table_spans or ()
         ):
             skip = 0
         if skip and lines[:skip] == (table.text or "").splitlines()[:skip]:
             lines = lines[skip:]
-        offset = len(table.table_data) - skip
+        split = not skip and bool(rows[0]) and not rows[0][0].strip() and (recovered or continuations is None)
+        offset = len(table.table_data) - skip - int(split)
         if block.table_spans:
             table.table_spans = (table.table_spans or []) + [
                 {**s, "row": s["row"] + offset} for s in block.table_spans if s["row"] >= skip
@@ -295,7 +304,13 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
             label, value = table.table_data[-1]
             table.table_data = table.table_data[:-1] + [[label, "\n".join(filter(None, [value, rows[0][1]]))]]
             rows = rows[1:]
+        elif split:
+            table.table_data[-1] = [
+                " ".join(filter(None, pair)) for pair in zip_longest(table.table_data[-1], rows[0], fillvalue="")
+            ]
+            skip = 1
         table.table_data = table.table_data + rows[skip:]
+        last_table = table
         table.text = "\n".join([table.text or "", *lines])
         drop.update(b.block_id for b in (block, *between))
         between = []

@@ -50,6 +50,8 @@ class Proposal:
     proposal_id: str
     reading_order: int = -1  # position in the page's text flow; -1 for tables and figures
     label_grid: list[list[str]] | None = None
+    ruled_edges: list[float] | None = None
+    continues_table: bool = False
 
 
 @dataclass
