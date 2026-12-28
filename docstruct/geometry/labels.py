@@ -108,8 +108,8 @@ def _table(band, edge, em):
             if not grid:
                 grid.append(["", ""])
             grid[-1][0] = (grid[-1][0] + " " + _text(left)).strip()
-            continue
-        if left:
+            last_left = top
+        elif left:
             odd += bool(_OTHER.search(label))
             if not grid or not grid[-1][0] or _MARK.match(label) or ends or (
                 right and grid[-1][1] and top - max(last_left, last_right) > config.LABEL_ROW_PITCH * em

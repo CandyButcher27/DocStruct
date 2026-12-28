@@ -5,6 +5,7 @@ import docstruct
 from docstruct.blocks import blocks_from_proposals
 from docstruct.cache.pdf_cache import proposals_from_json, proposals_to_json
 from docstruct.extraction.table_extractor import populate_tables
+from docstruct.geometry import labels as labels_module
 from docstruct.geometry.detector import detect_page
 from tests.raw_pdf import text, write_pdf
 
@@ -146,3 +147,12 @@ def test_page_continuation(tmp_path):
     assert grid[3] == [labels[-1], "\n".join([values[-1], *lines, "Last condition"])]
     assert grid[4:] == [list(row) for row in zip(labels, values)]
     assert any("Last condition\nIssuer:" in c.content for c in doc.chunks)
+
+
+def test_a_label_of_unmapped_glyphs_keeps_its_value():
+    def word(string, x, y):
+        return {"text": string, "x0": x, "x1": x + 40, "top": y, "bottom": y + 10}
+
+    rows = [(i, 100 + 20 * i, [word(left, 72, 100 + 20 * i)], [word(f"Value{i}", 300, 100 + 20 * i)])
+            for i, left in enumerate(["(cid:1)", "Issuer:", "Currency:", "Date:", "Agent:", "Amount:"])]
+    assert "Value0" in str(labels_module._table(rows, 300, 10))
