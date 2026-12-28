@@ -232,10 +232,21 @@ GEOMETRY_CONFIDENCE_CEIL = 0.95
 FIGURE_BACKGROUND_RATIO = 0.8   # unvalidated; share of the page above which a graphic is its background
 FIGURE_MIN_AREA_RATIO = 0.03    # graphic cluster must cover >= this of page area
 FIGURE_CLUSTER_GAP = 10.0       # merge graphic primitives within this gap
-# Fixed-point graphic clustering is O(n^2) in primitives; a pathological page (1M
-# vector primitives) would hang. Above this count, skip figure clustering on the page
-# with a warning rather than stall. Well above any real document's per-page count.
-FIGURE_CLUSTER_MAX_PRIMITIVES = 5000
+# Tuning plots have 10–20k marks. Bound both the 100k-mark stress case and
+# the fixed-point pass (about 4,900 occupied 10pt cells on a full letter page).
+FIGURE_CLUSTER_MAX_PRIMITIVES = 200_000
+FIGURE_CLUSTER_MAX_CELLS = 10_000
+# Tuning pages: column rules span 39% of page width, header tabs are 11pt
+# tall and dotted side rules sit 9% of the page width from the edge.
+FIGURE_RULE_SPAN = 0.35
+FIGURE_HEADER_HEIGHT = 18.0
+FIGURE_SIDE_MARGIN = 0.10
+FIGURE_DOT_SPAN = 0.25  # dotted margin rule spans 32% of the tuning page
+FIGURE_DOT_GAP = 3.0  # successive dots on the margin rule are about 2pt apart
+FIGURE_PLOT_CURVES = 5000  # 6,800 curves behind ticks mistaken for tables on a tuning plot
+# Tuning plot panels cover 1.6% each with 12–37pt gaps between panels.
+FIGURE_PANEL_AREA = 0.01
+FIGURE_PANEL_GAP = 40.0
 # Words on a graphic are its labels when hardly any of them stand in runs longer than
 # LABEL_WORDS; otherwise the graphic is a coloured box behind prose.
 FIGURE_MAX_AREA_RATIO = 0.6  # unvalidated; a larger one with words on it is a background

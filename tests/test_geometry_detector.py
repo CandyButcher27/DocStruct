@@ -219,6 +219,90 @@ def test_printed_band_at_the_edge_is_no_figure_but_a_photo_with_a_title_is():
     assert figures(image(20, 400)) == [(20, 400)]
 
 
+def _mark(kind, x, y, right, bottom):
+    return dict(object_type=kind, x0=x, top=y, x1=right, bottom=bottom)
+
+
+def test_header_box_and_rule_leave_the_picture_bounds():
+    page = SimpleNamespace(
+        width=610, height=800, images=[_mark("image", 50, 60, 290, 230)],
+        curves=[_mark("curve", 50, 48, 555, 51)],
+        rects=[_mark("rect", 50, 38, 110, 52)], lines=[],
+    )
+    figure, = _find_figures(page, 0, [_word("Article", 60, 40, 95, 50)], [])
+    assert (figure.x0, figure.y0, figure.x1, figure.y1) == (50, 60, 290, 230)
+
+
+def test_dotted_rule_and_printed_page_number_do_not_extend_picture():
+    dots = [_mark("curve", 475, y, 476, y + 1) for y in range(65, 307, 2) if y != 101]
+    page = SimpleNamespace(
+        width=522, height=756, images=[_mark("image", 60, 45, 466, 145)],
+        curves=dots, rects=[_mark("rect", 473, 42, 490, 54)], lines=[],
+    )
+    figure, = _find_figures(page, 0, [_word("6", 479, 43, 485, 53)], [])
+    assert (figure.x1, figure.y0, figure.y1) == (466, 45, 145)
+
+
+def test_unprinted_shapes_and_sparse_marks_at_the_margin_stay_in_plot():
+    page = SimpleNamespace(
+        width=610, height=800, images=[_mark("image", 60, 60, 295, 300)],
+        curves=[_mark("curve", 52, y, 53, y + 1) for y in (70, 305)],
+        rects=[_mark("rect", 90, 47, 130, 53)], lines=[],
+    )
+    figure, = _find_figures(page, 0, [], [])
+    assert (figure.x0, figure.y0, figure.y1) == (52, 47, 306)
+
+
+def test_small_panels_need_one_shared_caption():
+    page = SimpleNamespace(
+        width=610, height=800, images=[_mark("image", x, 100, x + 100, 180) for x in (60, 190)],
+        curves=[], rects=[], lines=[],
+    )
+    words = [_word("Figure2.", 60, 200, 100, 210)]
+    figure, = _find_figures(page, 0, words, [])
+    assert (figure.x0, figure.x1) == (60, 290)
+    assert not _find_figures(page, 0, words + [_word("Figure3.", 190, 200, 230, 210)], [])
+    prose = [_word("text", x, 125, x + 15, 135) for x in range(70, 260, 20)]
+    assert not _find_figures(page, 0, words + prose, [])
+
+
+def test_numeric_prose_below_picture_is_not_an_axis():
+    page = SimpleNamespace(
+        width=610, height=800, images=[_mark("image", 60, 60, 295, 300)],
+        curves=[], rects=[], lines=[],
+    )
+    sentence = "In 2021 and 2022 counts reached 23 25 27 30".split()
+    words = [_word(text, x, 305, x + 20, 315) for x, text in zip(range(60, 295, 23), sentence)]
+    figure, = _find_figures(page, 0, words, [])
+    assert figure.y1 == 300
+
+
+def test_rules_do_not_join_a_picture_to_the_other_column():
+    page = SimpleNamespace(
+        width=610, height=800, images=[_mark("image", 70, 530, 295, 700)],
+        curves=[], rects=[], lines=[_mark("line", 50, 525, 555, 525), _mark("line", 300, 80, 300, 710)],
+    )
+    words = [_word("word", x, 560, x + 20, 570) for x in range(320, 530, 25)]
+    figure, = _find_figures(page, 0, words, [])
+    assert (figure.x0, figure.y0, figure.x1, figure.y1) == (70, 530, 295, 700)
+
+
+def test_dense_plot_includes_axis_labels():
+    curves = [_mark("curve", x, y, x + 2, y + 2) for x in range(100, 300, 2) for y in range(100, 340, 2)]
+    page = SimpleNamespace(width=610, height=800, images=[], curves=curves, rects=[], lines=[])
+    words = [_word(str(x), x, 345, x + 15, 355) for x in (110, 190, 270)]
+    words.append(_word("A", 110, 110, 120, 120))
+    figure, = _find_figures(page, 0, words, [])
+    assert (figure.x0, figure.y0, figure.x1, figure.y1) == (100, 100, 300, 355)
+
+
+def test_dense_shaded_rows_are_not_a_figure():
+    rects = [_mark("rect", x, y, x + 2, y + 10) for x in range(50, 450, 2) for y in range(100, 460, 12)]
+    page = SimpleNamespace(width=610, height=800, images=[], curves=[], rects=rects, lines=[])
+    words = [_word("12", x, y, x + 12, y + 10) for x in (60, 260) for y in range(100, 460, 12)]
+    assert not _find_figures(page, 0, words, [])
+
+
 def test_cluster_graphics_merges_overlap_and_keeps_separate():
     boxes = [
         (0, 0, 50, 50),
@@ -227,6 +311,15 @@ def test_cluster_graphics_merges_overlap_and_keeps_separate():
     ]
     clusters = _cluster_graphics(boxes, gap=5.0)
     assert len(clusters) == 2
+
+
+def test_cluster_graphics_preserves_extents_and_bounds_work():
+    boxes = [(1, 2, 3, 4), (5, 4, 25, 6), (34, 0, 36, 10)]
+    assert _cluster_graphics(boxes * 33_333 + boxes[:1], 10) == [(1, 0, 36, 10)]
+    with config.override(FIGURE_CLUSTER_MAX_PRIMITIVES=2):
+        assert not _cluster_graphics(boxes, 10)
+    with config.override(FIGURE_CLUSTER_MAX_CELLS=1):
+        assert not _cluster_graphics(boxes, 10)
 
 
 def test_cluster_graphics_merges_transitively_regardless_of_order():
