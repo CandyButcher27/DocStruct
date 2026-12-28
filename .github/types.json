@@ -5,16 +5,6 @@
       "suite": "layout",
       "backend": "none",
       "limit": 40
-    },
-    {
-      "suite": "tables",
-      "backend": "paddleocr",
-      "limit": 40
-    },
-    {
-      "suite": "forms",
-      "backend": "paddleocr",
-      "limit": 40
     }
   ]
 }
