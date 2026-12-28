@@ -761,7 +761,9 @@ def _find_figures(
         box = _to_bbox(max(x0, 0), max(top, 0), min(x1, page.width), min(bottom, page.height), page)
         if box.area < page_area * config.FIGURE_MIN_AREA_RATIO:
             continue
-        if any(bbox_overlap(box, t) > 0.5 or _inside(box, t) for t in tables):
+        if any(
+            bbox_overlap(box, t) > 0.5 or _inside(box, t) and not _has_caption_below(t, words) for t in tables
+        ):
             continue
         contains_table = any(_inside(t, box) for t in tables)
         if contains_table and not grouped:
