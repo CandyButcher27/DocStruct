@@ -343,6 +343,7 @@ TABLE_MISRULED_CELLS = 3
 # A table with horizontal rules only: rules of one width (points of play), and a blank strip
 # between columns at least this wide (word heights) from the first rule to the last.
 TABLE_BAND_PLAY = 5.0  # unvalidated
+TABLE_RULE_GAP = 3.0  # points of horizontal separation between pieces of one rule
 TABLE_BAND_GAP = 1.0  # unvalidated
 TABLE_BOX_HEADER_GAP = 1.0  # em; the single boxed row on tables_real has 0.57 em above it
 TABLE_CENTRE_PLAY = 0.5  # em; survey labels on tables_real drift by up to 0.37 em

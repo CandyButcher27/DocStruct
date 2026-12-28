@@ -27,7 +27,7 @@ from docstruct.extraction.table_extractor import find_tables
 from docstruct.geometry.columns import group_rows
 from docstruct.geometry.labels import LabelRegion, label_regions
 from docstruct.geometry.table_breaks import TableEnd, continues_grid
-from docstruct.geometry.tables import find_banded_tables, find_text_tables
+from docstruct.geometry.tables import find_banded_tables, find_text_tables, is_table_title
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -131,7 +131,6 @@ _CAPTION_START_RE = re.compile(
     config.CAPTION_PREFIX_PATTERN + r"[a-z]?\s*(?:[.:|\-\u2013\u2014]|$)", re.IGNORECASE
 )
 _FIGURE_NUMBER = re.compile(r"fig(?:ure)?\.?\s*\d+", re.IGNORECASE)
-_TABLE_TITLE = re.compile(r"(?i:table)\s*\d+\s+[A-Z].*\.")
 _PROSE_REFERENCE = re.compile(r"(?i:fig(?:ure)?\.?|table)\s*\d+\s*(?:shows|lists|displays)")
 
 
@@ -973,6 +972,21 @@ def _picture_captions(page, words, figures, tables, em):
     return captions
 
 
+def _table_title(row, em):
+    return is_table_title(row) and all(
+        b["x0"] - a["x1"] <= config.GUTTER_SEGMENT_GAP * em for a, b in zip(row, row[1:])
+    )
+
+
+def _text_ranges(rows, em):
+    start = 0
+    for end in [i for i, row in enumerate(rows) if _table_title(row, em)] + [len(rows)]:
+        if start < end:
+            for first, last in find_text_tables(rows[start:end], em):
+                yield start + first, start + last
+        start = end + 1
+
+
 def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
@@ -992,6 +1006,22 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
         )
         counter += 1
 
+    # Drop rotated/vertical text (e.g. arXiv sidebars); it is not reading flow.
+    upright_page = page.filter(lambda obj: obj.get("upright", True))
+    words = upright_page.extract_words(extra_attrs=["fontname", "size"], return_chars=True)
+    drawn = {id(c): n for n, c in enumerate(upright_page.chars)}
+    for w in words:
+        chars = w.pop("chars")
+        first = chars[0]
+        # OCR reads across the page, which says nothing about how it was drawn.
+        w["drawn"] = None if "confidence" in first else drawn[id(first)]
+        w["drawn_to"] = None if "confidence" in first else drawn[id(chars[-1])]
+    rules = [
+        (g["x0"], g["x1"], g["top"])
+        for g in page.images + page.lines + page.rects
+        if g["bottom"] - g["top"] <= config.GUTTER_MAX_RULE_HEIGHT
+    ]
+    em = statistics.median(w["bottom"] - w["top"] for w in words) if words else 0.0
     # Tables first; their region masks out text and graphics.
     table_boxes: List[BoundingBox] = []
     grids: List[tuple] = []
@@ -1010,6 +1040,20 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
         px0, ptop, px1, pbottom = page.bbox
         if x0 < px0 or top < ptop or x1 > px1 or bottom > pbottom:
             continue  # page decoration
+        for edge in (table.rows[0], table.rows[-1]):
+            _, y0, _, y1 = edge.bbox
+            if any(c and c[3] != y1 for c in edge.cells):
+                continue
+            title = group_rows([
+                w for w in words if x0 <= (w["x0"] + w["x1"]) / 2 <= x1
+                and y0 <= (w["top"] + w["bottom"]) / 2 <= y1
+            ])
+            merged = sum(c is not None for c in edge.cells) == 1
+            if any(is_table_title(row) if merged else _table_title(row, em) for row in title):
+                if y0 == top:
+                    top = y1
+                else:
+                    bottom = y0
         box = _to_bbox(x0, top, x1, bottom, page)
         table_boxes.append(box)
         ruled[id(box)] = (sorted({cell[0] for cell in table.cells} | {x1}), sparse)
@@ -1018,23 +1062,17 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
         if columns >= config.GUTTER_TABLE_MIN_COLUMNS:
             grids.append(table.bbox)
 
-    # Drop rotated/vertical text (e.g. arXiv sidebars); it is not reading flow.
-    upright_page = page.filter(lambda obj: obj.get("upright", True))
-    words = upright_page.extract_words(extra_attrs=["fontname", "size"], return_chars=True)
-    drawn = {id(c): n for n, c in enumerate(upright_page.chars)}
-    for w in words:
-        chars = w.pop("chars")
-        first = chars[0]
-        # OCR reads across the page, which says nothing about how it was drawn.
-        w["drawn"] = None if "confidence" in first else drawn[id(first)]
-        w["drawn_to"] = None if "confidence" in first else drawn[id(chars[-1])]
-    rules = [
-        (g["x0"], g["x1"], g["top"])
-        for g in page.images + page.lines + page.rects
-        if g["bottom"] - g["top"] <= config.GUTTER_MAX_RULE_HEIGHT
-    ]
-    # A region is a list of rows and, between them, the boxes of unruled tables.
-    em = statistics.median(w["bottom"] - w["top"] for w in words) if words else 0.0
+    extra_rules = []
+    if any(w["text"].lower().startswith("tab") for w in words):
+        extra_rules = rules + [
+            (g["x0"], g["x1"], g["top"]) for g in page.curves
+            if g["bottom"] - g["top"] <= config.GUTTER_MAX_RULE_HEIGHT
+        ]
+        rows = group_rows(words)
+        for first, last in find_banded_tables(rows, extra_rules, em, captioned=True):
+            box = _words_bbox([w for row in rows[first:last + 1] for w in row], page)
+            grids.append((box.x0, box.y0, box.x1, box.y1))
+
     regions: List[List[Any]] = []
     labels = {}
     for region in label_regions(words, rules, grids, table_boxes, page, em):
@@ -1046,18 +1084,15 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
         parts: List[Any] = []
         done = 0
         rows = group_rows(region)
-        found = find_text_tables(rows, em)
-        for first, last in find_banded_tables(rows, rules, em, boxed_rows):
+        found = list(_text_ranges(rows, em))
+        bands = find_banded_tables(rows, rules, em, boxed_rows)
+        captioned = find_banded_tables(rows, extra_rules, em, captioned=True) if extra_rules else []
+        for first, last in bands + captioned:
             # The rules show the whole table, the numbers perhaps only a part of it.
-            if any(a < first <= b or a <= last < b for a, b in found):
+            if any(a <= last < b or a < first <= b and (first, last) not in captioned for a, b in found):
                 continue
             found = [(a, b) for a, b in found if b < first or a > last] + [(first, last)]
         for first, last in sorted(found):
-            row = rows[first]
-            if first < last and _TABLE_TITLE.fullmatch(" ".join(w["text"] for w in row)) and all(
-                b["x0"] - a["x1"] <= config.GUTTER_SEGMENT_GAP * em for a, b in zip(row, row[1:])
-            ):
-                first += 1
             box = _words_bbox([w for row in rows[first : last + 1] for w in row], page)
             if any(
                 _inside(box, tb) and not _misses_column(rows[first : last + 1], tb)

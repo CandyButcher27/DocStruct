@@ -77,6 +77,13 @@ def _ruled_grid(region) -> TableGrid | None:
     if not tables:
         return None
     table = max(tables, key=lambda t: len({b[0] for b in t.cells}) * len({b[1] for b in t.cells}))
+    left, top, right, bottom = region.bbox
+    table.cells = [
+        cell for cell in table.cells
+        if left <= (cell[0] + cell[2]) / 2 <= right and top <= (cell[1] + cell[3]) / 2 <= bottom
+    ]
+    if not table.cells:
+        return None
     raw = table.extract(**(TableSettings.resolve(settings).text_settings or {}))
     grid = [[reading_order((cell or "").strip(), region) for cell in row] for row in raw]
     xs = sorted({b[0] for b in table.cells})
