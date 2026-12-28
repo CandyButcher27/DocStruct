@@ -5,7 +5,8 @@ name: ab
 
 on:
   push:
-    branches: ["bench/ab-**"]
+    branches: ["bench/ab-**", "claude/**"]
+    paths: [.github/ab.json]
 
 concurrency:
   group: ab-${{ github.ref }}

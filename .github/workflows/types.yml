@@ -5,7 +5,8 @@ name: document types
 
 on:
   push:
-    branches: ["bench/types-**"]
+    branches: ["bench/types-**", "claude/**"]
+    paths: [.github/types.json]
 
 concurrency:
   group: types-${{ github.ref }}
