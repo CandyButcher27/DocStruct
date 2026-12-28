@@ -1,0 +1,104 @@
+name: markup
+
+# Does LaTeX/table markup in the OHR-Bench evidence change which chunker wins?
+# One retrieval per tool, scored by scripts/rescore_markup.py with and without markup.
+# No model is paid for: LumberChunker replays its saved answers with a dummy key, so a
+# cache miss fails instead of calling Gemini. At most 12 machines run at once.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/markup.yml"]
+
+env:
+  LIMIT_DOCS: "3"   # 0 = all documents; 3 = smoke test
+  NLTK_DATA: /home/runner/nltk_data
+  UNSTRUCTURED_DISABLE_NOTICE: "1"
+  LUMBER_MODEL: gemini-3.5-flash-lite
+  LUMBER_CACHE_DIR: .cache/lumberchunker
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: data/ohrbench/_download
+          key: ohrbench-download-v1
+      - run: |
+          pip install pyarrow pdfplumber
+          python scripts/fetch_ohrbench.py --limit 0
+          git diff --stat -- data/qa/ohrbench.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ohrbench-pdfs
+          path: data/ohrbench/*.pdf
+          retention-days: 3
+
+  score:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include:
+          - {tool: docstruct, shard: 0/1}
+          - {tool: pymupdf4llm, shard: 0/1}
+          - {tool: unstructured, shard: 0/1}
+          - {tool: langchain, shard: 0/1}
+          - {tool: llamaindex, shard: 0/1}
+          - {tool: llamaindex_semantic, shard: 0/1}
+          - {tool: lumberchunker, shard: 0/1}
+          - {tool: docling, shard: 0/5}
+          - {tool: docling, shard: 1/5}
+          - {tool: docling, shard: 2/5}
+          - {tool: docling, shard: 3/5}
+          - {tool: docling, shard: 4/5}
+    name: ${{ matrix.tool }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      # The paper uses one frozen DocStruct; only the scoring code comes from this branch.
+      - if: matrix.tool == 'docstruct'
+        run: |
+          git fetch --depth 1 origin tag v0.9.0
+          git checkout v0.9.0 -- docstruct
+          git checkout ${{ github.sha }} -- docstruct/eval
+          rm -f docstruct/chunking/outline.py
+          git diff --stat v0.9.0 -- docstruct
+      - uses: ./.github/actions/bench-setup
+        with:
+          extra: ${{ matrix.tool == 'docling' && 'docling' || matrix.tool == 'llamaindex_semantic' && 'llama-index-embeddings-huggingface' || '' }}
+          constraints: ${{ matrix.tool != 'docling' && '-c .github/bench-constraints.txt' || '' }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ohrbench-pdfs
+          path: data/ohrbench
+      - if: matrix.tool == 'lumberchunker'
+        uses: actions/download-artifact@v4
+        with:
+          name: lumber-cache
+          path: .cache/lumberchunker
+          run-id: 44953510060
+          github-token: ${{ github.token }}
+      - env:
+          GEMINI_API_KEY: dummy-never-valid
+        run: >
+          python scripts/rescore_markup.py --tool ${{ matrix.tool }}
+          --shard ${{ matrix.shard }} --limit-docs "$LIMIT_DOCS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: markup-${{ matrix.tool }}-${{ strategy.job-index }}
+          path: |
+            reports/markup/
+            reports/review/env-freeze-*.txt
+          retention-days: 90
