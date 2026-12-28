@@ -125,10 +125,11 @@ def adapt(structure, paper_id, tool="docstruct", version=""):
             continue
         kind, number = labels[target]
         text = elements[source]["text"]
-        offset = next((i for i, _, _, word in find_mentions(text) if word == r["text"]), None)
-        if offset is not None:
-            doc[kind + "_links"].append({"paragraph_index": positions[source], "offset": offset,
-                                        kind + "_ids": [number]})
+        # structure() names a link once per element; the same words again are the same link.
+        for offset, _, _, word in find_mentions(text):
+            if word == r["text"]:
+                doc[kind + "_links"].append({"paragraph_index": positions[source], "offset": offset,
+                                            kind + "_ids": [number]})
     return doc
 
 

@@ -1,1 +1,1 @@
-{"manifest":"MANIFEST.tsv","role":"pilot","shards":2,"run":"pilot"}
+{"manifest":"MANIFEST_S3.tsv","role":"scored","shards":3,"run":"s3r1"}
