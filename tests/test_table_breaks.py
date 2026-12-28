@@ -4,6 +4,33 @@ from docstruct.pipeline import run_pipeline
 
 fitz = pytest.importorskip("fitz")
 
+
+@pytest.mark.parametrize("annotations", [
+    (b"<</Subtype/Text/Rect[1 1 5 5]/Popup 9 0 R>>", b"<</Subtype/Popup/Rect[1 1 5 5]/Parent 8 0 R>>"),
+    (b"<</Subtype/Link>>",),
+    (),
+])
+def test_continuation_keeps_note(tmp_path, annotations):
+    from tests.raw_pdf import text, write_pdf
+
+    page = b"/MediaBox[0 0 600 800]"
+    first = b"".join(b"%d %d 220 30 re S\n" % (x, y) + text(x + 5, y + 10, word)
+                     for y, row in [(150, ("Item", "Description")), (120, ("Cash", "first"))]
+                     for x, word in zip((50, 270), row))
+    note = "* Sales continued to decline."
+    second = b"50 670 220 30 re S 270 670 220 30 re S\n" + text(275, 680, "second")
+    refs = b" ".join(b"%d 0 R" % i for i in range(8, 8 + len(annotations)))
+    path = write_pdf(tmp_path / "note.pdf", [
+        (page, first + text(50, 105, note, 8)),
+        (page + b"/Annots[" + refs + b"]", second),
+    ], extra=annotations)
+    result = run_pipeline(str(path))
+    table, = [b for b in result.blocks if b.label == "table"]
+    assert table.table_data[-1] == ["Cash", "first second"]
+    assert any(b.text == note for b in result.blocks)
+    assert any(note in c.content for c in result.chunks)
+
+
 negatives = ["frame", "paragraph", "chart", "form", "masthead", "prose", "after", "empty", "shifted"]
 
 

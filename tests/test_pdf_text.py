@@ -22,6 +22,20 @@ PAGE = b"/MediaBox[0 0 600 800]"
 MAC = FONT + b"/Encoding/MacRomanEncoding>>"
 
 
+def test_label_cell_order(tmp_path):
+    labels = ["NAME:", "CITY:", "TOWN:", "PORT:"]
+    content = b"".join(text(50, y, label) + text(250, y, value)
+                       for y, label, value in zip(range(700, 600, -25), labels, ["dcba", "hgfe"] * 2))
+    doc = docstruct.parse(write_pdf(tmp_path / "labels.pdf", [(PAGE, content)], RTL))
+    table, = [b for b in doc.blocks if b.is_label_table]
+    expected = [[label, value] for label, value in zip(labels, ["אבגד", "بتجح"] * 2)]
+    assert table.table_data == expected
+    for label, value in expected:
+        assert f"{label} {value}" in " ".join(table.text.split())
+        assert any(f"{label} {value}" in " ".join(c.content.split()) for c in doc.chunks)
+
+
+
 def reference(path):
     with _same_fonts_everywhere(), pdfium.PdfDocument(path) as pdf:
         return pdf[0].get_textpage().get_text_bounded().splitlines()

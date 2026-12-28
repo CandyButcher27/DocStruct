@@ -210,23 +210,27 @@ def label_regions(words, rules, grids, boxes, page, em):
         if any(w["top"] < box.y1 and w["bottom"] > box.y0 for w in row)
     }
     candidates = [
-        match for edge in _edges(rows, page.width, em)
-        for match in _sections(rows, edge, em, blocked)
+        (count, sections, edge) for edge in _edges(rows, page.width, em)
+        for count, sections in _sections(rows, edge, em, blocked)
     ]
     best = {}
-    for _, sections in sorted(candidates, key=lambda item: -item[0]):
+    for _, sections, edge in sorted(candidates, key=lambda item: -item[0]):
         indices = range(sections[0][0], sections[-1][1] + 1)
         if blocked.isdisjoint(indices):
             blocked.update(indices)
             for first, last, grid in sections:
                 cells = [w for row in rows[first:last + 1] for w in row]
-                best[first] = last, LabelRegion(cells, grid)
+                if grid and sum(bool(_MARK.match(a) and _MARK.match(b)) for a, b in grid) >= config.LABEL_MARKED_SHARE * len(grid):
+                    split = edge - config.LABEL_EDGE_PLAY
+                    best[first] = last, [[w for w in cells if w["x0"] < split], [w for w in cells if w["x0"] >= split]]
+                else:
+                    best[first] = last, [LabelRegion(cells, grid)]
     if not best:
         yield from split_regions(words, rules, grids)
         return
     start = 0
-    for first, (last, region) in sorted(best.items()):
+    for first, (last, regions) in sorted(best.items()):
         yield from split_regions([w for row in rows[start:first] for w in row], rules, grids)
-        yield region
+        yield from regions
         start = last + 1
     yield from split_regions([w for row in rows[start:] for w in row], rules, grids)

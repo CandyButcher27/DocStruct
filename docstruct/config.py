@@ -238,6 +238,7 @@ FIGURE_CLUSTER_GAP = 10.0       # merge graphic primitives within this gap
 # the fixed-point pass (about 4,900 occupied 10pt cells on a full letter page).
 FIGURE_CLUSTER_MAX_PRIMITIVES = 200_000
 FIGURE_CLUSTER_MAX_CELLS = 10_000
+FIGURE_STRIP_MAX_CHECKS = 1_000_000  # Bound containment work for marks inside header and footer strips.
 # Tuning pages: column rules span 39% of page width, header tabs are 11pt
 # tall and dotted side rules sit 9% of the page width from the edge.
 FIGURE_RULE_SPAN = 0.35

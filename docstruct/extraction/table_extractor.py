@@ -25,7 +25,10 @@ from docstruct.schema import Block, BoundingBox
 
 _log = logging.getLogger(__name__)
 
-_CONTINUED_RE = re.compile(r"\b(?:continued|cont(?:'d|d)?\.?)(?:\W|$)", re.IGNORECASE)
+# "Table 3. Results (continued)", "Cont'd", "Continued on next page", and not a sentence with the word in it.
+_CONTINUED_RE = re.compile(
+    r"(?:\(?table\b.*?)?\(?\b(?:continued|cont(?:'d|d)?)\b\.?(?:\s+(?:on|from)\b.{0,30})?\)?\.?", re.IGNORECASE | re.DOTALL
+)
 
 
 class _BoundedTableFinder(TableFinder):
@@ -276,7 +279,7 @@ def merge_multipage_tables(
         if (
             table is not None
             and block.label in ("caption", "text", "header")
-            and _CONTINUED_RE.search(block.text or "")
+            and _CONTINUED_RE.fullmatch((block.text or "").strip())
         ):
             between.append(block)
             continue
@@ -299,6 +302,11 @@ def merge_multipage_tables(
         if skip and lines[:skip] == (table.text or "").splitlines()[:skip]:
             lines = lines[skip:]
         split = not skip and bool(rows[0]) and not rows[0][0].strip() and (recovered or continuations is None)
+        if split and (
+            any(s["row"] == 0 for s in block.table_spans or ())
+            or any(s["row"] + s["rows"] == len(table.table_data) for s in table.table_spans or ())
+        ):
+            split = False
         offset = len(table.table_data) - skip - int(split)
         if block.table_spans:
             table.table_spans = (table.table_spans or []) + [
@@ -334,7 +342,12 @@ def populate_tables(page, blocks: List[Block]) -> None:
     for block in blocks:
         if block.label != "table":
             continue
-        region = crop_objects(page, block.bbox, _TABLE_KINDS)
+        box = block.bbox
+        if block.is_label_table:
+            region = page.within_bbox((box.x0, box.y0, box.x1, box.y1), strict=False)
+            block.table_data = [[reading_order(cell, region) for cell in row] for row in block.table_data]
+        else:
+            region = crop_objects(page, box, _TABLE_KINDS)
         if region is None:
             continue
         raw = reading_order((region.extract_text(**_text_kwargs()) or "").strip(), region)

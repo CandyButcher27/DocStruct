@@ -40,6 +40,26 @@ def parse(tmp_path, *pages):
     return docstruct.parse(write_pdf(tmp_path / "terms.pdf", [(PAGE, page) for page in pages]))
 
 
+def test_intro_touching_labels(tmp_path):
+    intro = "These are the terms of this agreement and the following details are binding."
+    doc = parse(tmp_path, text(72, 770, intro) + pairs(labels, values))
+    table, = [b for b in doc.blocks if b.is_label_table]
+    assert table.text.split() == " ".join(f"{a} {b}" for a, b in zip(labels, values)).split()
+    assert sum((b.text or "").count(intro) for b in doc.blocks) == 1
+
+
+@pytest.mark.parametrize("across", [False, True])
+def test_numbered_columns(tmp_path, across):
+    entries = [f"{i}. John Smith and Jane Jones (2020)" for i in range(1, 13)]
+    content = pairs(entries[:6], entries[6:]) if across else b"".join(
+        text(72 + 228 * (i // 6), 760 - 22 * (i % 6), entry) for i, entry in enumerate(entries)
+    )
+    doc = parse(tmp_path, content)
+    assert not any(b.is_label_table for b in doc.blocks)
+    assert doc.text.split() == " ".join(entries).split()
+
+
+
 @pytest.mark.parametrize("case", negative)
 def test_no_label_table(tmp_path, case):
     doc = parse(tmp_path, negative[case])

@@ -27,6 +27,7 @@ from docstruct.schema import BoundingBox, Proposal
 # absent — they are what the block cache exists to let us vary cheaply.
 _LAYOUT_CONFIG_KEYS = (
     "CLIP_TOLERANCE_PT",
+    "CID_MIN_IOU",
     "NMS_IOU_THRESHOLD",
     "BLOCK_CONFIDENCE_SCALE",
     "CAPTION_MAX_DISTANCE",
@@ -69,6 +70,7 @@ _LAYOUT_CONFIG_KEYS = (
     "CAPTION_MAX_WORDS",
     "CAPTION_MAX_SIZE",
     "CAPTION_MAX_GAP",
+    "CAPTION_MIN_DEPTH",
     "CAPTION_IMAGE_AREA",
     "CAPTION_LINE_GAP",
     "CAPTION_TORN_GAP",
@@ -92,6 +94,7 @@ _LAYOUT_CONFIG_KEYS = (
     "FIGURE_CLUSTER_GAP",
     "FIGURE_CLUSTER_MAX_PRIMITIVES",
     "FIGURE_CLUSTER_MAX_CELLS",
+    "FIGURE_STRIP_MAX_CHECKS",
     "FIGURE_RULE_SPAN",
     "FIGURE_HEADER_HEIGHT",
     "FIGURE_SIDE_MARGIN",

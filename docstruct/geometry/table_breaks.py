@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from docstruct import config
 from docstruct.chunking.assembler import _NOTE_RE
+from docstruct.extraction.forms import _annotations, _string
 from docstruct.extraction.furniture import _PAGE_NUMBER_RE, _has_sentence, _normalize
 from docstruct.geometry.columns import group_rows
 from docstruct.schema import Proposal
@@ -74,8 +75,8 @@ def continues_grid(page, table, previous: TableEnd) -> bool:
             return False
     # A form field, or a picture or drawing that fills much of the box. Ticks and icons are cells.
     if any(
-        (a.get("data") or {}).get("Subtype") is not None and "Widget" in str(a["data"]["Subtype"])
-        and a["top"] < bottom and a["bottom"] > top for a in page.annots
+        box["top"] < bottom and box["bottom"] > top and _string(data.get("Subtype")) == "Widget"
+        for data, box in _annotations(page)
     ):
         return False
     drawn = sum(

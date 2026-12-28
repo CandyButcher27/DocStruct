@@ -264,6 +264,41 @@ def test_small_panels_need_one_shared_caption():
     assert not _find_figures(page, 0, words + [_word("Figure3.", 190, 200, 230, 210)], [])
     prose = [_word("text", x, 125, x + 15, 135) for x in range(70, 260, 20)]
     assert not _find_figures(page, 0, words + prose, [])
+    for prefix in ("Fig.", "Figure"):
+        caption = [_word(prefix, 60, 200, 90, 210), _word("3", 94, 200, 100, 210)]
+        assert len(_find_figures(page, 0, caption, [])) == 1
+
+
+def test_header_strip_work():
+    from docstruct.geometry.detector import _picture_marks
+
+    class Strip(dict):
+        reads = 0
+
+        def __getitem__(self, key):
+            Strip.reads += 1
+            return super().__getitem__(key)
+
+    page = SimpleNamespace(width=600, height=800)
+    strips = [Strip(_mark("rect", x / 1000, 10, 50 + x / 1000, 20)) for x in range(256)]
+    assert not list(_picture_marks(strips, [_word("Title", 10, 11, 40, 19)], page))
+    assert Strip.reads < 50 * len(strips)
+    marks = [_mark("rect", 70, y, 90, y + 10) for y in range(200, 456)]
+    assert list(_picture_marks(strips + marks, [_word("Title", 10, 11, 40, 19)], page)) == marks
+    assert Strip.reads < 100 * len(strips)
+
+
+def test_form_boxes_need_caption_at_line_start(tmp_path):
+    import docstruct
+    from tests.raw_pdf import text, write_pdf
+
+    boxes = b"60 520 100 80 re S 190 525 100 75 re S\n" + text(70, 560, "Signature") + text(200, 560, "Date")
+    for sentence in ("Enter the figure below.", "See Figure 3 below."):
+        page = b"/MediaBox[0 0 600 800]", boxes + text(60, 500, sentence)
+        doc = docstruct.parse(write_pdf(tmp_path / "form.pdf", [page]))
+        assert not any(b.label == "figure" for b in doc.blocks)
+        assert "Signature" in doc.markdown and "Date" in doc.markdown
+
 
 
 def test_numeric_prose_below_picture_is_not_an_axis():
