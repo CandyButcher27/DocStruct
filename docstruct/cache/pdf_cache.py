@@ -26,6 +26,7 @@ from docstruct.schema import BoundingBox, Proposal
 # text/table extraction, furniture, containment). Chunking keys are deliberately
 # absent — they are what the block cache exists to let us vary cheaply.
 _LAYOUT_CONFIG_KEYS = (
+    "CLIP_TOLERANCE_PT",
     "NMS_IOU_THRESHOLD",
     "BLOCK_CONFIDENCE_SCALE",
     "CAPTION_MAX_DISTANCE",

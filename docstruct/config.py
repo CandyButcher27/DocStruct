@@ -45,6 +45,8 @@ def override(**values):
 NMS_IOU_THRESHOLD = 0.5  # unvalidated
 BLOCK_CONFIDENCE_SCALE = 0.60  # unvalidated; Block final confidence = detector score x this
 
+CLIP_TOLERANCE_PT = 1.0  # Distance beyond a PDF clip edge retained for the MDPI caption check
+
 # --- Label-aware containment ---
 # Suppress a text block only when >= CONTAINMENT_MIN_RATIO of its area is inside a
 # table block whose serialized text already covers its words. The one case where

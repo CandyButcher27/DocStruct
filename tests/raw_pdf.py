@@ -15,6 +15,10 @@ def write_pdf(path, pages, font=b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>
                     b"/Contents %d 0 R %s>>" % (len(objs), attrs))
         kids.append(b"%d 0 R" % len(objs))
     objs[1] = b"<</Type/Pages/Kids[%s]/Count %d>>" % (b" ".join(kids), len(kids))
+    return write_objects(path, objs)
+
+
+def write_objects(path, objs):
     out, offsets = b"%PDF-1.4\n", []
     for i, obj in enumerate(objs, 1):
         offsets.append(len(out))

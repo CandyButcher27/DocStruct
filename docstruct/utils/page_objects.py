@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from math import hypot, isfinite
+
 from pdfminer.converter import PDFPageAggregator
 from pdfminer.layout import LTChar, LTCurve, LTLine, LTRect
 from pdfminer.pdffont import PDFType3Font
 from pdfminer.pdfinterp import PDFPageInterpreter
 from pdfminer.pdftypes import dict_value, resolve1, stream_value
 from pdfminer.psparser import LIT
+from pdfminer.utils import apply_matrix_pt, apply_matrix_rect, get_bound
+
+from docstruct import config
 
 _GRAPHICS = {LTLine: "line", LTRect: "rect", LTCurve: "curve"}
 
@@ -78,20 +83,127 @@ def _turn_type3_upright(char: LTChar, font: PDFType3Font, fontsize: float, rise:
     char.upright = True
 
 
+def _outside(box, clip, padding=0):
+    x0, y0, x1, y1 = box
+    left, bottom, right, top = clip
+    return (
+        left > right or bottom > top
+        or x1 + padding < left or y1 + padding < bottom
+        or x0 - padding > right or y0 - padding > top
+    )
+
+
 class _Device(PDFPageAggregator):
     def begin_page(self, page, ctm):
         self.page_matrix = ctm
         super().begin_page(page, ctm)
+        unit = resolve1(page.attrs.get("UserUnit", 1))
+        self.tolerance = config.CLIP_TOLERANCE_PT / (
+            unit if isinstance(unit, (float, int)) and unit > 0 else 1
+        )
+        self.figures = []
+        self.stroke_width = 1
+        self.clip = None
+        self.page_box = self.cur_item.bbox
+        if page.cropbox != page.mediabox:
+            self.intersect(apply_matrix_rect(ctm, page.cropbox))
+
+    def intersect(self, box):
+        if not all(map(isfinite, box)):
+            return
+        x0, y0, x1, y1 = box
+        t = self.tolerance
+        if self.clip is None:
+            left, bottom, right, top = self.page_box
+            if x0 <= left and y0 <= bottom and x1 >= right and y1 >= top:
+                return
+            self.clip = x0 - t, y0 - t, x1 + t, y1 + t
+        else:
+            left, bottom, right, top = self.clip
+            self.clip = (
+                max(left, x0 - t), max(bottom, y0 - t),
+                min(right, x1 + t), min(top, y1 + t),
+            )
+
+    def begin_figure(self, name, bbox, matrix):
+        self.figures.append((self.ctm, self.clip, self.stroke_width))
+        super().begin_figure(name, bbox, matrix)
+        self.intersect(apply_matrix_rect(self.cur_item.matrix, bbox))
+
+    def end_figure(self, name):
+        super().end_figure(name)
+        self.ctm, self.clip, self.stroke_width = self.figures.pop()
+
+    def render_image(self, name, stream):
+        if self.clip is None or not _outside(self.cur_item.bbox, self.clip):
+            super().render_image(name, stream)
+
+    def paint_path(self, gstate, stroke, fill, evenodd, path):
+        objects = self.cur_item._objs
+        start = len(objects)
+        super().paint_path(gstate, stroke, fill, evenodd, path)
+        if self.clip is None or len(objects) != start + 1:
+            return
+        obj = objects[-1]
+        box = obj.bbox
+        if type(obj) is LTCurve and obj.original_path:
+            box = get_bound(pt for segment in obj.original_path for pt in segment[1:])
+        padding = 0
+        if stroke:
+            a, b, c, d, _, _ = self.ctm
+            padding = self.stroke_width * max(hypot(a, c), hypot(b, d)) / 2
+        if _outside(box, self.clip, padding):
+            objects.pop()
 
     def render_char(self, matrix, font, fontsize, scaling, rise, *args, **kwargs) -> float:
         advance = super().render_char(matrix, font, fontsize, scaling, rise, *args, **kwargs)
         char = self.cur_item._objs[-1]
         if isinstance(font, PDFType3Font) and not char.upright:
             _turn_type3_upright(char, font, fontsize, rise)
+        if self.clip is not None and _outside(char.bbox, self.clip):
+            self.cur_item._objs.pop()
         return advance
 
 
 class _Interpreter(PDFPageInterpreter):
+    def init_state(self, ctm):
+        super().init_state(ctm)
+        self.saved = []
+        self.last_path = None
+
+    def do_q(self):
+        super().do_q()
+        self.saved.append((self.device.clip, self.device.stroke_width))
+
+    def do_Q(self):
+        if self.saved:
+            self.device.clip, self.device.stroke_width = self.saved.pop()
+        super().do_Q()
+
+    def do_w(self, width):
+        super().do_w(width)
+        if isinstance(width, (float, int)):
+            self.device.stroke_width = abs(width)
+
+    def do_W(self):
+        if not self.curpath or self.curpath[0][0] != "m":
+            return
+        key = self.ctm, self.curpath, self.device.clip
+        if key == self.last_path:
+            self.device.clip = self.last_clip
+            return
+        points = [
+            apply_matrix_pt(self.ctm, (x, y))
+            for segment in self.curpath
+            for x, y in zip(segment[1::2], segment[2::2])
+        ]
+        if all(isfinite(x) and isfinite(y) for x, y in points):
+            self.device.intersect(get_bound(points))
+        self.last_path = key
+        self.last_clip = self.device.clip
+
+    do_W_a = do_W
+
     def init_resources(self, resources) -> None:
         """Read a colour profile without its component count (/N) as plain RGB.
 
