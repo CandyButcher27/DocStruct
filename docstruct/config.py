@@ -261,6 +261,7 @@ FIGURE_MIN_CHUNK_WORDS = 5  # labels of a figure without a caption, to make a ch
 # on OHR-Bench or UDA retrieval (run 51694424501)
 LABEL_MIN_PAIRS = 4  # Distinct labels with aligned values needed for a list.
 LABEL_MARKED_SHARE = 0.65  # Fraction of paired labels with numbering, bullets or a final colon.
+LABEL_SPLIT_GAP = 0.1  # of the word height; split words of the SFI term sheets are 0.04pt apart, spaces 5pt
 LABEL_EDGE_PLAY = 2.5  # Points of horizontal drift allowed at the value edge.
 LABEL_MIN_WIDTH = 0.22  # Minimum label column width as a fraction of page width.
 LABEL_MAX_WIDTH = 0.72  # Rightmost value edge as a fraction of page width.
@@ -433,6 +434,10 @@ FURNITURE_TITLE_INSET = 0.05  # report titles start 45–62 pt down, running lin
 FURNITURE_TITLE_SIZE = 0.018  # high-set display titles measured 15 pt on 792 pt pages
 FURNITURE_FINE_PRINT = 0.01  # isolated running lines on picture pages measured 7 pt on 792 pt pages
 FURNITURE_MIN_PAGES = 3
+# A line at one height on this share of the pages is a running header whatever its size: on the
+# SFI opinions with long tables, little body text is left to compare its size with.
+FURNITURE_PAGE_SHARE = 0.5
+FURNITURE_MANY_PAGES = 10  # enough on any document; one part of a long opinion can have its own header
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 
 # --- Chunking ---

@@ -156,3 +156,12 @@ def test_a_label_of_unmapped_glyphs_keeps_its_value():
     rows = [(i, 100 + 20 * i, [word(left, 72, 100 + 20 * i)], [word(f"Value{i}", 300, 100 + 20 * i)])
             for i, left in enumerate(["(cid:1)", "Issuer:", "Currency:", "Date:", "Agent:", "Amount:"])]
     assert "Value0" in str(labels_module._table(rows, 300, 10))
+
+
+def test_a_word_split_at_a_font_change_is_joined():
+    def word(string, x0, x1, drawn):
+        return {"text": string, "x0": x0, "x1": x1, "top": 0, "bottom": 10,
+                "drawn": drawn, "drawn_to": drawn + len(string) - 1}
+
+    line = [word("w", 10, 16, 0), word("ill", 15.96, 30, 1), word("be", 30, 45, 5), word("paid", 50, 70, 7)]
+    assert labels_module._text(line) == "will be paid"

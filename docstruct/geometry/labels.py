@@ -22,7 +22,16 @@ class LabelRegion:
 
 
 def _text(words):
-    return " ".join(w["text"] for w in words)
+    """The words of one line. Pieces of a word, split where its font or size changes, are joined."""
+    out = ""
+    for before, w in zip([None, *words], words):
+        # The pieces touch and are drawn one after the other, without a space between them.
+        apart = before and (
+            before.get("drawn_to") is None or w["drawn"] != before["drawn_to"] + 1
+            or w["x0"] - before["x1"] > config.LABEL_SPLIT_GAP * (w["bottom"] - w["top"])
+        )
+        out += (" " if apart else "") + w["text"]
+    return out
 
 
 def _seen(words):

@@ -665,6 +665,7 @@ def _picture_marks(everything, words, page):
     margin = config.FIGURE_SIDE_MARGIN * page.width
     thin = config.GUTTER_MAX_RULE_HEIGHT
     dots = defaultdict(list)
+    marks, rules = [], []
     for g in everything:
         width = g["x1"] - g["x0"]
         height = g["bottom"] - g["top"]
@@ -677,14 +678,26 @@ def _picture_marks(everything, words, page):
         ):
             continue
         if g["object_type"] != "image":
-            if height <= thin and width >= config.FIGURE_RULE_SPAN * page.width:
-                continue
-            if width <= thin and height >= config.FIGURE_RULE_SPAN * page.height:
+            if (
+                height <= thin and width >= config.FIGURE_RULE_SPAN * page.width
+                or width <= thin and height >= config.FIGURE_RULE_SPAN * page.height
+            ):
+                rules.append(g)
                 continue
             if max(width, height) <= thin and (g["x1"] <= margin or g["x0"] >= page.width - margin):
                 dots[round(g["x0"])].append(g)
                 continue
-        yield g
+        marks.append(g)
+    yield from marks
+    if rules and marks:
+        # The axis of a plot touches what is drawn on it; a rule between columns or under a header does not.
+        x0, top, x1, bottom = np.array([[g[k] for k in ("x0", "top", "x1", "bottom")] for g in marks], dtype=float).T
+        band = config.FURNITURE_NUMBERED_MARGIN * page.height
+        for g in rules:
+            if g["bottom"] > band and g["top"] < page.height - band and np.any(
+                (x0 <= g["x1"] + 1) & (x1 >= g["x0"] - 1) & (top <= g["bottom"] + 1) & (bottom >= g["top"] - 1)
+            ):
+                yield g
     for x, column in dots.items():
         ys = {round(g["top"]) for g in column}
         span = max(ys) - min(ys)
@@ -695,13 +708,24 @@ def _picture_marks(everything, words, page):
         yield from column
 
 
+def _has_caption_below(box, words):
+    return any(
+        box.x0 - config.FIGURE_PANEL_GAP <= w["x0"] <= box.x1 and 0 <= w["top"] - box.y1 <= config.FIGURE_PANEL_GAP
+        for w in words if _is_figure_marker(w)
+    )
+
+
+def _is_figure_marker(word):
+    return _FIGURE_NUMBER.match(word["text"]) or word["text"].lower() in ("fig.", "figure")
+
+
 def _figure_panels(clusters, words, page_area):
     gap = config.FIGURE_PANEL_GAP
     panels = [
         (x, y, right, bottom) for x, y, right, bottom in clusters
         if (right - x) * (bottom - y) >= config.FIGURE_PANEL_AREA * page_area
     ]
-    markers = [w for w in words if _FIGURE_NUMBER.match(w["text"]) or w["text"].lower() in ("fig.", "figure")]
+    markers = [w for w in words if _is_figure_marker(w)]
     if len(panels) < 2 or not markers:
         for panel in panels:
             yield panel, False
@@ -712,7 +736,8 @@ def _figure_panels(clusters, words, page_area):
         nearby = [
             w for w in markers if x - gap <= w["x0"] <= right and y <= w["top"] <= bottom + gap
         ]
-        if len(members) > 1 and len(nearby) == 1 and nearby[0]["top"] >= bottom:
+        fits = (right - x) * (bottom - y) <= config.FIGURE_MAX_AREA_RATIO * page_area
+        if fits and len(members) > 1 and len(nearby) == 1 and nearby[0]["top"] >= bottom:
             yield group, True
         else:
             for member in members:
@@ -736,7 +761,7 @@ def _find_figures(
         box = _to_bbox(max(x0, 0), max(top, 0), min(x1, page.width), min(bottom, page.height), page)
         if box.area < page_area * config.FIGURE_MIN_AREA_RATIO:
             continue
-        if any(bbox_overlap(box, t) > 0.5 for t in tables):
+        if any(bbox_overlap(box, t) > 0.5 or _inside(box, t) for t in tables):
             continue
         contains_table = any(_inside(t, box) for t in tables)
         if contains_table and not grouped:
@@ -762,7 +787,7 @@ def _find_figures(
                 bands[round(g["top"]), round(g["bottom"])] += width
             curves += g["object_type"] == "curve"
         dense_plot = curves >= config.FIGURE_PLOT_CURVES
-        if contains_table and images < 2 and not dense_plot:
+        if contains_table and (images < 2 and not dense_plot or not _has_caption_below(box, words)):
             continue
         drawn = has_image or (dense_plot and not bands) or any(
             width < config.FIGURE_BAND_WIDTH * (x1 - x0) for width in bands.values()
@@ -996,9 +1021,11 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
     words = upright_page.extract_words(extra_attrs=["fontname", "size"], return_chars=True)
     drawn = {id(c): n for n, c in enumerate(upright_page.chars)}
     for w in words:
-        first = w.pop("chars")[0]
+        chars = w.pop("chars")
+        first = chars[0]
         # OCR reads across the page, which says nothing about how it was drawn.
         w["drawn"] = None if "confidence" in first else drawn[id(first)]
+        w["drawn_to"] = None if "confidence" in first else drawn[id(chars[-1])]
     rules = [
         (g["x0"], g["x1"], g["top"])
         for g in page.images + page.lines + page.rects
