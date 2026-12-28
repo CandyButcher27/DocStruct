@@ -131,8 +131,9 @@ _CAPTION_START_RE = re.compile(
     config.CAPTION_PREFIX_PATTERN + r"[a-z]?\s*(?:[.:|\-\u2013\u2014]|$)", re.IGNORECASE
 )
 _FIGURE_NUMBER = re.compile(r"fig(?:ure)?\.?\s*\d+", re.IGNORECASE)
+_TABLE_NUMBER = re.compile(r"table\s*\d", re.IGNORECASE)
 _PROSE_REFERENCE = re.compile(
-    r"(?i:fig(?:ure)?\.?|table)\s*\d+(?:\s*(?:shows|lists|displays|considers)|\.\s*It\s?[a-z]"
+    r"(?i:fig(?:ure)?\.?|table)\s*\d+(?:\s*(?:shows|lists|displays|considers)|\.\s*It\s*(?:shows|gives|is|was|can)"
     r"|\s*[-\u2010-\u2015]\s*(?i:figure\s+supplement)\b|[),])"
 )
 # Also with its spaces lost, as in "Fig.3Growth over time"; "Fig. 3A" is a panel.
@@ -796,6 +797,14 @@ def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
     too far apart or drawn too thinly for the clusters."""
     gap = config.FIGURE_SEARCH_GAP
     area = page.width * page.height
+    titles = [
+        row[0] for row in group_rows(words)
+        if _TABLE_NUMBER.match(" ".join(w["text"] for w in row[:2])) and not _PROSE_REFERENCE.match(" ".join(w["text"] for w in row[:3]))
+    ]
+    titled = [
+        t for t in tables
+        if any(t.y0 - config.CAPTION_MAX_DISTANCE <= w["top"] <= t.y1 and t.x0 <= w["x1"] and w["x0"] <= t.x1 for w in titles)
+    ]
     for marker in markers[:config.FIGURE_SEARCH_LIMIT]:
         y, left, right = marker["top"], marker["x0"], marker["right"]
         if not (_FIGURE_TITLE.match(marker["title"]) or _CAPTION_START_RE.match(marker["title"])):
@@ -806,8 +815,10 @@ def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
         if frame:
             figures[:] = [f for f in figures if not _inside(f, frame)] + [frame]
             continue
+        # A table with a title above the figure is not a part of it.
+        start = max((t.y1 for t in titled if t.y1 < y and left < t.x1 and right > t.x0), default=0)
         marks = [
-            g for g in graphics if 0 <= g["top"] <= g["bottom"] <= y
+            g for g in graphics if start <= g["top"] <= g["bottom"] <= y
             and left - config.FIGURE_CLUSTER_GAP <= g["x0"] and g["x1"] <= right + gap
         ]
         boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in marks]

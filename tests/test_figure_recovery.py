@@ -48,3 +48,8 @@ def test_small_print_in_one_size_that_names_a_figure_is_not_a_caption(tmp_path):
 def test_a_reference_at_the_start_of_a_line_is_not_a_caption(tmp_path, line):
     _, _, captions = _labels(tmp_path, text(50, 344, line) + PROSE)
     assert not captions
+
+
+def test_a_title_that_begins_with_it_is_a_caption(tmp_path):
+    _, _, captions = _labels(tmp_path, text(50, 344, "Figure 2. Italian questionnaire.") + PROSE)
+    assert len(captions) == 1
