@@ -131,7 +131,12 @@ _CAPTION_START_RE = re.compile(
     config.CAPTION_PREFIX_PATTERN + r"[a-z]?\s*(?:[.:|\-\u2013\u2014]|$)", re.IGNORECASE
 )
 _FIGURE_NUMBER = re.compile(r"fig(?:ure)?\.?\s*\d+", re.IGNORECASE)
-_PROSE_REFERENCE = re.compile(r"(?i:fig(?:ure)?\.?|table)\s*\d+\s*(?:shows|lists|displays)")
+_PROSE_REFERENCE = re.compile(
+    r"(?i:fig(?:ure)?\.?|table)\s*\d+(?:\s*(?:shows|lists|displays|considers)|\.\s*It\s?[a-z]"
+    r"|\s*[-\u2010-\u2015]\s*(?i:figure\s+supplement)\b|[),])"
+)
+# Also with its spaces lost, as in "Fig.3Growth over time"; "Fig. 3A" is a panel.
+_FIGURE_TITLE = re.compile(r"(?i:fig(?:ure)?\.?)\s*\d+(?:\s+[A-Z|]|[A-Z][a-z])")
 
 
 def _opens_caption(line: _Line, kind: str, new: bool) -> bool:
@@ -340,7 +345,7 @@ def _is_edge_line(line: _Line, other: _Line, page_height: float) -> bool:
 
 
 def _group_lines_into_blocks(
-    lines: List[_Line], body_median: float, median_line_height: float, page_height: float = 0.0
+    lines: List[_Line], body_median: float, median_line_height: float, page_height: float = 0.0, figures=()
 ) -> List[Dict[str, Any]]:
     blocks: List[Dict[str, Any]] = []
     current: Dict[str, Any] | None = None
@@ -369,7 +374,16 @@ def _group_lines_into_blocks(
         space = config.HEADER_PLAIN_GAP * median_line_height
         spaced = above is None or line.top - above.bottom >= space
         separated = spaced or below is not None and below.top - line.bottom >= space
-        if _opens_caption(line, kind, far):
+        # Labels of the plot stand right above it, in another size than a caption's small print.
+        under_plot = _FIGURE_TITLE.match(line.text) and (
+            above is not None and line.size * play < body_median
+            and max(line.size, above.size) > play * min(line.size, above.size)
+            or any(
+                0 <= line.top - f.y1 <= config.CAPTION_MAX_DISTANCE and line.x0 < f.x1 and line.x1 > f.x0
+                for f in figures
+            )
+        )
+        if _opens_caption(line, kind, far or under_plot):
             kind = "caption"
         elif current and current["kind"] == "caption" and not far and (
             line.size <= play * above.size
@@ -725,11 +739,14 @@ def _figure_markers(words):
             gap = config.FIGURE_LABEL_GAP * (word["bottom"] - word["top"])
             if i and word["x0"] - row[i - 1]["x1"] <= gap:
                 continue
-            text = word["text"]
-            if i + 1 < len(row) and row[i + 1]["x0"] - word["x1"] <= gap:
-                text += " " + row[i + 1]["text"]
-            if _FIGURE_NUMBER.match(text):
-                yield word
+            if not word["text"].lower().startswith("fig"):
+                continue
+            end = i + 1
+            while end < len(row) and row[end]["x0"] - row[end - 1]["x1"] <= gap:
+                end += 1
+            text = " ".join(w["text"] for w in row[i:end])
+            if _FIGURE_NUMBER.match(text) and not _PROSE_REFERENCE.match(text):
+                yield dict(word, title=text, right=row[end - 1]["x1"])
 
 
 def _figure_panels(clusters, markers, page_area):
@@ -756,8 +773,84 @@ def _figure_panels(clusters, markers, page_area):
                 yield member, False
 
 
+def _framed_figure(page, graphics, marker, tables):
+    """A frame drawn around a whole figure, with the numbered caption right under it."""
+    for g in page.rects:
+        box = _to_bbox(g["x0"], g["top"], g["x1"], g["bottom"], page)
+        if (
+            0 <= marker["top"] - box.y1 <= config.CAPTION_MAX_DISTANCE
+            and box.x0 - config.FIGURE_CLUSTER_GAP <= marker["x0"] < box.x1
+            and config.FIGURE_FRAME_AREA <= box.area / (page.width * page.height) <= config.FIGURE_FRAME_MAX_AREA
+            and not any(bbox_intersection_area(box, t) for t in tables)
+            and sum(
+                box.x0 < m["x0"] and m["x1"] < box.x1 and box.y0 < m["top"] and m["bottom"] < box.y1
+                for m in graphics
+            ) >= config.FIGURE_FRAME_MARKS
+        ):
+            return box
+    return None
+
+
+def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
+    """Figures that a numbered caption without one above it points at: a frame, or panels
+    too far apart or drawn too thinly for the clusters."""
+    gap = config.FIGURE_SEARCH_GAP
+    area = page.width * page.height
+    for marker in markers[:config.FIGURE_SEARCH_LIMIT]:
+        y, left, right = marker["top"], marker["x0"], marker["right"]
+        if not (_FIGURE_TITLE.match(marker["title"]) or _CAPTION_START_RE.match(marker["title"])):
+            continue
+        if any(0 <= y - f.y1 <= config.CAPTION_MAX_DISTANCE and left < f.x1 and right > f.x0 for f in figures):
+            continue
+        frame = _framed_figure(page, graphics, marker, tables)
+        if frame:
+            figures[:] = [f for f in figures if not _inside(f, frame)] + [frame]
+            continue
+        marks = [
+            g for g in graphics if 0 <= g["top"] <= g["bottom"] <= y
+            and left - config.FIGURE_CLUSTER_GAP <= g["x0"] and g["x1"] <= right + gap
+        ]
+        boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in marks]
+        groups = _cluster_graphics(boxes, gap)
+        nearby = [
+            b for b in groups if y - b[3] <= gap and b[0] < right and b[2] > left
+            and (b[2] - b[0]) * (b[3] - b[1]) >= config.FIGURE_MIN_AREA_RATIO * area
+        ]
+        if len(nearby) != 1:
+            continue
+        x, top, end, bottom = nearby[0]
+        box = _to_bbox(x, top, end, bottom, page)
+        if any(bbox_intersection_area(box, t) for t in ruled):
+            continue
+        if any(bbox_intersection_area(box, f) and not _inside(f, box) for f in figures):
+            continue
+        if any(top <= m["top"] <= bottom and x <= m["x0"] <= end for m in markers):
+            continue
+        panel = [g for g in marks if x <= g["x0"] <= end and top <= g["top"] <= bottom]
+        paths = sum(g["object_type"] == "curve" for g in panel)
+        raster = any(
+            g["object_type"] == "image" and (g["x1"] - g["x0"]) * (g["bottom"] - g["top"])
+            >= config.FIGURE_MIN_AREA_RATIO * area for g in panel
+        )
+        if paths < config.FIGURE_SEARCH_CURVES and not raster:
+            continue
+        inside = [
+            w for w in words if x <= (w["x0"] + w["x1"]) / 2 <= end
+            and top <= (w["top"] + w["bottom"]) / 2 <= bottom
+        ]
+        if not _is_drawing(inside, box, page):
+            continue
+        box = _with_axis_labels(box, words, page)
+        if box.y1 > y or y - box.y1 > config.CAPTION_MAX_DISTANCE:
+            continue
+        if any(bbox_intersection_area(box, t) and not _inside(t, box) for t in tables):
+            continue
+        figures[:] = [f for f in figures if not _inside(f, box)]
+        figures.append(box)
+
+
 def _find_figures(
-    page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox]
+    page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox], ruled=()
 ) -> List[BoundingBox]:
     """Raster images and clusters of vector graphics, with the labels drawn on them."""
     page_area = page.width * page.height
@@ -822,6 +915,7 @@ def _find_figures(
                     break
         if (drawn or not inside) and _is_drawing(inside, box, page):
             found.append(_with_axis_labels(box, words, page))
+    _recover_plots(page, graphics, markers, words, found, tables, ruled)
     return found
 
 
@@ -1124,7 +1218,7 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
     for tb in sorted(table_boxes, key=lambda b: -b.area):
         if not any(_inside(tb, other) for other in kept + text_tables):
             kept.append(tb)
-    figures = _find_figures(page, page_num, words, kept + text_tables)
+    figures = _find_figures(page, page_num, words, kept + text_tables, kept)
     captions = _picture_captions(page, words, figures, kept + text_tables, em) if em else {}
     # A word is in the table or figure around its centre or in the text flow, never in neither.
     table_words: List[List[Dict[str, Any]]] = [[] for _ in kept]
@@ -1142,7 +1236,8 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
     for parts in regions:
         for part in parts:
             if isinstance(part, BoundingBox):
-                flow.append(part)
+                if not any(_inside(part, f) for f in figures):
+                    flow.append(part)
                 continue
             rows = []
             for row in part:
@@ -1190,7 +1285,7 @@ def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[P
             proposals[-1].label_grid = labels.get(id(part))
             order += 1
             continue
-        for block in _group_lines_into_blocks(part, body_median, median_line_height, page.height):
+        for block in _group_lines_into_blocks(part, body_median, median_line_height, page.height, figures):
             blines = block["lines"]
             bbox = _to_bbox(
                 min(l.x0 for l in blines),

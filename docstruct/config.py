@@ -250,6 +250,14 @@ FIGURE_PLOT_CURVES = 5000  # 6,800 curves behind ticks mistaken for tables on a 
 # Tuning plot panels cover 1.6% each with 12–37pt gaps between panels.
 FIGURE_PANEL_AREA = 0.01
 FIGURE_PANEL_GAP = 40.0
+# A numbered caption with no figure above it is looked for again (45 tuning papers, 62 of 261
+# figures without a link before; scores in notes.md, Stage 74).
+FIGURE_FRAME_AREA = 0.1  # share of the page a frame around a figure covers at least; 0.22 to 0.55 seen
+FIGURE_FRAME_MAX_AREA = 0.9  # unvalidated; larger is the frame of the page
+FIGURE_FRAME_MARKS = 3  # drawn marks inside such a frame
+FIGURE_SEARCH_GAP = 65.0  # points between separated panels or the bottom panel and its caption
+FIGURE_SEARCH_CURVES = 20  # minimum vector paths for caption-guided plot recovery
+FIGURE_SEARCH_LIMIT = 8  # maximum caption searches per page to bound passes over marks
 # Words on a graphic are its labels when hardly any of them stand in runs longer than
 # LABEL_WORDS; otherwise the graphic is a coloured box behind prose.
 FIGURE_MAX_AREA_RATIO = 0.6  # unvalidated; a larger one with words on it is a background
