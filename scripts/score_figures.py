@@ -31,7 +31,7 @@ def one(p):
 def fetch(sets,name,out,part="0/1"):
     import urllib.request
     i,n=map(int,part.split("/")); os.makedirs(out,exist_ok=True)
-    for doc in json.load(open(sets))[name][i::n]:
+    for doc in [d for s in name.split("+") for d in json.load(open(sets))[s]][i::n]:
         pid=doc.split("__")[1]
         for ext in ("pdf","xml"):
             data=urllib.request.urlopen(f"https://pmc-oa-opendata.s3.amazonaws.com/{pid}.1/{pid}.1.{ext}",timeout=120).read()
