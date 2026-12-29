@@ -1,0 +1,73 @@
+name: table-evidence
+
+# Repairs OHR-Bench table evidence from the benchmark's own page text. No model is called here.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/table-evidence.yml"]
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: data/ohrbench/_download
+          key: ohrbench-download-v1
+      - run: pip install pyarrow
+      - run: |
+          python - <<'PY'
+          import json, re, random, base64, zlib, urllib.request, pathlib, collections
+          import pyarrow.parquet as pq
+          info = json.load(urllib.request.urlopen("https://huggingface.co/api/datasets/opendatalab/OHR-Bench/tree/main?recursive=true"))
+          files = [(f["path"], f.get("size")) for f in info if "/" not in f["path"] or "parquet" in f["path"]][:60]
+          out = {"files": files}
+          D = pathlib.Path("data/ohrbench/_download")
+          v2 = [p for p, _ in files if p.endswith(".parquet") and "v2" in p.lower()]
+          for p in v2:
+              urllib.request.urlretrieve(f"https://huggingface.co/datasets/opendatalab/OHR-Bench/resolve/main/{p}", D / pathlib.Path(p).name)
+          qa = [r for r in json.load(open("data/qa/ohrbench.json")) if r["evidence_source"] == "table"]
+          names = {m["file"]: m["ohr_doc_name"] for m in json.load(open("reports/ohrbench_manifest.json"))}
+          sq = lambda s: re.sub(r"\s+", "", s or "")
+          for path in sorted(D.glob("*.parquet")):
+              f = pq.ParquetFile(path)
+              cols = f.schema_arrow.names
+              out[path.name] = {"cols": cols, "rows": f.metadata.num_rows}
+              text = next((c for c in cols if "gt" in c.lower() and "text" in c.lower()), None)
+              if not text:
+                  continue
+              keep = [c for c in cols if c in ("domain", "doc_name", "page_idx", "page_no", text)]
+              rows = pq.read_table(path, columns=keep).to_pylist()
+              pages = collections.defaultdict(dict)
+              seen = collections.Counter()
+              for r in rows:
+                  n = r["doc_name"]
+                  k = r.get("page_idx", r.get("page_no"))
+                  k = seen[n] if k is None else k
+                  seen[n] += 1
+                  for d in {n, n.replace("paper/", "academic/")}:
+                      pages[d][int(k)] = r[text]
+              hit = collections.Counter(); good = []
+              for q in qa:
+                  doc = pages.get(names[q["source_doc"]])
+                  if not doc: hit["no doc"] += 1; continue
+                  e = sq(q["answer_span"])
+                  where = [p for p, t in doc.items() if e in sq(t)]
+                  hit["same page" if q["page_num"] in where else "other page" if where else "not found"] += 1
+                  if q["page_num"] in where: good.append(q)
+              out[path.name].update(hits=hit, docs=len(pages))
+              random.seed(5)
+              out[path.name]["sample"] = [[q["answer_span"][:300], pages[names[q["source_doc"]]][q["page_num"]][:5000]] for q in random.sample(good, min(9, len(good)))]
+              bad = [q for q in qa if q not in good]
+              out[path.name]["bad"] = [[q["source_doc"], q["page_num"], q["answer_span"][:200], (pages.get(names[q["source_doc"]], {}).get(q["page_num"]) or "")[:1200]] for q in random.sample(bad, min(5, len(bad)))]
+          text = base64.b64encode(zlib.compress(json.dumps(out).encode(), 9)).decode()
+          print("size", len(text))
+          for i in range(0, min(len(text), 40000), 4000):
+              print(f"::notice title=p{i // 4000:02d}::{text[i:i + 4000]}")
+          PY
