@@ -3555,3 +3555,41 @@ A review then found slow cases with hostile outlines, matches inside longer word
 **Not solved.** PDFs without an outline (36 of 100 papers, 70 of 84 financial reports) are as before. One of the seven books draws its chapter titles as pictures, so its outline is rejected (0.05).
 
 **Kept.** `OUTLINE_SECTIONS = True`.
+
+## Stage 74 -- Term sheets, tables over page breaks, figures of papers (2026-12-29)
+
+**Why.** A run on 31 private finance documents showed two gaps: lists of labels and values came out as loose lines, and a ruled table that goes on after a page break was cut in two. On 90 open access papers of the Prajnya benchmark (round 5) the rules found 0.678 of the figures, Docling 0.959.
+
+**What.**
+- `geometry/labels.py`: a list of labels with their values beside them becomes a table of two columns.
+- `geometry/table_breaks.py`: a ruled table goes on after a page break.
+- Text and drawings hidden by a clipping path are left out. Running headers beside long tables are found. A caption leaves the table block it was swallowed by.
+- Figures: page decoration no longer glues marks together, panels are grouped, and a numbered caption without a figure above it is looked for again (a frame drawn around the figure, or panels that stand far apart). A caption right under the labels of a plot is split off when it is set in small print of another size.
+
+**Result.** Main at 5139d82 against this branch, found and linked to the right caption:
+
+| | n | before | after |
+|---|---|---|---|
+| Private term sheets, label with its value | 142 | 72 | 124 |
+| Private documents, tables over a page break | 16 | 0 | 15 |
+| 50 tuning papers, figures | 297 | 221 | 280 |
+| 50 tuning papers, tables | 142 | 98 | 130 |
+| 45 Prajnya papers used for tuning, figures | 261 | 185 | 234 |
+| 45 Prajnya papers used for tuning, tables | 38 | 30 | 31 |
+| 40 papers not used for tuning, figures | 151 | 123 | 135 |
+| 40 papers not used for tuning, tables | 59 | 38 | 55 |
+
+The best other tool on the term sheets is pymupdf4llm with 110. The term sheets and the 16 page breaks were looked at while the rules were written, so neither is an unseen test. The 40 papers were scored three times, by totals only.
+Three items that main links are lost in the 50 tuning papers (jcm PMC9820897 figure 1, materials PMC9822150 table 5, materials PMC9822483 figure 5).
+
+Labelled layout pages (240): table 0.668 to 0.712 [+0.007, +0.091], caption 0.686 to 0.734 [0, +0.122], figure 0.129 to 0.159 [0, +0.084], text and headings unchanged, 0.015 s more for each page.
+
+Search, main against 423fa7c (before the last figure rules): OHR-Bench unchanged over all questions, finance MRR by span 0.508 to 0.519 [+0.002, +0.023 by document]. **A loss:** on MMLongBench-Doc recall within 2,000 words fell from 0.673 to 0.659 [-0.027, -0.003] for questions about text or tables (212 questions, page mode). It is spread over several documents and no single cause was found.
+
+All 90 Prajnya papers, same run and code as the search comparison: figures found 0.678 to 0.743, tables 0.766 to 0.816, overall without formulas 0.754 to 0.776 (Docling 0.840 rerun; Prajnya 0.914 published). The papers were then split into 45 for tuning and 45 for one last test, by field and journal, before any result by paper was read. Mean scores by journal had been seen on 28 December.
+
+The last test on the 45 unread Prajnya papers has not run yet.
+
+**Not solved.** A caption on the page after its figure. Tables without any lines. A logo repeated on each page counts as a figure. An even-odd clipping path with a hole still gives doubled text, as before.
+
+**Kept.** Draft, until the last test has run.
