@@ -2,7 +2,7 @@ name: Prajnya round 5
 
 on:
   push:
-    branches: ["claude/**"]
+    branches: ["bench/prajnya-**"]
     paths: [.github/prajnya.json]
   workflow_dispatch:
 

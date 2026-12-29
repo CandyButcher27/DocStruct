@@ -5,8 +5,7 @@ name: ab
 
 on:
   push:
-    branches: ["bench/ab-**", "claude/**"]
-    paths: [.github/ab.json]
+    branches: ["bench/ab-**"]
 
 concurrency:
   group: ab-${{ github.ref }}
@@ -74,7 +73,6 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 6
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: ${{ matrix.corpus }} ${{ matrix.shard }}

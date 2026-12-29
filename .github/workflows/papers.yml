@@ -4,7 +4,7 @@ name: papers
 # The sets are in scripts/paper_sets.json; .github/papers.json names the one to score and starts the run.
 on:
   push:
-    branches: ["claude/**"]
+    branches: ["bench/papers-**"]
     paths: [.github/papers.json]
 
 permissions:
