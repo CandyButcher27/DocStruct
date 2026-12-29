@@ -1,7 +1,7 @@
 name: financebench-faults
 
 # The OHR-Bench fault checks on FinanceBench (scripts/second_benchmark.py). No model is paid for.
-# LumberChunker is left out: its saved answers cover OHR-Bench only. At most 11 machines at once.
+# LumberChunker is left out: its saved answers cover OHR-Bench only. At most 9 machines at once.
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
     paths: [".github/workflows/financebench-faults.yml"]
 
 env:
-  LIMIT_DOCS: "3"   # 0 = all documents; 3 = smoke test
+  LIMIT_DOCS: "0"   # 0 = all documents; 3 = smoke test
   NLTK_DATA: /home/runner/nltk_data
   UNSTRUCTURED_DISABLE_NOTICE: "1"
 
@@ -40,7 +40,7 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 11
+      max-parallel: 9
       matrix:
         include:
           - {tool: docstruct, shard: 0/1}
@@ -48,12 +48,17 @@ jobs:
           - {tool: unstructured, shard: 0/1}
           - {tool: langchain, shard: 0/1}
           - {tool: llamaindex, shard: 0/1}
-          - {tool: llamaindex_semantic, shard: 0/1}
-          - {tool: docling, shard: 0/5}
-          - {tool: docling, shard: 1/5}
-          - {tool: docling, shard: 2/5}
-          - {tool: docling, shard: 3/5}
-          - {tool: docling, shard: 4/5}
+          - {tool: llamaindex_semantic, shard: 0/3}
+          - {tool: llamaindex_semantic, shard: 1/3}
+          - {tool: llamaindex_semantic, shard: 2/3}
+          - {tool: docling, shard: 0/8}
+          - {tool: docling, shard: 1/8}
+          - {tool: docling, shard: 2/8}
+          - {tool: docling, shard: 3/8}
+          - {tool: docling, shard: 4/8}
+          - {tool: docling, shard: 5/8}
+          - {tool: docling, shard: 6/8}
+          - {tool: docling, shard: 7/8}
     name: ${{ matrix.tool }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
