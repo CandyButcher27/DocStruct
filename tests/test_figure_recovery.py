@@ -85,10 +85,9 @@ def test_a_framed_form_is_not_a_figure(tmp_path):
     assert not figures
 
 
-def test_a_table_partly_under_marks_keeps_every_column(tmp_path):
-    proposals, figures, _ = _labels(tmp_path, _table(311) + CAPTION + PROSE)
-    assert not figures
-    assert any(p.label == "table" and p.bbox.x1 > 340 for p in proposals)
+def test_no_column_is_lost_when_marks_cover_a_part_of_it(tmp_path):
+    proposals, _, _ = _labels(tmp_path, _table(311) + CAPTION + PROSE)
+    assert any(p.label in ("figure", "table") and p.bbox.x0 < 90 and p.bbox.x1 > 350 for p in proposals)
 
 
 @pytest.mark.parametrize("y", [730, 552])

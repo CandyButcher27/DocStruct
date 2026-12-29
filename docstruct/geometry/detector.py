@@ -806,7 +806,7 @@ def _framed_figure(page, graphics, marker, words, tables):
             # Level rules between words are the lines of a form to write on.
             and (not inside or m["bottom"] - m["top"] > config.GUTTER_MAX_RULE_HEIGHT)
         ]
-        if len(marks) >= config.FIGURE_FRAME_MARKS and _is_drawing(inside, box, page):
+        if len(marks) >= config.FIGURE_FRAME_MARKS:
             return box
     return None
 
@@ -867,13 +867,18 @@ def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
         if not _is_drawing(_centred(words, box), box, page):
             continue
         box = _with_axis_labels(box, words, page)
+        # Labels read as a table reach past the drawing: they go into the figure whole, or
+        # the words outside it would be in neither.
+        for t in tables:
+            if _inside(t, box):
+                box = replace(
+                    box, x0=min(box.x0, t.x0), y0=min(box.y0, t.y0), x1=max(box.x1, t.x1), y1=max(box.y1, t.y1)
+                )
         if box.y1 > y or y - box.y1 > config.CAPTION_MAX_DISTANCE:
             continue
-        # A table goes when the figure takes its place, so no word of it may stay outside.
-        held = {id(w) for w in _centred(words, box)}
-        if any(
-            bbox_intersection_area(box, t) and any(id(w) not in held for w in _centred(words, t)) for t in tables
-        ):
+        if any(bbox_intersection_area(box, t) for t in [*ruled, *titled]):
+            continue
+        if any(bbox_intersection_area(box, t) and not _inside(t, box) for t in [*tables, *figures]):
             continue
         figures[:] = [f for f in figures if not _inside(f, box)]
         figures.append(box)
