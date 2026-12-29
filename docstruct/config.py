@@ -251,7 +251,7 @@ FIGURE_PLOT_CURVES = 5000  # 6,800 curves behind ticks mistaken for tables on a 
 FIGURE_PANEL_AREA = 0.01
 FIGURE_PANEL_GAP = 40.0
 # A numbered caption with no figure above it is looked for again (45 tuning papers, 62 of 261
-# figures without a link before; scores in notes.md, Stage 74).
+# figures without a link before; scores in notes.md, Stage 75).
 FIGURE_FRAME_AREA = 0.1  # share of the page a frame around a figure covers at least; 0.22 to 0.55 seen
 FIGURE_FRAME_MAX_AREA = 0.9  # unvalidated; larger is the frame of the page
 FIGURE_FRAME_MARKS = 3  # drawn marks inside such a frame
