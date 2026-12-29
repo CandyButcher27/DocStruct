@@ -1,0 +1,42 @@
+name: rescore-repaired
+
+# Free: scores the eight chunkers' table questions again with the repaired evidence.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/rescore-repaired.yml"]
+
+env:
+  CHUNKS_RUN: "52416951243"     # markup.yml, every chunk of the eight chunkers
+  EVIDENCE_RUN: "52536673734"   # table-evidence.yml, frozen rules
+
+jobs:
+  rescore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: markup-*
+          path: runs
+          run-id: ${{ env.CHUNKS_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: table-evidence-plan
+          path: evidence
+          run-id: ${{ env.EVIDENCE_RUN }}
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p out
+          python scripts/rescore_repaired.py --dir runs --evidence evidence/table_evidence.json
+          python -c "print('::notice title=rescore::' + open('out/rescore.md').read().replace('%', '%25').replace('\n', '%0A'))"
