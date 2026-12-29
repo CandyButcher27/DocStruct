@@ -3722,3 +3722,18 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 **Not settled.** One model answered and graded. A person still has to check 100 repaired cases; below 90 sufficient, tables are dropped. Which ranking is right needs answers for every chunker.
 
 **Kept.** Evidence repair as a separate option; the default gold does not change.
+
+## Stage 80 -- Are 100 repaired evidences enough? Labelled by models, not people (2026-12-29)
+
+**Why.** Stage 79 set a gate: at least 90 of 100 repaired cases must be sufficient, or tables are dropped. The user asked for two models and Claude as the judge instead of a person.
+
+**What.** Sonnet and Codex (gpt-6-luna, high effort) labelled the same file separately. Claude settled the 7 disagreements and read the other 93 too. Labels in `reports/repair/sufficiency_100_*.csv`.
+
+**Result.** Sonnet 83 yes, Codex 90 yes, same label in 93 of 100 (kappa 0.70, unsure counted as no). **Final 87 of 100, so the gate is missed.** Of the 7 disagreements, 3 became yes and 4 no. No yes that both gave was overturned. One shared no became yes, because the checking page had dropped a symbol that is in the evidence; that page fault also explains one of the 3.
+
+- 4 of the 13 failures are faults of the repair: it dropped a marked line it could not match (29, 59) or missed a model name on a row above (16, 57).
+- 6 are the benchmark's: the question compares or lists things and only part of what it needs is marked (10, 14, 33, 42, 70, 89). The other 3 are 54, 61 and 77.
+
+**Not settled.** These are model labels and the paper can not call them a human check. With 100 cases, 87 and 90 are not clearly different. Fixing the repair now would tune it on this sample, so a fixed repair needs 100 new cases.
+
+**Kept.** The labels. The repair is unchanged.
