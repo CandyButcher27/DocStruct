@@ -29,12 +29,15 @@ def one(p):
         if e["type"]=="caption" and (m:=NUM.match(e["text"] or "")): loose.add(("table" if m[1][0] in "tT" else "figure",m[2].upper()))
     return os.path.basename(p)[:-4],sorted(k),sorted(got),sorted(loose)
 def fetch(sets,name,out,part="0/1"):
-    import urllib.request
+    import urllib.error,urllib.request
     i,n=map(int,part.split("/")); os.makedirs(out,exist_ok=True)
     for doc in [d for s in name.split("+") for d in json.load(open(sets))[s]][i::n]:
         pid=doc.split("__")[1]
         for ext in ("pdf","xml"):
-            data=urllib.request.urlopen(f"https://pmc-oa-opendata.s3.amazonaws.com/{pid}.1/{pid}.1.{ext}",timeout=120).read()
+            for v in (1,2,3):
+                try: data=urllib.request.urlopen(f"https://pmc-oa-opendata.s3.amazonaws.com/{pid}.{v}/{pid}.{v}.{ext}",timeout=120).read(); break
+                except urllib.error.HTTPError as e:
+                    if e.code not in (403,404) or v==3: raise
             open(f"{out}/{doc}.{ext}","wb").write(data)
 def compare(before,after):
     def load(d): return {r[0]:[{tuple(x) for x in s} for s in r[1:]] for f in glob.glob(d+"/*.json") for r in json.load(open(f))}
