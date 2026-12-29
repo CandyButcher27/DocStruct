@@ -134,7 +134,7 @@ _FIGURE_NUMBER = re.compile(r"fig(?:ure)?\.?\s*\d+", re.IGNORECASE)
 _TABLE_NUMBER = re.compile(r"table\s*\d", re.IGNORECASE)
 _PROSE_REFERENCE = re.compile(
     r"(?i:fig(?:ure)?\.?|table)\s*\d+(?:\s*(?:shows|lists|displays|considers)|\.\s*It\s*(?:shows|gives|is|was|can)"
-    r"|\s*[-\u2010-\u2015]\s*(?i:figure\s+supplement)\b|[),])"
+    r"|\s*[-\u2010-\u2015]\s*(?i:figure\s+supplement)\b(?!\s*\d+\s*[.:|]\s*[A-Z])|[),])"
 )
 # Also with its spaces lost, as in "Fig.3Growth over time"; "Fig. 3A" is a panel.
 _FIGURE_TITLE = re.compile(r"(?i:fig(?:ure)?\.?)\s*\d+(?:\s+[A-Z|]|[A-Z][a-z])")
@@ -377,7 +377,7 @@ def _group_lines_into_blocks(
         separated = spaced or below is not None and below.top - line.bottom >= space
         # Labels of the plot stand right above it, in another size than a caption's small print.
         under_plot = _FIGURE_TITLE.match(line.text) and (
-            above is not None and line.size * play < body_median
+            above is not None and line.size * play < body_median and _has_short_pieces(above.words)
             and max(line.size, above.size) > play * min(line.size, above.size)
             or any(
                 0 <= line.top - f.y1 <= config.CAPTION_MAX_DISTANCE and line.x0 < f.x1 and line.x1 > f.x0
@@ -642,6 +642,10 @@ def _is_drawing(words: List[Dict[str, Any]], box: BoundingBox, page) -> bool:
         return True
     if box.area > config.FIGURE_MAX_AREA_RATIO * page.width * page.height:
         return False
+    return _has_short_pieces(words)
+
+
+def _has_short_pieces(words: List[Dict[str, Any]]) -> bool:
     em = statistics.median(w["bottom"] - w["top"] for w in words)
     pieces: List[int] = []
     for row in group_rows(words):
@@ -774,20 +778,35 @@ def _figure_panels(clusters, markers, page_area):
                 yield member, False
 
 
-def _framed_figure(page, graphics, marker, tables):
+def _centred(words, box):
+    return [
+        w for w in words if box.x0 <= (w["x0"] + w["x1"]) / 2 <= box.x1
+        and box.y0 <= (w["top"] + w["bottom"]) / 2 <= box.y1
+    ]
+
+
+def _framed_figure(page, graphics, marker, words, tables):
     """A frame drawn around a whole figure, with the numbered caption right under it."""
+    frames = {}
     for g in page.rects:
         box = _to_bbox(g["x0"], g["top"], g["x1"], g["bottom"], page)
         if (
             0 <= marker["top"] - box.y1 <= config.CAPTION_MAX_DISTANCE
             and box.x0 - config.FIGURE_CLUSTER_GAP <= marker["x0"] < box.x1
             and config.FIGURE_FRAME_AREA <= box.area / (page.width * page.height) <= config.FIGURE_FRAME_MAX_AREA
-            and not any(bbox_intersection_area(box, t) for t in tables)
-            and sum(
-                box.x0 < m["x0"] and m["x1"] < box.x1 and box.y0 < m["top"] and m["bottom"] < box.y1
-                for m in graphics
-            ) >= config.FIGURE_FRAME_MARKS
         ):
+            frames[box.x0, box.y0, box.x1, box.y1] = box
+    for box in list(frames.values())[:config.FIGURE_SEARCH_LIMIT]:
+        if any(bbox_intersection_area(box, t) for t in tables):
+            continue
+        inside = _centred(words, box)
+        marks = [
+            m for m in graphics
+            if box.x0 < m["x0"] and m["x1"] < box.x1 and box.y0 < m["top"] and m["bottom"] < box.y1
+            # Level rules between words are the lines of a form to write on.
+            and (not inside or m["bottom"] - m["top"] > config.GUTTER_MAX_RULE_HEIGHT)
+        ]
+        if len(marks) >= config.FIGURE_FRAME_MARKS and _is_drawing(inside, box, page):
             return box
     return None
 
@@ -803,7 +822,7 @@ def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
     ]
     titled = [
         t for t in tables
-        if any(t.y0 - config.CAPTION_MAX_DISTANCE <= w["top"] <= t.y1 and t.x0 <= w["x1"] and w["x0"] <= t.x1 for w in titles)
+        if any(t.y0 - config.CAPTION_MAX_DISTANCE <= w["top"] <= t.y1 + config.CAPTION_MAX_DISTANCE and t.x0 <= w["x1"] and w["x0"] <= t.x1 for w in titles)
     ]
     for marker in markers[:config.FIGURE_SEARCH_LIMIT]:
         y, left, right = marker["top"], marker["x0"], marker["right"]
@@ -811,11 +830,11 @@ def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
             continue
         if any(0 <= y - f.y1 <= config.CAPTION_MAX_DISTANCE and left < f.x1 and right > f.x0 for f in figures):
             continue
-        frame = _framed_figure(page, graphics, marker, tables)
+        frame = _framed_figure(page, graphics, marker, words, tables)
         if frame:
             figures[:] = [f for f in figures if not _inside(f, frame)] + [frame]
             continue
-        # A table with a title above the figure is not a part of it.
+        # A table with a title is not a part of the figure, also with the title under it.
         start = max((t.y1 for t in titled if t.y1 < y and left < t.x1 and right > t.x0), default=0)
         marks = [
             g for g in graphics if start <= g["top"] <= g["bottom"] <= y
@@ -845,16 +864,16 @@ def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
         )
         if paths < config.FIGURE_SEARCH_CURVES and not raster:
             continue
-        inside = [
-            w for w in words if x <= (w["x0"] + w["x1"]) / 2 <= end
-            and top <= (w["top"] + w["bottom"]) / 2 <= bottom
-        ]
-        if not _is_drawing(inside, box, page):
+        if not _is_drawing(_centred(words, box), box, page):
             continue
         box = _with_axis_labels(box, words, page)
         if box.y1 > y or y - box.y1 > config.CAPTION_MAX_DISTANCE:
             continue
-        if any(bbox_intersection_area(box, t) and not _inside(t, box) for t in tables):
+        # A table goes when the figure takes its place, so no word of it may stay outside.
+        held = {id(w) for w in _centred(words, box)}
+        if any(
+            bbox_intersection_area(box, t) and any(id(w) not in held for w in _centred(words, t)) for t in tables
+        ):
             continue
         figures[:] = [f for f in figures if not _inside(f, box)]
         figures.append(box)
