@@ -2,6 +2,7 @@ name: answer-test
 
 # The small paid answer test (scripts/answer_test.py). MODE "plan" spends nothing: it prints the
 # sample and the estimate and checks that the model name exists.
+# MODE "read" spends nothing either: it prints the saved answers of ANSWERS_RUN as notices.
 # Set MODE to "paid" only after the owner has said yes to that run.
 
 on:
@@ -10,8 +11,9 @@ on:
     paths: [".github/workflows/answer-test.yml"]
 
 env:
-  MODE: "paid"
+  MODE: "read"
   RUN_ID: "52416951243"   # markup.yml run with every chunk of the eight chunkers
+  ANSWERS_RUN: "52532411823"
 
 jobs:
   answers:
@@ -61,3 +63,21 @@ jobs:
           name: answer-test
           path: out/
           retention-days: 90
+      - uses: actions/download-artifact@v4
+        if: env.MODE == 'read'
+        with:
+          name: answer-test
+          path: saved
+          run-id: ${{ env.ANSWERS_RUN }}
+          github-token: ${{ github.token }}
+      - name: Saved answers as notices
+        if: env.MODE == 'read'
+        run: |
+          python - <<'PY'
+          import json
+          rows = json.load(open("saved/answers.json", encoding="utf-8"))
+          keep = ("arm", "tool", "id", "outcome", "answer", "correct", "graded_by")
+          for i in range(0, len(rows), 90):
+              text = json.dumps([[r.get(k) for k in keep] for r in rows[i:i + 90]])
+              print(f"::notice title=rows{i}::" + text.replace("%", "%25"))
+          PY
