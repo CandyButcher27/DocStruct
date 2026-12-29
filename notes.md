@@ -3737,3 +3737,25 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 **Not settled.** These are model labels and the paper can not call them a human check. With 100 cases, 87 and 90 are not clearly different. Fixing the repair now would tune it on this sample, so a fixed repair needs 100 new cases.
 
 **Kept.** The labels. The repair is unchanged.
+
+## Stage 81 -- Second round: the fixed repair on 100 new cases (2026-12-29)
+
+**Why.** 4 of the 13 failures in Stage 80 were faults of the repair.
+
+**What.** Three fixes: a name that spans rows is added, marked lines that match no row are kept, and lost backslashes are restored. 647 of 847 are now repaired. 100 new cases, none from round 1, same instructions and models. Claude settled 14 disagreements (8 yes, 6 no) and read the rest.
+
+**Result.** Sonnet 69 yes, Codex 81 yes, same label in 86 (kappa 0.63). **Final 76 of 100. The gate of 90 is missed again.** No yes that both gave was overturned. Round 1 was 87, and both numbers have to be reported. Labels in `reports/repair/sufficiency_round2_*.csv`.
+
+| why the 24 failed | cases |
+|---|---|
+| the question needs other rows ("which is highest") and one is marked | 10 |
+| the evidence contradicts the question or the reference answer | 5 |
+| headings or values are garbled in the benchmark's page text | 4 |
+| faults of the repair | 5 |
+
+- **A better repair would not be enough:** without its 5 faults this round would reach 81.
+- The two rounds are not the same kind of sample. Both go document by document, so round 2 has fewer short documents, whose table questions round 1 had partly used up.
+
+**Not settled.** Model labels, not a human check. The answers with DeepSeek (Stage 79) used the first version of the repair.
+
+**Kept.** The fixed repair and both rounds of labels. No third round.

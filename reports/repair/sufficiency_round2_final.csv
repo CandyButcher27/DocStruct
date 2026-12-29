@@ -1,0 +1,101 @@
+case,sonnet,codex,final,note
+1,yes,yes,yes,
+2,no,no,no,benchmark: the question needs rows that are not marked
+3,no,no,no,benchmark: headings or values are garbled in the page text
+4,yes,yes,yes,
+5,yes,yes,yes,
+6,yes,yes,yes,
+7,yes,yes,yes,
+8,no,no,no,benchmark: headings or values are garbled in the page text
+9,yes,yes,yes,
+10,yes,yes,yes,
+11,yes,yes,yes,
+12,no,yes,yes,
+13,yes,yes,yes,
+14,yes,yes,yes,
+15,yes,yes,yes,
+16,no,no,no,benchmark: the question needs rows that are not marked
+17,yes,yes,yes,
+18,yes,yes,yes,
+19,no,no,no,repair fault: took a page row that differs from the marked one
+20,yes,yes,yes,
+21,yes,yes,yes,
+22,no,no,no,benchmark: the question needs rows that are not marked
+23,yes,yes,yes,
+24,no,no,no,benchmark: the question needs rows that are not marked
+25,yes,yes,yes,
+26,no,no,no,benchmark: the evidence contradicts the question or the reference answer
+27,no,yes,no,repair fault: a name on a row above is missing
+28,yes,yes,yes,
+29,no,yes,yes,
+30,no,no,no,benchmark: the evidence contradicts the question or the reference answer
+31,no,yes,no,repair fault: a name on a row above is missing
+32,yes,yes,yes,
+33,no,yes,no,benchmark: the evidence contradicts the question or the reference answer
+34,yes,yes,yes,
+35,yes,yes,yes,
+36,yes,yes,yes,
+37,yes,yes,yes,
+38,no,yes,yes,
+39,yes,yes,yes,
+40,yes,yes,yes,
+41,yes,yes,yes,
+42,no,yes,no,repair fault: the model name of the row group is missing
+43,yes,yes,yes,
+44,yes,yes,yes,
+45,no,yes,yes,
+46,no,no,no,benchmark: the question needs rows that are not marked
+47,no,no,no,benchmark: the question needs rows that are not marked
+48,yes,yes,yes,
+49,yes,yes,yes,
+50,yes,yes,yes,
+51,yes,yes,yes,
+52,unsure,yes,yes,
+53,no,no,no,benchmark: headings or values are garbled in the page text
+54,yes,no,yes,
+55,yes,yes,yes,
+56,yes,yes,yes,
+57,no,yes,no,repair fault: a name on a row above is missing
+58,no,no,no,benchmark: the evidence contradicts the question or the reference answer
+59,yes,yes,yes,
+60,yes,yes,yes,
+61,yes,yes,yes,
+62,yes,yes,yes,
+63,no,no,no,benchmark: the question needs rows that are not marked
+64,yes,yes,yes,
+65,yes,yes,yes,
+66,yes,yes,yes,
+67,yes,yes,yes,
+68,yes,yes,yes,
+69,yes,yes,yes,
+70,yes,yes,yes,
+71,yes,yes,yes,
+72,yes,yes,yes,
+73,yes,yes,yes,
+74,yes,yes,yes,
+75,yes,yes,yes,
+76,no,no,no,benchmark: the question needs rows that are not marked
+77,yes,yes,yes,
+78,yes,yes,yes,
+79,yes,yes,yes,
+80,yes,yes,yes,
+81,no,yes,no,benchmark: headings or values are garbled in the page text
+82,no,no,no,benchmark: the question needs rows that are not marked
+83,yes,yes,yes,
+84,yes,yes,yes,
+85,no,yes,yes,
+86,yes,yes,yes,
+87,yes,yes,yes,
+88,yes,yes,yes,
+89,yes,yes,yes,
+90,yes,yes,yes,
+91,no,no,no,benchmark: the question needs rows that are not marked
+92,yes,yes,yes,
+93,yes,yes,yes,
+94,yes,yes,yes,
+95,no,yes,yes,
+96,no,no,no,benchmark: the evidence contradicts the question or the reference answer
+97,yes,yes,yes,
+98,yes,yes,yes,
+99,yes,yes,yes,
+100,yes,yes,yes,
