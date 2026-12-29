@@ -1,0 +1,701 @@
+arm,tool,question_id,evidence,outcome,answer,correct,graded_by
+gold,,00183cfe-ceb0-4220-b984-f33f61c61ae4,table,,235,1,code
+gold,,002f9cc4-096b-4aff-b5b7-751f497e28aa,table,,25.8,1,model
+gold,,00a1402e-57e7-4f7b-8486-10cfd21276c2,table,,NOT FOUND,0,code
+gold,,00c08143-c5a4-48c6-995f-908dbd9695c9,table,,NOT FOUND,0,code
+gold,,02114533-d9d1-4b49-9391-e92479cbdc6c,table,,22,1,code
+gold,,02352cfc-43d3-41cd-8443-6c48cfbb5634,table,,NOT FOUND,0,code
+gold,,025f1f28-e4d9-48f5-9aa0-fe016a66817e,table,,NOT FOUND,0,code
+gold,,0361524c-2cc0-4859-aa65-24ab713b7e05,table,,"10,718",0,model
+gold,,03ca7fc9-eabb-4e02-b222-c94934301ab4,table,,NOT FOUND,0,code
+gold,,045abe0c-9f93-432a-9175-198fef88a6fd,table,,NOT FOUND,0,code
+gold,,05dd1ef0-0806-48c9-8967-49fbb2e02961,table,,NOT FOUND,0,code
+gold,,061948c4-031f-40dc-9cab-745448ea5a56,table,,NOT FOUND,0,code
+gold,,0654f465-b311-49c4-9d86-fd12c8359b91,table,,71%,1,code
+gold,,0870e15c-2fcd-41b5-924b-ace4307bf326,table,,"Executive Vice President, Chief Financial Officer and Treasurer; February 27, 2023",1,model
+gold,,0876daaa-01ce-4fc6-b2d1-16fe8f08963c,table,,NOT FOUND,0,code
+gold,,08b8427a-8a34-46d4-8dc7-8aa722ee475c,table,,"Xilinx Ireland Unlimited Company, 14",1,model
+gold,,0bd357e1-d6bf-4828-9798-6708bb3dffe1,table,,(705),0,model
+gold,,0e1ee981-43e3-4f49-b4bd-ba0d8e4a5806,table,,501,1,model
+gold,,0ec7c92e-b36d-4c16-a3cc-0cc1274e9b70,table,,NOT FOUND,0,code
+gold,,0ed5be73-6d3a-48e8-bbec-7debf136f64e,table,,NOT FOUND,0,code
+gold,,100dcfdb-c413-48e8-b19c-7b43aae0a764,table,,NOT FOUND,0,code
+gold,,101fbccc-ded7-43e8-b421-eaeb534097ca,table,,76,0,model
+gold,,1032223d-590e-41e1-a2a3-8a1062a68b1f,table,,NOT FOUND,0,code
+gold,,1047bcba-678c-40c3-b0fc-f3a02a143784,table,,$1.3 billion; wholesale and consumer.,1,model
+gold,,12ccfc6b-afd4-4b68-aa8e-892e93b29e24,table,,3.5 years,1,model
+gold,,12f6c3db-462f-49e0-ac37-d027e4443472,table,,2.54%,0,model
+gold,,13169396-7edd-45ba-a901-cb3a82132bfe,table,,NOT FOUND,0,code
+gold,,13495931-f4bf-40fa-8b6b-bb82acea0c22,table,,3,1,code
+gold,,14204c82-05a0-4d2c-bb26-2c4d7ea5337b,table,,"John B. Morse, Jr.",1,code
+gold,,14dfffd5-9d9f-4090-baf9-439753a34be0,table,,42 months,1,code
+gold,,19d1f99b-5da5-4314-9206-9033e2ff5ee7,table,,12,1,code
+gold,,265ec08e-5277-41d5-83bd-8e13192db900,table,,NOT FOUND,0,code
+gold,,2d47a26d-3ba9-4c99-ae51-643e9444b514,table,,NOT FOUND,0,code
+gold,,4b01ca70-2018-4fc8-8d9e-560790775355,table,,8:30am - 10:00pm,1,code
+gold,,570e3fe6-b5ed-49cc-8320-446942493187,table,,"World, Technology, Politics, Israel, Human",1,model
+gold,,5776da51-f8c0-4d19-afd8-e8ebe14880c0,table,,NOT FOUND,0,code
+gold,,57b599f8-22e3-4cf6-9a27-a5868837d65f,table,,"GPT-J, 2.2× vs 1.5×",0,model
+gold,,57bd270b-be63-4c9d-b7aa-3d917a282c8a,table,,"Positive, Negative",1,code
+gold,,59c07423-a89f-4916-90ec-83746862dc24,table,,Tagus River; French followers of Afonso Henriques,1,model
+gold,,5ac5f4f0-771e-4087-952b-1ee109d5b64f,table,,NOT FOUND,0,code
+gold,,5afb9565-068a-4c38-b739-076a9f032cdc,table,,NOT FOUND,0,code
+gold,,5ce5adf7-5264-49a6-b709-22932308b506,table,,44.5 ms; 2.31 ms lower than when all three are enabled.,0,model
+gold,,5d59adb3-45e0-4cc1-ac54-a78ed8bacbcf,table,,"44.5, 2.31",1,model
+gold,,5dcdb9e8-3f7d-4e54-8353-a7da07b31f46,table,,"{relevant, irrelevant}",1,code
+gold,,5e49c60a-8909-4b5e-b28f-30c0335480ac,table,,NOT FOUND,0,code
+gold,,61b90490-ce40-4ea6-8c64-ba42df6b038d,table,,NOT FOUND,0,code
+gold,,61eb6eb5-e9a9-475b-8165-28c04e8c434c,table,,NOT FOUND,0,code
+gold,,6304b6a9-0104-436b-ad65-30012de7e815,table,,NOT FOUND,0,code
+gold,,649c7312-991c-4b26-8189-fcb97c091096,table,,NOT FOUND,0,code
+gold,,64b2507c-4d15-44a4-88fa-964a1679910b,table,,NOT FOUND,0,code
+gold,,04c8ead7-5bf3-4980-bf15-e8a5b5812f88,text,,"Yes, $3.4 billion.",1,code
+gold,,04da7224-8591-4820-90ac-cfc9ec8dc105,text,,Yes,1,code
+gold,,058c4c3d-47be-46e8-95bc-077c94ebdc26,text,,"February 11, 2022",1,code
+gold,,0b19f5b2-c38b-4a22-8809-dad9f97d975c,text,,27 cases,1,model
+gold,,0cb6021e-afe6-4875-b98d-086d18401176,text,,Passage 1,0,model
+gold,,158423a5-005b-44e1-a3ca-4739ce5e761b,text,,Development and optimization of CB1 for the production of succinic acid and salts thereof using dextrose or sucrose as the fermentation feedstock.,1,model
+gold,,18271de7-f929-4b27-be4a-c54078b5c1de,text,,No,1,code
+gold,,19b3f5f7-ae83-43e8-9964-22812295a871,text,,Yes.,1,code
+gold,,1a4ca1e9-98ad-4d40-8497-f2c652dc5673,text,,Put in place an action plan as approved by Galaxy to continually improve and maintain Subscriber satisfaction levels.,1,model
+gold,,1ad98fed-6008-47bb-8221-61c47e2ae692,text,,NOT FOUND,0,code
+gold,,1c4ec539-5a1a-4620-90be-06656131f1ad,text,,A compliance program and reasonable internal controls and procedures.,1,model
+gold,,1d0bac08-1951-4ef3-a0f6-a916b07ce4cb,text,,No,1,code
+gold,,22320962-c7b4-4529-85c1-144658df0b5f,text,,"Clicking ""I agree"" at the end",1,model
+gold,,25a65b8f-44f7-43bc-931e-1e35a34ac29a,text,,CFO,1,code
+gold,,28ec7c65-848d-47e3-8797-5813ba4e199c,text,,No,1,code
+gold,,29730126-d478-4410-9604-21efa590f1fe,text,,Yes,1,code
+gold,,2cb16080-a06d-4653-9674-94dfc399daf6,text,,No,1,code
+gold,,2cd395eb-c290-4413-9cb2-c15cf5232a0c,text,,No,1,code
+gold,,2d5633bb-fbec-4400-b71e-e27ce595e68f,text,,Return it to the Licensee promptly.,1,model
+gold,,2db6db1d-a33f-4754-bc26-1b43eef72d97,text,,"1% per month (12% per annum, simple interest), or the highest rate allowed by applicable law, whichever is less",1,model
+gold,,2eccb98e-b157-4ce1-b3b9-426df25dcd20,text,,The arbitrator shall determine any controversy concerning whether an issue is arbitrable.,1,model
+gold,,30c86488-eb3c-4c6e-acc0-2325322ba1ee,text,,Yes,1,code
+gold,,31fa8177-4267-4803-ae3f-a2e526c47308,text,,"Earthquake, flood, fire, epidemic, accident, explosion, casualty, lockout, boycott, strike, riot, civil disturbance, war, invasion, embargo, delay of a common carrier, illness, family emergency.",1,model
+gold,,325746ac-8496-4570-b411-7eafad7265db,text,,No,1,code
+gold,,32c6acfa-7b00-4c07-8770-d279a1d008b8,text,,Once in any 18-month period,1,model
+gold,,32ec42ff-a2e3-4f81-ae79-01c7ed0f3b81,text,,Yes,1,code
+gold,,378f48ec-92b8-41e1-8815-f8138802bd32,text,,$0.01 per share,1,model
+gold,,37abd90d-01d9-43cf-a6f7-87edd2bd504f,text,,23,1,model
+gold,,38f3fd4f-5c2b-4e92-96d4-e7ce4665f27c,text,,Yes,1,code
+gold,,39989ec0-531d-42b6-a80c-5c542630b965,text,,"Fully reimburse Sutro for all documented time spent by Sutro's personnel to perform such transfer and out-of-pocket costs incurred by Sutro in connection with the activities under sub-clauses (a) and (b), in accordance with a budget reasonably approved in advance by SutroVax.",1,model
+gold,,3c258fb9-fecc-464d-bb3b-ac45ba367d69,text,,Yes,1,code
+gold,,3cc020d9-10ca-45f4-b9da-713d74784fcf,text,,By changing the language on your phone/tablet while connected via Bluetooth.,1,model
+gold,,3cd17950-81d1-496a-9f59-5c7cbf35cf4b,text,,30 minutes,1,code
+gold,,3f8b5051-2f3d-4453-8f4b-3ed9b08bd9e3,text,,MGA-LX3 MGA-LX9 MGA-LX9N,1,code
+gold,,4106c3fd-d1eb-4473-a3eb-844007749c6a,text,,It displays an error code.,1,code
+gold,,41a6e361-5677-4b91-9dfb-9ced1ee2bc51,text,,Yes,1,code
+gold,,42d5afa9-42d0-4119-8070-ff3bcd9e31bd,text,,No,1,code
+gold,,43f2636e-7205-4a31-8e2c-f6881adf1bdb,text,,Yes,1,code
+gold,,46e164de-82e6-41f2-9e3b-0d08e579830d,text,,Set grinding degree one stage coarser,1,code
+gold,,47e77e2b-6b29-4a13-a37c-3644c9345ce7,text,,Switch off the coffee machine and on again; if error not remedied call WMF Service.,1,model
+gold,,487078d9-8f33-4ba7-9e60-f142fe9a3c26,text,,Allow freezer to warm up,1,model
+gold,,496f71e7-9643-4234-9569-1742aac3ab0f,text,,TXD (serial output port),1,code
+gold,,585027a6-d2bf-4faf-8197-7c9ab662db22,text,,To modulate each neighborhood's probability as well as their own,1,model
+gold,,59fb09cc-0e8d-450b-b502-ccbbff5d21eb,text,,2021,1,code
+gold,,5cd59823-0158-4ead-8870-1fe3636f2965,text,,0.7%,1,code
+gold,,5db231b4-1594-4794-9043-a96d2baf1975,text,,NOT FOUND,0,code
+gold,,5e22665e-a072-4777-be87-559efcc3dfce,text,,Astronomy and Cosmology,1,code
+gold,,5f760c0a-2de1-408f-b7a2-98d408c64569,text,,The text recognition module failed to scale up successfully.,1,model
+gold,,62eb0802-e4c8-4737-afa7-08885a938325,text,,4,1,code
+gold,,648a1e4b-fccb-4162-9311-cb54a0665299,text,,"1,294",1,code
+nothing,,00c08143-c5a4-48c6-995f-908dbd9695c9,table,,NOT FOUND,0,code
+nothing,,00d2870b-4b5c-41ed-b2bb-ccfc34ff496a,table,,NOT FOUND,0,code
+nothing,,00d3470f-abed-43b1-89e6-6c0421125186,table,,NOT FOUND,0,code
+nothing,,01055b03-085b-4b3e-ab19-3fd25bbdb887,table,,Negative,0,model
+nothing,,03438da8-aaec-44a2-bb01-84c481d4e46d,table,,NOT FOUND,0,code
+nothing,,03d03575-54bb-48bd-8e8b-1b517a0cd3b5,table,,NOT FOUND,0,code
+nothing,,03fa6c59-a9e8-4538-880b-3ff9f4b7d61d,table,,NOT FOUND,0,code
+nothing,,04397e4a-3aff-4da3-9c91-536ba383dfb5,table,,NOT FOUND,0,code
+nothing,,0642f2b0-e84f-440f-b0ea-a3c6d844bf78,table,,NOT FOUND,0,code
+nothing,,070227a3-7a37-40a5-972e-78a53176ee40,table,,NOT FOUND,0,code
+nothing,,090d126a-af7e-41c1-bde6-0d956338d2c6,table,,NOT FOUND,0,code
+nothing,,0a00792f-1475-461e-8cd7-cea507b008f8,table,,NOT FOUND,0,code
+nothing,,0a24076e-a335-4b03-a152-aaa9cc01bc9b,table,,NOT FOUND,0,code
+nothing,,0a508313-d91d-45a8-9f0b-2a7076ee73db,table,,NOT FOUND,0,code
+nothing,,0bba6c1b-aac4-4ad9-bd6e-53f2969a8b69,table,,NOT FOUND,0,code
+nothing,,0bde3249-cd06-43c9-9149-fe6377f141cd,table,,Kidde-Fenwal,0,model
+nothing,,0bded216-0863-4195-a960-a9f6b395bc69,table,,"$10,000 per day",1,model
+nothing,,0c248f08-0cf1-4812-be78-f5953c62d604,table,,NOT FOUND,0,code
+nothing,,0c35a424-a158-472b-b965-44a7834d88db,table,,NOT FOUND,0,code
+nothing,,0cdff20e-c1e7-4ade-858e-8dfb98468947,table,,NOT FOUND,0,code
+nothing,,0e31b19d-3b3a-4486-97d6-0b863d43582a,table,,NOT FOUND,0,code
+nothing,,0fde45c5-ddf5-452d-9ad0-53de6fd6f23f,table,,NOT FOUND,0,code
+nothing,,1032fb80-f62c-4c39-accd-4523e11fe602,table,,NOT FOUND,0,code
+nothing,,1046e73e-9da2-44fc-8b2a-5500f54d5acc,table,,NOT FOUND,0,code
+nothing,,106861d3-633d-4c54-b304-59cc30c42d61,table,,NOT FOUND,0,code
+nothing,,11029ff4-9930-436a-b2ad-9dfb1f24f379,table,,NOT FOUND,0,code
+nothing,,116febe7-aa0c-4327-9daa-42fc90b15e3d,table,,NOT FOUND,0,code
+nothing,,1276bb2e-185f-4658-98ed-21757ebada36,table,,NOT FOUND,0,code
+nothing,,13169396-7edd-45ba-a901-cb3a82132bfe,table,,NOT FOUND,0,code
+nothing,,1430e795-eb88-4e01-935d-13ea3e1634b7,table,,NOT FOUND,0,code
+nothing,,146068ab-e01c-489d-b176-0ea02498d554,table,,NOT FOUND,0,code
+nothing,,1679ddcc-fc88-47d2-9b06-7b1095862085,table,,NOT FOUND,0,code
+nothing,,18f40db9-d6b1-4e90-ae75-e67b95af670e,table,,NOT FOUND,0,code
+nothing,,265ec08e-5277-41d5-83bd-8e13192db900,table,,NOT FOUND,0,code
+nothing,,3b8bb80d-572d-42ff-aaaa-5a3e31dbd1d5,table,,NOT FOUND,0,code
+nothing,,3b9a6173-95fc-4b15-a4d6-f5c8ea3e943a,table,,4G,1,code
+nothing,,4764f365-33c5-4427-be57-7a40cf29ee89,table,,Check the milk,0,model
+nothing,,56e16c2b-659b-4dcb-9bca-e27d331978eb,table,,NOT FOUND,0,code
+nothing,,5975d0ad-a365-46b6-a9b0-98b2ba2a20d8,table,,NOT FOUND,0,code
+nothing,,5ad8712d-7ee1-42a3-824b-fe48398071b1,table,,NOT FOUND,0,code
+nothing,,5af28d3d-76a9-458a-a805-56353869f1d5,table,,NOT FOUND,0,code
+nothing,,5b10f907-92d6-42bf-9329-5c461fa977e3,table,,Yes,1,code
+nothing,,5b4b062b-d8b7-4829-ab46-a2ca3f102262,table,,NOT FOUND,0,code
+nothing,,5c101261-9776-4b3a-8341-9acefebd6b72,table,,NOT FOUND,0,code
+nothing,,5d491cef-9536-4c08-9c25-3befb8268d12,table,,"YOLOv10-N, 2.3M vs 3.2M",1,model
+nothing,,601efccc-de9a-4e3a-bc84-adf54e2dd1d6,table,,"Graves et al., 2006",0,model
+nothing,,618a4763-2af5-45a3-a97b-85380ff73f25,table,,GPT4-Turbo,0,model
+nothing,,63647b85-8f9d-4ea1-8648-38d213b6aee7,table,,NOT FOUND,0,code
+nothing,,6364e890-ffe6-459c-8b8c-2f3f01586fcc,table,,NOT FOUND,0,code
+nothing,,64ebeb65-9f7e-41a1-bbe1-17d4c0b915ec,table,,NOT FOUND,0,code
+nothing,,0d0bb530-85a9-4ac4-97bb-f4d15fb16a54,text,,Penalties or increased taxes,1,model
+nothing,,113c88f4-d3ca-4477-8fa2-d2731240c5fa,text,,NOT FOUND,0,code
+nothing,,17598ac5-0201-4df9-9417-342c41e9c5d6,text,,NOT FOUND,0,code
+nothing,,1770a506-2ab6-4f22-8426-45209be1b42f,text,,NOT FOUND,0,code
+nothing,,198b0bae-83cf-46bc-9635-d3803ad08397,text,,NOT FOUND,0,code
+nothing,,1b72665d-e54f-422b-9a83-8b2586d8aae1,text,,NOT FOUND,0,code
+nothing,,1d09f845-0757-4743-bf5f-eba8f2f4d6c1,text,,Recovery of reasonable attorney's fees and costs,1,model
+nothing,,1d8cca3b-6261-4790-83a0-61c445a16970,text,,NOT FOUND,0,code
+nothing,,21ab9e3d-fdf4-4f09-bd87-d79311705ee3,text,,NOT FOUND,0,code
+nothing,,22ed723c-3ce2-4637-acf4-284560e86bdb,text,,NOT FOUND,0,code
+nothing,,243bc7eb-95a5-4f6f-904e-99a0dc07f7ba,text,,Notify the Company promptly in writing,1,model
+nothing,,259f4329-e6f4-490b-9a16-4106cf6a659e,text,,NOT FOUND,0,code
+nothing,,26b800f9-302a-4945-9b42-ff31a4e85121,text,,NOT FOUND,0,code
+nothing,,278223ab-2937-4d76-b11f-f82f7907f046,text,,NOT FOUND,0,code
+nothing,,280cddb8-049a-4f9d-9cc9-a8224d373593,text,,NOT FOUND,0,code
+nothing,,287e2935-59ae-4736-9596-4131dcb36aaf,text,,40%,0,model
+nothing,,289a8ea6-642e-4b99-8fd3-3636bcfff1d5,text,,NOT FOUND,0,code
+nothing,,29758da5-94d1-4d49-bf65-81ca17484b1c,text,,NOT FOUND,0,code
+nothing,,2cdd9303-9906-4e5b-a237-e31e64b57def,text,,NOT FOUND,0,code
+nothing,,2e567afc-c3e6-403c-a0c5-716a876a516f,text,,NOT FOUND,0,code
+nothing,,2e6db0ac-bd33-477a-bff8-746d07d9fab3,text,,NOT FOUND,0,code
+nothing,,2f0a8e10-67d7-4f80-9fef-f9a8d6a77153,text,,NOT FOUND,0,code
+nothing,,309358ed-77e5-41ef-973a-d5d81b3ea1b8,text,,NOT FOUND,0,code
+nothing,,32fa6380-6187-4c98-948a-5ae045ade3c0,text,,NOT FOUND,0,code
+nothing,,34b2b133-58a5-40c1-a4b4-35e09fecace9,text,,NOT FOUND,0,code
+nothing,,354af1bd-ba56-42f7-a00a-a45e44e1b08c,text,,NOT FOUND,0,code
+nothing,,36d6f496-7e01-4c36-84b8-f1f21847b6e7,text,,NOT FOUND,0,code
+nothing,,381dce21-1112-4406-ae30-d1ba4ed00818,text,,NOT FOUND,0,code
+nothing,,38670250-5d2f-4f39-95d5-25d1e6851677,text,,NOT FOUND,0,code
+nothing,,387cdf02-9e3b-4f04-9418-864590de6fba,text,,NOT FOUND,0,code
+nothing,,3915d56a-d57e-4e99-ba42-fb7acc82be2a,text,,NOT FOUND,0,code
+nothing,,3a490417-b18b-46fc-b691-54054ad03ab2,text,,Yes,1,code
+nothing,,3b6f2ad2-6ec1-47b0-99bb-f03db6d06615,text,,Press and hold home screen,0,model
+nothing,,3b813bac-b33d-4887-8bff-f1a54dfd1f09,text,,Volume up or down button,0,model
+nothing,,3f5245f2-c83f-454b-a26f-6f28d5f820ef,text,,NOT FOUND,0,code
+nothing,,411f92fd-6db1-4e7a-a3e0-e84ebc309d33,text,,"Right-click, Control-click, two-finger click",1,model
+nothing,,4167d66f-2427-4be4-974a-18ae33781636,text,,NOT FOUND,0,code
+nothing,,4375a50b-9000-4364-946c-b6c646aaac45,text,,NOT FOUND,0,code
+nothing,,44c8fd00-1a0f-4218-9eb8-83257add8fed,text,,NOT FOUND,0,code
+nothing,,44d3ef70-4b38-45c0-a823-9be9b231a194,text,,Costs,0,model
+nothing,,44e8b777-03b2-47e2-9639-6b7a72720168,text,,NOT FOUND,0,code
+nothing,,475b4c14-f846-4054-9b15-2869b326ca45,text,,NOT FOUND,0,code
+nothing,,484fca5f-c72a-4681-bc3c-a3ca18f7c9f7,text,,Household use only,1,model
+nothing,,48719831-d0fc-412b-a7c6-e2b264fe79c2,text,,1 tablespoon per quart of water,0,model
+nothing,,4aff0ca9-a3c0-41ad-89bb-af3b5ed8cf72,text,,NOT FOUND,0,code
+nothing,,583527c0-c58c-4383-a687-0a9c332b9dc5,text,,Yes,1,code
+nothing,,59290202-34a7-4e27-ac46-16734beee1f1,text,,Indexing memories,0,model
+nothing,,5ca27785-89f7-490b-a7f3-05c1b401c956,text,,NOT FOUND,0,code
+nothing,,5d96425e-0067-40b2-83ee-79d13e85bc2a,text,,It retrieves on demand and self-critiques relevance.,1,model
+nothing,,5fec6776-9988-4164-8b01-0cc5c5a1350b,text,,NOT FOUND,0,code
+retrieved,lumberchunker,000b6710-f8b4-4dd4-9913-90c7d424fccf,table,none,NOT FOUND,0,code
+retrieved,llamaindex,00a594c2-0d4e-4d06-8c16-4ccabbfcc661,table,text_only,Loss,1,code
+retrieved,llamaindex_semantic,00a89d2b-e1f4-4a00-a5ca-92bd745dc319,table,all,"5,849",1,code
+retrieved,docling,00ac317a-dd82-4b3e-a868-5bdd02c81d11,table,page_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,00afecfa-6ea0-41cc-9ec7-d2715034e9ff,table,none,NOT FOUND,0,code
+retrieved,llamaindex,00d3d1af-353e-4c86-a4ae-ba79e4b82987,table,none,"$23,397 million",0,model
+retrieved,lumberchunker,00f276c9-41cf-41a1-bdc5-515ab78331b9,table,all,$703 million,1,model
+retrieved,docstruct,015a50ba-86d3-4bfe-9de4-5628ad100cbf,table,page_and_one,"$(2,998) million",1,model
+retrieved,llamaindex_semantic,01a39f80-6333-41ec-8c85-ca141ef02a90,table,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,01cf7f93-5e6c-49e4-9768-599decffd101,table,none,NOT FOUND,0,code
+retrieved,llamaindex,01de1868-8827-4859-bd02-5676d187bbae,table,all,"$7,841 million",1,model
+retrieved,unstructured,01e50dde-46ca-4ca5-90da-4776dbf9c505,table,page_only,(77),0,model
+retrieved,unstructured,0203d17e-40d9-46b5-b5af-e2bdb377281f,table,text_only,"$16,421 million",0,model
+retrieved,pymupdf4llm,02143e2e-79a0-4008-8043-feeedac826fc,table,text_only,$84.1 billion; criticized percentage NOT FOUND,0,model
+retrieved,docstruct,022fe37d-c8a7-4ea0-86eb-b89d6099ee1f,table,all,$228 million increase,1,model
+retrieved,lumberchunker,02581491-4b4e-427d-910a-7f56ee305bfc,table,text_only,"$3,605",0,model
+retrieved,unstructured,029f8bac-07ee-45ad-a63f-da295877696a,table,page_only,"$176,509 million",0,model
+retrieved,llamaindex,02a8c33b-0af1-44ed-8a44-36bc8224a1c8,table,page_only,NOT FOUND,0,code
+retrieved,docstruct,033f692f-ad9d-41e7-8685-e760530d9dac,table,none,NOT FOUND,0,code
+retrieved,docstruct,03691338-50f4-443c-bc19-500f2cd8c979,table,all,"$52,380 million",1,model
+retrieved,langchain,03c54c71-fca0-4536-a169-df82b9bdee2d,table,page_and_one,NOT FOUND,0,code
+retrieved,docstruct,03ca7fc9-eabb-4e02-b222-c94934301ab4,table,all,Increased by $35.1 billion,1,model
+retrieved,lumberchunker,03f9c3a3-5fb1-40dd-b4fe-f75045709961,table,page_and_one,$121 million,1,model
+retrieved,unstructured,03f9c3a3-5fb1-40dd-b4fe-f75045709961,table,page_and_one,205,0,model
+retrieved,langchain,03fa6c59-a9e8-4538-880b-3ff9f4b7d61d,table,page_and_one,"Decreased from $3,858 million to $(1,092) million",1,model
+retrieved,llamaindex,040c4d58-954a-4019-a093-e30f1e1eedd9,table,all,NOT FOUND,0,code
+retrieved,llamaindex,042506df-e159-4eab-ab52-f0583a7fe1b3,table,none,NOT FOUND,0,code
+retrieved,llamaindex,045abe0c-9f93-432a-9175-198fef88a6fd,table,page_only,"$24,578 million",1,model
+retrieved,pymupdf4llm,048a07c4-2e08-4509-a5d2-73d0f1e0d225,table,text_only,23.1%,1,code
+retrieved,llamaindex,04d6466e-085c-42f0-b19d-09dd9bb6cafb,table,page_and_one,$19.8 billion,1,model
+retrieved,llamaindex_semantic,061948c4-031f-40dc-9cab-745448ea5a56,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,06274afb-6071-411e-bb25-59fb54d6aa2d,table,text_only,NOT FOUND,0,code
+retrieved,docling,0642f2b0-e84f-440f-b0ea-a3c6d844bf78,table,page_and_one,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0654f465-b311-49c4-9d86-fd12c8359b91,table,text_only,71.3%,1,model
+retrieved,langchain,065a1e3f-aa81-415f-b803-a5e4194cfb47,table,all,"$101,165 million",0,model
+retrieved,unstructured,066dee1e-a16b-447d-9bab-bdab0e1cae7a,table,page_only,"Decreased; primarily due to a decrease in provision for credit losses of $564 million, a decrease in personnel expense of $237 million, an increase in advertising expenses of $390 million, and an increase in building and facilities of $121 million.",0,model
+retrieved,pymupdf4llm,0677063d-f5f2-4759-a025-44a61bcb34b5,table,text_only,5.7%,1,model
+retrieved,docstruct,06999e1e-2b02-437e-a2cd-159aebba80d2,table,text_only,$77 million,1,code
+retrieved,pymupdf4llm,06999e1e-2b02-437e-a2cd-159aebba80d2,table,text_only,NOT FOUND,0,code
+retrieved,llamaindex,06e86e99-2c7d-449e-80b8-b40fd5f0098e,table,all,€750 million,1,code
+retrieved,pymupdf4llm,0703c5f1-5b4f-4458-a523-923afe963e96,table,none,NOT FOUND,0,code
+retrieved,docstruct,07bbd20a-55e6-47c1-8b59-49a41a8a7384,table,all,$65 million,1,model
+retrieved,pymupdf4llm,0870e15c-2fcd-41b5-924b-ace4307bf326,table,text_only,"Executive Vice President, Chief Financial Officer and Treasurer; February 27, 2023",1,model
+retrieved,pymupdf4llm,087d9b9c-202c-440d-bbfe-de43b337ed27,table,text_only,$34 million; 3 years,0,model
+retrieved,llamaindex_semantic,088808b9-fc23-48aa-9df1-ec81bc54eab3,table,all,"$5,858 million",1,model
+retrieved,llamaindex_semantic,08900b58-d75d-4659-a079-45e39329393d,table,page_and_one,55.74% - 60.10%,1,model
+retrieved,docling,08b2ace5-f544-412b-8fb5-f417de2c4c68,table,none,NOT FOUND,0,code
+retrieved,lumberchunker,09aedbd0-6d31-4b4a-bf6b-8793b318ad4c,table,all,$ (56) million,1,model
+retrieved,llamaindex,0a02da60-749d-4601-9f98-377981bd5336,table,all,"$2,580 million",1,model
+retrieved,llamaindex_semantic,0a091c4a-a6e3-4dc1-a9e1-f6375ab9c945,table,text_only,NOT FOUND,0,code
+retrieved,docling,0a34886c-802e-4a41-86bc-6b82f5943dda,table,page_only,NOT FOUND,0,code
+retrieved,llamaindex,0a3c2c6f-ef2d-4a38-a6e4-b8df0b6d9611,table,text_only,AOCI,1,code
+retrieved,lumberchunker,0a3c2c6f-ef2d-4a38-a6e4-b8df0b6d9611,table,text_only,NOT FOUND,0,code
+retrieved,docling,0a3db26e-992d-4d24-854f-7963b6e1da18,table,page_and_one,NOT FOUND,0,code
+retrieved,docstruct,0a3db26e-992d-4d24-854f-7963b6e1da18,table,text_only,NOT FOUND,0,code
+retrieved,llamaindex,0a3db26e-992d-4d24-854f-7963b6e1da18,table,text_only,NOT FOUND,0,code
+retrieved,docling,0a508313-d91d-45a8-9f0b-2a7076ee73db,table,page_and_one,"$1,293",1,code
+retrieved,unstructured,0a508313-d91d-45a8-9f0b-2a7076ee73db,table,page_and_one,"1,577",0,model
+retrieved,lumberchunker,0a5ee510-fc99-409c-839c-cea17d41213a,table,all,$373 million,1,model
+retrieved,unstructured,0b9d7787-83cb-49e1-b964-9935cbe13ee9,table,text_only,(1.3) %,1,model
+retrieved,unstructured,0ba04c24-970a-4251-bc1f-35ebc15b9b39,table,page_only,(4.7)%,1,model
+retrieved,docling,0bbc5bf5-1ea8-45c3-b33b-de6e8cf37c70,table,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0bbc5bf5-1ea8-45c3-b33b-de6e8cf37c70,table,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,0bd89c73-95c1-4122-8f9e-89ef7bc1ad83,table,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,0bde3249-cd06-43c9-9149-fe6377f141cd,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0bded216-0863-4195-a960-a9f6b395bc69,table,page_and_one,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0be31109-a185-446d-9be9-d91857a798d8,table,text_only,$241 million in 2023 compared to $(617) million in 2022,1,model
+retrieved,pymupdf4llm,0be31109-a185-446d-9be9-d91857a798d8,table,text_only,NOT FOUND,0,code
+retrieved,docling,0c0e4763-d2b2-447a-8fcf-d418da7f22c1,table,page_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,0c0e4763-d2b2-447a-8fcf-d418da7f22c1,table,none,NOT FOUND,0,code
+retrieved,llamaindex,0d0c61fd-4700-4eb8-b408-850e0fdc26f4,table,page_only,7,0,model
+retrieved,llamaindex,0dfb75cf-59d8-4ac1-b3d1-f783e311da73,table,all,$0.01,1,code
+retrieved,pymupdf4llm,0e061345-1afd-44a1-ad50-9b48156377d9,table,text_only,"Estimated fair value: $4,823; gross unrealized gains: $1; gross unrealized losses: $(19).",0,model
+retrieved,llamaindex_semantic,0e1654b8-1e96-4b89-b7ac-aa5628826512,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0e1bebee-5052-4fb0-b33a-463cd3e01f89,table,text_only,2015,1,code
+retrieved,unstructured,0eb8bdbd-227b-402a-905c-4c31a4dd5b19,table,all,"(18,711)",1,model
+retrieved,docling,0ee7aed3-f04a-4b9d-a14b-3ebb3845b6bd,table,page_and_one,$273,1,model
+retrieved,llamaindex_semantic,0f0ac134-2e0d-44ad-8888-d15e7eb7a8f3,table,none,NOT FOUND,0,code
+retrieved,unstructured,0f0ac134-2e0d-44ad-8888-d15e7eb7a8f3,table,text_only,"$ 233,444",0,model
+retrieved,unstructured,0f204c42-32eb-473d-9210-917fa3838004,table,page_only,NOT FOUND,0,code
+retrieved,docling,0f7b2413-3e36-44ac-87bd-0b54b97eb522,table,page_only,4.62,1,model
+retrieved,llamaindex,0fa66354-2fca-4ae3-aa97-673e35001aa9,table,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0fa66354-2fca-4ae3-aa97-673e35001aa9,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0fa8aee9-1ba4-4eaf-84f4-d346d3016d9e,table,text_only,NOT FOUND,0,code
+retrieved,lumberchunker,0fd29271-b440-44eb-83ed-8da8a35d9f4e,table,page_and_one,NOT FOUND,0,code
+retrieved,lumberchunker,0fde45c5-ddf5-452d-9ad0-53de6fd6f23f,table,all,0.83%,0,model
+retrieved,llamaindex,0ff29be8-5075-42a5-ad0c-6ef6c3b0ab23,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,100dcfdb-c413-48e8-b19c-7b43aae0a764,table,none,NOT FOUND,0,code
+retrieved,docstruct,1022f370-1d74-4571-9251-1980069c2773,table,page_and_one,456,0,model
+retrieved,pymupdf4llm,1022f370-1d74-4571-9251-1980069c2773,table,none,NOT FOUND,0,code
+retrieved,langchain,1032fb80-f62c-4c39-accd-4523e11fe602,table,none,$23.9 billion,1,model
+retrieved,pymupdf4llm,106cb112-d7a7-40e8-bb38-d6d08870582a,table,text_only,"$8,649 million",1,model
+retrieved,docstruct,10710096-cf60-4ea3-9d37-a7eb07323bec,table,all,"$34,838 million",1,model
+retrieved,lumberchunker,1094625b-f102-40d0-859c-5fe3ad031c4d,table,all,$24.2 billion,1,code
+retrieved,pymupdf4llm,10c23883-2a16-4138-b5cf-b04b087a49f5,table,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,116febe7-aa0c-4327-9daa-42fc90b15e3d,table,none,NOT FOUND,0,code
+retrieved,unstructured,117d0b17-70f4-48cd-acb0-08dcb00c1552,table,page_and_one,493,1,code
+retrieved,docling,1197a1ae-a4ad-4b24-90ae-180f7af5613d,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,1197a1ae-a4ad-4b24-90ae-180f7af5613d,table,none,NOT FOUND,0,code
+retrieved,unstructured,12665bdc-a55f-4546-a6ce-196954f78e89,table,text_only,NOT FOUND,0,code
+retrieved,docling,126f34dc-5e78-427a-b069-6899755e60a8,table,page_only,"1,415",1,code
+retrieved,langchain,12e00905-d492-4f25-aedb-c324bdff359f,table,page_and_one,"$5,418 million in 2018, an increase from $4,215 million in 2017.",1,model
+retrieved,docling,12f7d8e7-76f3-4a3d-9cec-afd1fd360bf4,table,page_only,Cash equivalents and marketable fixed income securities,0,model
+retrieved,llamaindex_semantic,138eadb6-e460-4675-8278-b8db900caefd,table,all,$9 million,1,model
+retrieved,docstruct,13b3e713-0c9a-42ec-a404-3f363fb32271,table,text_only,United Kingdom,1,code
+retrieved,docstruct,13b44e7e-0eeb-4794-b9e7-63d92cd078c2,table,text_only,Yes,1,code
+retrieved,lumberchunker,13b76328-4251-48a2-a753-9cad456b0866,table,text_only,2,0,model
+retrieved,unstructured,13b76328-4251-48a2-a753-9cad456b0866,table,none,NOT FOUND,0,code
+retrieved,llamaindex,13d57a5d-14b9-40d4-8016-9220d9f8e6a2,table,none,NOT FOUND,0,code
+retrieved,docling,13e29a6f-ee22-4796-af06-98570b7bcab8,table,text_only,Yes,0,code
+retrieved,docstruct,13e29a6f-ee22-4796-af06-98570b7bcab8,table,text_only,"Yes, $78 million.",0,code
+retrieved,docling,13e90002-caa4-4e10-be9d-3cf49e865042,table,text_only,NOT FOUND,0,code
+retrieved,docstruct,13f14080-3c0d-451a-9e00-559b2802e605,table,text_only,California,1,code
+retrieved,llamaindex,1419dcce-e53c-4dce-b909-a05f13618547,table,none,NOT FOUND,0,code
+retrieved,langchain,141ba7b1-27a9-4779-9450-826ff23d934c,table,all,Andrés Gluski,1,code
+retrieved,docling,14204c82-05a0-4d2c-bb26-2c4d7ea5337b,table,page_and_one,"John B. Morse, Jr.",1,code
+retrieved,pymupdf4llm,142312c4-4aa7-47fb-b399-580ed45180ee,table,none,NOT FOUND,0,code
+retrieved,llamaindex,14268795-b1b2-4d3e-b8da-a7f231837385,table,all,NOT FOUND,0,code
+retrieved,docstruct,142ea869-cfd9-4339-b4f0-bdee5dcd25b7,table,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,143a863b-a651-4b48-a0f1-f143a529c5c4,table,all,"Operating Margin: $2,711 million; Noncontrolling interests adjustment: $(722) million.",1,model
+retrieved,llamaindex_semantic,14593a40-d5a4-4471-969c-8c1e9650f418,table,all,$(39) million,1,model
+retrieved,lumberchunker,145d73e5-9d7c-4677-8d2a-3482b083d572,table,all,$13 million increase to Preferred Stock and corresponding decrease to Additional paid-in capital.,1,model
+retrieved,pymupdf4llm,145d73e5-9d7c-4677-8d2a-3482b083d572,table,text_only,A $13 million reclass from Additional paid-in capital to Preferred stock,1,model
+retrieved,unstructured,145e362c-b901-4c59-8487-989efb20fab5,table,all,ASU 2021-05; no material impact.,1,model
+retrieved,docstruct,146068ab-e01c-489d-b176-0ea02498d554,table,text_only,2; Delaware,1,model
+retrieved,langchain,1463c5f8-25ee-44ab-b319-1702bb80d98d,table,none,NOT FOUND,0,code
+retrieved,llamaindex,1480f037-d39a-4bb0-962b-68d41880fa4b,table,none,NOT FOUND,0,code
+retrieved,llamaindex,148680de-b9e7-49c6-96f4-8941ad283c0d,table,page_and_one,NOT FOUND,0,code
+retrieved,pymupdf4llm,148a23d2-ad09-4b96-980b-9ba8a0013df0,table,text_only,$661 million,1,model
+retrieved,lumberchunker,1493c30f-de9a-48b8-a40b-bb28c322b4ff,table,all,$777 million,1,model
+retrieved,docling,149f3972-0502-429d-81eb-b5613fae217e,table,all,2021: $542; 2022: $(41),0,model
+retrieved,pymupdf4llm,16581c4c-eea5-4412-8b7c-be8b465f88c4,table,none,NOT FOUND,0,code
+retrieved,unstructured,1675357f-c8f0-43ee-979a-24da0a326e5c,table,page_and_one,3,1,code
+retrieved,unstructured,1679ddcc-fc88-47d2-9b06-7b1095862085,table,page_and_one,No,0,code
+retrieved,docstruct,169be909-660a-4ddf-87bc-4a82204efbaa,table,page_and_one,7,0,model
+retrieved,docling,16e77920-5120-4f9c-b94b-a37c928b66d5,table,page_only,No,1,code
+retrieved,pymupdf4llm,1bc238a3-cf34-4b3d-81bf-23f5be3bcc64,table,all,7:00 a.m. - 12:00 midnight,1,code
+retrieved,pymupdf4llm,25b93755-003d-40dd-b474-c8a4bf93dd05,table,all,38.58,1,code
+retrieved,lumberchunker,25c72f6f-217f-4013-9bac-75b8a5c67b09,table,all,150.00,1,code
+retrieved,docling,2659fa08-0638-448f-872c-cd6d4180ca3e,table,none,NOT FOUND,0,code
+retrieved,lumberchunker,266fdc4c-eff7-4051-8ad1-f667039d1c4d,table,all,2%,1,code
+retrieved,lumberchunker,2d37eef0-37ab-42a9-b885-1428834160b2,table,all,2205925 Ontario Limited,1,code
+retrieved,llamaindex_semantic,2ee639e6-05a8-4eca-a9dd-bf7fb17ed820,table,all,Yes,1,code
+retrieved,langchain,35dd3e72-68fe-4bdb-8717-5f90ec3f421d,table,none,NOT FOUND,0,code
+retrieved,langchain,36890df9-7bd3-4c4b-948c-52c8e0f24eb3,table,page_only,NOT FOUND,0,code
+retrieved,docling,37cf8025-6a44-4a90-be0a-5a5679009c61,table,page_only,"$200,000",1,code
+retrieved,docstruct,37e209cc-4139-4c99-b803-4b816ac60780,table,page_and_one,"$36,410",1,code
+retrieved,lumberchunker,37e209cc-4139-4c99-b803-4b816ac60780,table,page_and_one,"$36,410",1,code
+retrieved,pymupdf4llm,37e209cc-4139-4c99-b803-4b816ac60780,table,page_and_one,"$36,410",1,code
+retrieved,lumberchunker,3d17fd48-e0dd-4e20-8dfc-0cb0dc97baec,table,all,"The watch pressed your chest, your body moved, or you breathed deeply.",1,model
+retrieved,pymupdf4llm,3df8eeef-e44a-41f6-9251-ad083fcb34fa,table,page_and_one,User-defined domain names,1,model
+retrieved,llamaindex,3e2b0f3a-655f-499f-8a8b-2fae620931c3,table,all,Not Supported,1,model
+retrieved,llamaindex_semantic,3e4b9b65-aab4-43f7-8a4b-d71c6c38ce59,table,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,3f2a0686-b1a6-46b8-92bd-6d728c3eb09e,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,40b5b1e0-4f4a-495c-b5e9-8768a3a38fa5,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,43c5f2d3-7888-4792-a155-8ec67c1ba84f,table,none,NOT FOUND,0,code
+retrieved,docstruct,476c9c9c-85cc-49f9-8589-650e4a8a5d5c,table,none,NOT FOUND,0,code
+retrieved,lumberchunker,476c9c9c-85cc-49f9-8589-650e4a8a5d5c,table,none,NOT FOUND,0,code
+retrieved,pymupdf4llm,476c9c9c-85cc-49f9-8589-650e4a8a5d5c,table,none,NOT FOUND,0,code
+retrieved,docstruct,478054e1-7486-4fe3-bae5-fe3a549e7f51,table,page_and_one,Green,1,code
+retrieved,langchain,49bcf4a8-bc62-44a8-9f93-e802e1c25cd1,table,page_only,0 to +70 °C,1,model
+retrieved,docstruct,49c1ce42-ee12-4a33-aa88-3ae17ca6a633,table,page_and_one,5TCLCL–165 ns,0,model
+retrieved,llamaindex_semantic,49c1ce42-ee12-4a33-aa88-3ae17ca6a633,table,page_only,5TCLCL–165 ns,0,model
+retrieved,docling,49cf808d-25e7-4238-a474-2ec74af05b76,table,page_only,No,1,code
+retrieved,docling,49dd3b0e-a29d-46e0-af57-14d7a0be4a1c,table,page_only,"LD, Cerdip",1,code
+retrieved,unstructured,4a0da179-b7f9-4315-b7a9-b516a06162bc,table,page_only,15°C/W,1,model
+retrieved,docstruct,4a30f7cd-00fd-4c23-998c-a3b429b10823,table,page_only,8K X 8 ROM,1,model
+retrieved,langchain,4a4b2d54-1962-4d4a-94d0-04cc0ad8dc14,table,page_and_one,1.0,1,model
+retrieved,llamaindex_semantic,4a4ece57-9d98-410d-9c8b-845cb78166d2,table,page_and_one,700,1,model
+retrieved,pymupdf4llm,4a8b77da-5cfa-48b1-9836-78eef3ca5f64,table,none,12.75 V,0,model
+retrieved,llamaindex,4a90545d-6592-4677-96eb-b2b3980ce966,table,all,62782185,1,code
+retrieved,docstruct,4a9a018b-3b6b-4446-88b5-9cd4826b6848,table,none,NOT FOUND,0,code
+retrieved,docling,5540aea2-6b05-4eba-8e22-0794d203088c,table,page_only,N-MPTVA + S-MPTVA,1,code
+retrieved,langchain,5540aea2-6b05-4eba-8e22-0794d203088c,table,page_and_one,N-MPTVA + S-MPTVA,1,code
+retrieved,docling,5611606a-2a2e-4026-8eae-6334b0533810,table,page_only,Ours,1,code
+retrieved,docstruct,5611606a-2a2e-4026-8eae-6334b0533810,table,page_and_one,Ours,1,code
+retrieved,llamaindex_semantic,564c10a0-7967-42f8-bce3-2469f6c07e9a,table,text_only,InternVideo-MM-L14,1,code
+retrieved,pymupdf4llm,565af699-d3bb-43d7-9e12-425cb42fb357,table,page_and_one,Hiddenanchor,0,model
+retrieved,pymupdf4llm,570e3fe6-b5ed-49cc-8320-446942493187,table,page_and_one,"“ World”, “ Technology”, “ Politics”, “ Israel”, “ Human”",1,model
+retrieved,unstructured,5766b900-5028-4be2-9b99-a16ade2523c0,table,page_only,"Swp; Swp = (∑_{(i,j)∈Cwp} Il(i,j))/|Cwp|, Cwp = {(pk,j) : k ∈ [1,C], j < pk}.",1,model
+retrieved,docstruct,5776da51-f8c0-4d19-afd8-e8ebe14880c0,table,page_only,2.0×,0,model
+retrieved,docling,578e651a-0a99-4085-98f1-d55280869f58,table,page_only,73.32,1,code
+retrieved,unstructured,579e9a46-fd76-4f63-9163-de1d8df7a267,table,page_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,57b835f5-4942-46bf-b85d-b72017c4dfab,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,57bd270b-be63-4c9d-b7aa-3d917a282c8a,table,text_only,Negative and Positive,1,model
+retrieved,lumberchunker,5860fecb-da20-42bb-8877-a70fa1074dd2,table,page_and_one,"107,448",1,code
+retrieved,pymupdf4llm,58d776da-0f01-4f4e-b396-1f8efaa83536,table,page_and_one,89.1,1,code
+retrieved,llamaindex_semantic,59092e09-0dbc-4fc5-b278-30c1bade494e,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,5a0ab7e0-7663-4b9f-9306-75671b006c9c,table,none,NOT FOUND,0,code
+retrieved,unstructured,5a0bde0e-1ee9-4778-9b68-a6ec8c371958,table,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,5a2b3cfd-e1b2-4f4c-8e61-b69ca0a6cdb5,table,text_only,M3-Embedding (All),1,model
+retrieved,lumberchunker,5a2b3cfd-e1b2-4f4c-8e61-b69ca0a6cdb5,table,page_only,All,1,code
+retrieved,llamaindex,5a5f8658-4c92-4195-a919-102b9d2b0c26,table,page_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,5aaff479-0d23-4351-92f6-cac8b9b2cdf5,table,text_only,NOT FOUND,0,code
+retrieved,docstruct,5ac5f4f0-771e-4087-952b-1ee109d5b64f,table,all,Yes,1,code
+retrieved,unstructured,5ac871ed-d553-40f2-a63e-05006a45d287,table,all,8192,0,model
+retrieved,llamaindex_semantic,5ad8712d-7ee1-42a3-824b-fe48398071b1,table,all,M3(All),1,model
+retrieved,unstructured,5b1061e2-7efc-4b0d-a271-7e89710e9f7c,table,page_only,GPT3.5,0,model
+retrieved,docstruct,5b10f907-92d6-42bf-9329-5c461fa977e3,table,all,"Yes, 69.2 vs 60.5.",1,code
+retrieved,docling,5b1c7ac0-641d-428f-85e6-d786e059cb33,table,page_only,89.1%,0,model
+retrieved,unstructured,5b1f9264-6c55-4706-a0f3-f80a9e046b1a,table,page_only,NOT FOUND,0,code
+retrieved,docstruct,5b3d4dca-0197-4560-a54f-4179c5b0b029,table,none,NOT FOUND,0,code
+retrieved,pymupdf4llm,5b471c43-7499-428c-b0c3-2323c1b199c4,table,none,NOT FOUND,0,code
+retrieved,docstruct,5b4720dc-90d3-47af-8365-dedb8522dd90,table,none,NOT FOUND,0,code
+retrieved,llamaindex,5b473ab4-a29b-446d-98d6-d1114c149a2f,table,none,NOT FOUND,0,code
+retrieved,llamaindex,5b51adb0-06a2-4761-b2d1-1495966d3047,table,all,70.5,1,code
+retrieved,llamaindex_semantic,5b561424-7969-4b99-ad65-2fc24fd328ae,table,text_only,M3-w.skd Multi-vec,0,model
+retrieved,llamaindex_semantic,5c101261-9776-4b3a-8341-9acefebd6b72,table,page_only,1.79,1,code
+retrieved,docstruct,5ceeb4b5-3f1f-4ad9-91ee-6a0c7f28db0e,table,page_only,NOT FOUND,0,code
+retrieved,lumberchunker,5cffc1d5-f0fc-4adb-8435-cd68cfe5b6aa,table,all,1×10−4,1,model
+retrieved,langchain,5d43704c-8e1a-4be9-acbb-e8a0c6db54d6,table,page_and_one,25%,1,code
+retrieved,llamaindex,5d443821-8a7f-43ae-bad2-3fbf2e573864,table,page_only,NOT FOUND,0,code
+retrieved,lumberchunker,5d59adb3-45e0-4cc1-ac54-a78ed8bacbcf,table,all,"44.5, 2.31",1,model
+retrieved,langchain,5e49c60a-8909-4b5e-b28f-30c0335480ac,table,page_and_one,"Given four answer candidates, A, B, C and D, choose the best answer choice. Please answer with the capitalized alphabet only, without adding any extra phrase or period.",1,code
+retrieved,pymupdf4llm,5e64b288-801f-45e8-bd2f-d1afdcc139a8,table,text_only,"TriviaQA-unfiltered, short-form generations tasks",0,model
+retrieved,pymupdf4llm,5e8514d9-d683-4e8a-b4cf-7701c7cec878,table,none,NOT FOUND,0,code
+retrieved,unstructured,5e8514d9-d683-4e8a-b4cf-7701c7cec878,table,page_and_one,5,1,model
+retrieved,docstruct,5e86f6aa-04cb-4e62-a391-a567684e8ede,table,all,Volatile and non-volatile,1,model
+retrieved,langchain,5ea67c39-4c08-46ba-9cb4-2e4a91cf06ba,table,page_and_one,"95%, 95%, 90%",1,model
+retrieved,llamaindex,5eabd8f7-1782-44e8-8cb7-71b1e922ba0a,table,page_and_one,"3,831",1,code
+retrieved,docling,5ecb179e-c41c-46e2-8de0-31c4da08e8dc,table,all,80%,1,code
+retrieved,pymupdf4llm,5fb2e686-cbee-4f1d-9fc9-707214b64d4f,table,page_and_one,GOT,1,code
+retrieved,llamaindex,601e6607-6590-489d-b44c-c4c8db86b5ab,table,page_only,"Bai, J., Bai, S.",1,model
+retrieved,docstruct,601efccc-de9a-4e3a-bc84-adf54e2dd1d6,table,all,[11],1,model
+retrieved,pymupdf4llm,6059c8a9-cb02-4672-8fff-6a1ab3e52b15,table,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,607abf4b-fe48-420c-a2d1-db52d2207425,table,page_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,60cdc9db-fea0-4b70-8a8b-425cbaab6a44,table,text_only,GPT4V,0,model
+retrieved,lumberchunker,61621fdc-e512-4633-828a-85e0ce8d3874,table,page_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,619e8e35-e6a6-40ff-9e7c-dcd7783ea66b,table,none,"Qwen, Phi, Yi, LLaMA2, Deepseek, InternLM2, Vicuna, Baichuan2, Mistral, Mixtral",0,model
+retrieved,unstructured,61c7a886-e0e7-4dce-81b2-123ba01e2e0d,table,all,"Split into four difficulty categories: easy (12-16), moderate (8-11), hard (4-7), and tough (0-3).",1,model
+retrieved,lumberchunker,61eb6eb5-e9a9-475b-8165-28c04e8c434c,table,none,NOT FOUND,0,code
+retrieved,docstruct,623bc3cd-2d78-4b7a-a9ae-672615f8850e,table,page_only,60.11,0,model
+retrieved,lumberchunker,6246ce0a-0e99-40ec-9c27-3f31551a9eb6,table,page_only,BARTjoint† Self,1,model
+retrieved,docling,624aadae-ebbc-41f6-9edf-f24b3567c813,table,page_only,35.65,0,model
+retrieved,docling,625ccc68-5638-40b3-9bfc-b81fd5a674af,table,page_only,60.11,1,code
+retrieved,llamaindex_semantic,625ccc68-5638-40b3-9bfc-b81fd5a674af,table,all,60.11,1,code
+retrieved,langchain,632f7547-6f4c-4ed5-9ac1-442b00608459,table,page_and_one,NOT FOUND,0,code
+retrieved,langchain,63416865-3b68-43ee-940d-10cdaf73d31f,table,page_and_one,"Danqi Chen, Adam Fisch, Jason Weston, Antoine Bordes",1,model
+retrieved,llamaindex,634ad5b9-fd72-4908-adb8-a483c65233ab,table,page_and_one,BART † joint,1,model
+retrieved,docstruct,63985173-50cb-48ae-9b53-d85fbaaa418b,table,page_and_one,Lower,1,code
+retrieved,docling,6440055b-0de1-4edb-a036-9ec4be054bf5,table,page_only,NOT FOUND,0,code
+retrieved,docstruct,6440055b-0de1-4edb-a036-9ec4be054bf5,table,none,NOT FOUND,0,code
+retrieved,pymupdf4llm,6440055b-0de1-4edb-a036-9ec4be054bf5,table,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,649c7312-991c-4b26-8189-fcb97c091096,table,all,31.3%,0,model
+retrieved,lumberchunker,649c7312-991c-4b26-8189-fcb97c091096,table,page_and_one,0.313,0,model
+retrieved,docling,649f3159-2863-48da-838c-05cc5a80ba4b,table,page_only,GPT-4o has a higher rate; difference is 0.480.,0,model
+retrieved,llamaindex_semantic,64b3150a-0692-4601-9e5e-41e5f1ecb028,table,page_and_one,News,0,model
+retrieved,langchain,64c7c2b5-aadf-4841-be01-ad7ff40b3ef0,table,page_and_one,Claude Opus,1,code
+retrieved,llamaindex,64c7c2b5-aadf-4841-be01-ad7ff40b3ef0,table,page_and_one,ClaudeOpus,1,model
+retrieved,llamaindex,64d06b24-0475-45fb-b38b-4372600cea03,table,page_only,0.029–0.046,1,model
+retrieved,docstruct,0021b632-3246-47d9-bb29-66398e4a295d,text,page_only,To present total net revenue for the Firm (and each of the reportable business segments) on an FTE basis.,0,model
+retrieved,llamaindex_semantic,02bc47b9-753d-447a-ad5a-c28cf8c6c01f,text,page_and_one,NOT FOUND,0,code
+retrieved,docstruct,058c4c3d-47be-46e8-95bc-077c94ebdc26,text,page_and_one,"February 11, 2022",1,code
+retrieved,pymupdf4llm,05c0826a-c67c-4d5a-8504-74442a6188b2,text,text_only,"Investing in wireless networks, high-speed fiber and other advanced technologies",0,model
+retrieved,langchain,08439ba1-2afd-45c3-a748-4ffbbfd9de84,text,all,3,1,model
+retrieved,lumberchunker,08439ba1-2afd-45c3-a748-4ffbbfd9de84,text,all,3,1,model
+retrieved,llamaindex,08ba3f66-b596-4a46-8fd0-fc309e875edb,text,page_only,NOT FOUND,0,code
+retrieved,lumberchunker,08ba3f66-b596-4a46-8fd0-fc309e875edb,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,08bd4713-f044-472f-88d4-005ef427a696,text,page_and_one,NOT FOUND,0,code
+retrieved,docling,0907ca13-1511-43f9-846e-1738790b1990,text,none,NOT FOUND,0,code
+retrieved,llamaindex,0907ca13-1511-43f9-846e-1738790b1990,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0907ca13-1511-43f9-846e-1738790b1990,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,093585a3-96ce-4513-8d60-1dd36c4b30d2,text,text_only,The estimation of the fair value of structured notes includes the derivative features embedded within the instrument.,1,model
+retrieved,llamaindex_semantic,09c67417-306a-4871-beef-71cbc915d113,text,none,"Yes, net investment hedges protect the value of net investments in certain non-U.S. subsidiaries or branches whose functional currencies are not the U.S. dollar.",1,code
+retrieved,docling,0ad75046-9ea4-446f-8857-cabee086f500,text,all,No,1,code
+retrieved,docstruct,0b04ceb9-9fe0-4a14-bae2-a4d5bb03da5b,text,text_only,A charge for PFAS manufacturing exit costs,0,model
+retrieved,llamaindex_semantic,0b0a13d7-d42b-4d03-bd09-e9995e688624,text,none,Yes,1,code
+retrieved,llamaindex,0b374e56-77d4-487e-93a9-917ffd19757d,text,all,"No, the motion was denied.",1,code
+retrieved,docstruct,0b5846c8-79e3-4aa0-a223-8f5548e422fd,text,page_and_one,NOT FOUND,0,code
+retrieved,pymupdf4llm,0c18f41d-46ab-42d9-b256-9b532370539b,text,none,NOT FOUND,0,code
+retrieved,lumberchunker,0cb22049-7ec9-4efc-a8c7-00b57379f4cc,text,page_and_one,NOT FOUND,0,code
+retrieved,pymupdf4llm,0cb22049-7ec9-4efc-a8c7-00b57379f4cc,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,0f29ad2b-e8f6-477b-93c8-aca1d8ffd19e,text,none,NOT FOUND,0,code
+retrieved,unstructured,0f53ffa5-eb8b-45d3-8c1a-98c1f5b546e6,text,text_only,"Net income was $994 million, down 30%.",0,model
+retrieved,docstruct,10c565d5-5405-4bed-9fb8-61a396d53ecf,text,page_only,"Yes, $7 million",0,code
+retrieved,llamaindex,10c565d5-5405-4bed-9fb8-61a396d53ecf,text,page_only,No,1,code
+retrieved,llamaindex,10d41a34-2ce2-48dc-931c-617d97a922a2,text,page_only,$13.4 billion,0,model
+retrieved,unstructured,11192c5a-7120-478e-9a45-d8b8ea8605a6,text,page_and_one,27%,1,code
+retrieved,docstruct,13bb05c5-3220-44a8-b610-cb2461020a09,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,156af458-6c4c-4935-b79d-eda1ade6c5e9,text,none,NOT FOUND,0,code
+retrieved,docstruct,156cb7fa-fa7d-40b7-809b-282805e72a36,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,1586fdba-1b32-42e9-ba59-3681602d7023,text,page_and_one,NOT FOUND,0,code
+retrieved,pymupdf4llm,159101f7-a196-4415-997e-9b9bdfe9e732,text,all,"Yes, subject to Section 13.1.",1,code
+retrieved,llamaindex_semantic,15cb2927-4ea1-4715-b470-8c02e1530b8f,text,page_and_one,NOT FOUND,0,code
+retrieved,lumberchunker,15dc9a26-52b3-4b34-95ff-60d690a069ba,text,all,Two,1,model
+retrieved,llamaindex_semantic,167e90f3-5827-4fd8-bef1-15c4739dca18,text,page_and_one,NOT FOUND,0,code
+retrieved,unstructured,17668e8a-78ca-410e-b428-63563c91e458,text,all,"The breaching Party shall also undertake such liabilities as stopping damage, making apologies and restoring reputation.",1,code
+retrieved,llamaindex_semantic,1775336d-71ea-4d05-89a3-e80e966e1277,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,17896f55-996e-4deb-af24-c62249a17c2f,text,text_only,NOT FOUND,0,code
+retrieved,lumberchunker,17c4de9d-2080-407a-99d6-f55112aa822e,text,all,Over 15 (included),1,model
+retrieved,llamaindex_semantic,17d6f52e-72c7-4a99-a1c7-dfdec59690b6,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,17db48e4-ba15-4c23-9495-d728ce68a5d4,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex,18048d66-81cd-4a01-bd5a-124f58e6c0d5,text,all,"Party B shall not advertise, or make any statement favorable for, any competitor having the same or similar business scope as Party A.",1,model
+retrieved,pymupdf4llm,180f7232-79cb-46d2-8251-bdb2776adad8,text,none,Zhang Peng,0,model
+retrieved,docstruct,18e40ed3-ac09-46a2-bb35-3910d139a8be,text,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,18e40ed3-ac09-46a2-bb35-3910d139a8be,text,text_only,No,1,code
+retrieved,pymupdf4llm,1926da1b-a161-4600-8698-3739a1550300,text,page_and_one,NOT FOUND,0,code
+retrieved,llamaindex,19a12bd7-3d75-47e8-b435-62cc89f20d3c,text,none,NOT FOUND,0,code
+retrieved,docling,19df697e-68f7-49c9-87a9-35f1cd8ed7a4,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,19e14e1c-7d72-4b88-8b18-570b864364a8,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,19e2cf2e-948c-4668-90a9-ba2b5c4c4038,text,text_only,NOT FOUND,0,code
+retrieved,unstructured,1a124068-815c-47ed-b795-71ddf67d2311,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,1a266e6c-0f03-4ad4-820d-8a8fe5c7120e,text,all,1.5% per month,1,model
+retrieved,docling,1a4929f7-550d-4240-803d-5a8e9282056e,text,all,"Yes, if unreasonably.",1,model
+retrieved,llamaindex,1a4a17e1-7718-4b11-ad13-0744b253a635,text,page_and_one,Maintain a Tier 1 Subscriber help-desk and support function.,1,model
+retrieved,docstruct,1a4ca1e9-98ad-4d40-8497-f2c652dc5673,text,all,Galaxy and Telnet shall put in place an action plan as approved by Galaxy to continually improve and maintain Subscriber satisfaction levels.,1,code
+retrieved,docling,1aa1ad8f-fa0b-4ab0-a63b-179959de82a0,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,1aba80c6-ac6b-4f89-b946-96be2e94d11d,text,text_only,NOT FOUND,0,code
+retrieved,lumberchunker,1abb2b4b-be99-4695-871d-7732882fb74a,text,text_only,"Yes, Section 5 states outsourcing of trust services is intentionally omitted.",1,code
+retrieved,lumberchunker,1aca7acd-33b8-4dd4-81c8-8b1f12ac9b7f,text,none,NOT FOUND,0,code
+retrieved,unstructured,1ad8ff4f-5ff8-4b57-9279-1bf84a9007ca,text,all,No,1,code
+retrieved,llamaindex_semantic,1ae5ff8a-f0df-4878-8905-ea3af7053969,text,none,NOT FOUND,0,code
+retrieved,unstructured,1bbc4328-c53e-4873-94db-705df2032b43,text,page_and_one,97.5%,1,code
+retrieved,docstruct,1bca6d0c-f0f5-432e-a218-160c34f33a4e,text,all,Ten (10) Working Days,1,code
+retrieved,pymupdf4llm,1bfdf153-810c-497d-b09a-3d6865b523e6,text,none,NOT FOUND,0,code
+retrieved,docling,1c829dca-156d-4344-a27b-748ab4e2c460,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,1c829dca-156d-4344-a27b-748ab4e2c460,text,none,NOT FOUND,0,code
+retrieved,unstructured,1c8e8f7f-ec85-4655-88a8-135a816db439,text,none,NOT FOUND,0,code
+retrieved,docstruct,1c8eee56-baa9-41bd-8631-178c4e031945,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,1dafc318-d82c-4825-9eb7-e4e373df18f6,text,text_only,Binimetinib and Encorafenib,1,model
+retrieved,docling,1dd9c6e3-4058-4def-a3d3-f42c751c3680,text,all,"Review, discuss and accept or reject clinical study design and protocols, including clinical study endpoints, clinical methodology and monitoring requirements.",1,model
+retrieved,pymupdf4llm,1ddf0b60-d303-4110-9b6d-74b69e231886,text,all,The royalty payment period shall terminate and Ono may continue to Commercialize the Product.,1,code
+retrieved,llamaindex_semantic,1de4ead3-362b-4eea-bdb6-3f3243cec809,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,1e486763-ecc1-473a-b6da-8ea4104f6fa2,text,text_only,NOT FOUND,0,code
+retrieved,unstructured,1e682c1f-f26b-459b-b85c-fc9ecf130e07,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,1e8ea4a1-fa58-4c04-b91e-88a3a5c0cbd1,text,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,1ef8021c-bce9-4f07-8ebb-7bc5a9988bcc,text,all,No,1,code
+retrieved,llamaindex_semantic,1f16cd2c-1cb0-4ef7-bf29-680380fccbc0,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,1f38f3c6-8127-41c5-a3b6-c8e3580cd326,text,none,NOT FOUND,0,code
+retrieved,docstruct,1f9078d5-2835-4cdb-a347-b24fa0f9c074,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,205bf9e7-c42b-43fa-ab4d-e9deec7b009c,text,text_only,Lesser of 18% per annum or highest applicable legal rate.,1,model
+retrieved,lumberchunker,206bce67-a4ce-44fa-a73a-18a4a8585dde,text,page_and_one,Initial training,1,model
+retrieved,pymupdf4llm,207f0cef-e889-4880-a6df-8eab7fdd0a08,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex,2081671b-4b04-4b7a-92e3-2c2d99a2881c,text,text_only,"No, unless approved or deemed approved after 20 days.",1,code
+retrieved,pymupdf4llm,211cff88-53d7-45aa-ae5c-4405bb8922a8,text,text_only,No.,1,code
+retrieved,docstruct,215e284c-0fde-468a-a245-1d091530d104,text,none,NOT FOUND,0,code
+retrieved,docstruct,215f6ed0-89e5-4ef2-879c-2d2ba74a4354,text,text_only,Notify Pretzel Time within seven business days of their employment.,1,model
+retrieved,lumberchunker,221e8d93-867d-4de4-a058-087064636cd6,text,none,NOT FOUND,0,code
+retrieved,docling,222e3622-a1a0-4c41-b143-1f31ee5c7a9e,text,text_only,Click the button indicating agreement to the EULA.,1,model
+retrieved,llamaindex_semantic,222e3622-a1a0-4c41-b143-1f31ee5c7a9e,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,22bb11df-c89a-49f5-be9b-0caf2704f618,text,all,"Any loss, cost or expense incurred by Cherry Hill as a result of Ginnie Mae’s termination for cause of Freedom Mortgage as an issuer.",1,model
+retrieved,langchain,23b55f7e-2cb1-4465-a682-dd7099c725c9,text,all,$.01,1,code
+retrieved,langchain,2449213a-c2fa-4184-a232-4672f64e8f4a,text,page_and_one,Compliance with NASD Rule 2790.,0,model
+retrieved,unstructured,24e595cf-4df0-4f6b-8383-87b3b0da610f,text,all,The Distributor’s facilitation of the dealer reallowance payments shall cease with respect to the applicable Fund.,1,model
+retrieved,pymupdf4llm,24eac3f4-0c78-42f9-9a41-8b24e0acf9ff,text,none,NOT FOUND,0,code
+retrieved,pymupdf4llm,269f5a81-70a6-46f3-b7c1-930946e7baab,text,none,Yes,1,code
+retrieved,langchain,26b18865-a878-4876-bf0d-f2ca2dc6c2ac,text,all,No,1,code
+retrieved,pymupdf4llm,2728806c-d70b-4671-a0b6-d54703fed939,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,27460f22-403d-4f83-a859-890cd670f668,text,page_and_one,NOT FOUND,0,code
+retrieved,unstructured,27e969e2-c8bf-43fb-9a43-1f7a41c30359,text,page_and_one,"Fires, floods, natural disasters, acts of God, labor disputes, riots or other similar events.",1,model
+retrieved,pymupdf4llm,28b299bc-ebbe-4a41-8781-e11f2cb38568,text,page_and_one,NOT FOUND,0,code
+retrieved,llamaindex,28b74f3d-ec38-46bc-ba8d-1c00c6962905,text,all,Transfer them to Supplier.,1,model
+retrieved,pymupdf4llm,28eb7deb-6767-4789-964c-6cd6c61925b0,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,292feca3-1c11-4729-972d-5fd40a1d7d05,text,none,NOT FOUND,0,code
+retrieved,lumberchunker,294d4b2c-a6ce-4dc0-ab0d-f02a8fd3c12a,text,none,NOT FOUND,0,code
+retrieved,pymupdf4llm,2955c716-ab48-4d11-9cd8-17ccbb56af29,text,all,"No, it is a dynamic document.",1,code
+retrieved,pymupdf4llm,298e9a79-abec-4c0b-981b-a30742965873,text,text_only,"ELEPHANT TALK warrants T-Mobile that ELEPHANT TALK Customers shall sell and market their mobile telecommunication services based on the ELEPHANT TALK Wholesale Services in its own name, for its own account and on its own risk.",0,model
+retrieved,lumberchunker,2a13d4ce-3ad0-4585-92e4-e82593aa8737,text,all,The Fund’s Board of Trustees and a vote of a majority of the Qualified Trustees,1,model
+retrieved,langchain,2a4e54c4-3e2d-4e5c-bc3a-1e63dae9e562,text,all,Unaudited financial statements,1,code
+retrieved,docstruct,2ac97d30-bc39-41d8-8611-1414e2090f30,text,all,General Counsel,1,code
+retrieved,pymupdf4llm,2d0942a2-88dd-4338-b2a9-68d9e58b63a9,text,all,No,1,code
+retrieved,pymupdf4llm,2d922527-3f77-4c1f-8e3c-27216af26815,text,text_only,NOT FOUND,0,code
+retrieved,docstruct,2ea71ca3-dcc9-4308-aa6a-9dd40e633410,text,text_only,Within four (4) hours if no other Repair Period is specified.,1,model
+retrieved,unstructured,2ebed37d-05d1-46b6-acee-c38d511fcda9,text,all,"Fidelity Bond or Crime coverage; $5,000,000",1,model
+retrieved,lumberchunker,2fba0022-51a4-47a8-983e-05143eb74425,text,page_and_one,"Effective Date, Commencement Date, 12/31/97, 1/1/98, 4/1/98, 7/1/98, 10/1/98, 1/1/99, 4/1/99, 7/1/98",1,model
+retrieved,pymupdf4llm,2fbed0dc-29ef-4907-8680-b96f45d73922,text,all,Sponsor,1,code
+retrieved,llamaindex_semantic,3048d3c9-0ff3-4b4c-82f2-da9e657475fd,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,311901c0-d48f-4f17-ac60-f4df56dfdc59,text,page_only,NOT FOUND,0,code
+retrieved,langchain,3144088a-adf8-4bc8-9735-4c9fcac9f43a,text,all,Yes,1,code
+retrieved,langchain,31610b3d-1257-463c-b25d-cb50d15b5985,text,all,A version of the Product containing significant changes in functionality which usually will be designated with a whole number product version change such as 3.x to 4.x.,1,code
+retrieved,llamaindex,31f89fd1-b07c-4e71-a9cf-20bf4a883099,text,page_and_one,The laws of the State of Arizona.,1,model
+retrieved,docling,31f9fbac-5ee7-4161-86fc-0b9bddd5b87f,text,page_and_one,NOT FOUND,0,code
+retrieved,llamaindex,31f9fbac-5ee7-4161-86fc-0b9bddd5b87f,text,page_and_one,NOT FOUND,0,code
+retrieved,unstructured,31fa8177-4267-4803-ae3f-a2e526c47308,text,all,"illness, family emergency",0,model
+retrieved,llamaindex,3296d832-2fca-496a-844a-8dd4ed0c5328,text,all,"Any pollutant, contaminant, hazardous material, toxic substances, asbestos or asbestos containing material, urea formaldehyde, polychlorinated biphenyls, regulated substances and wastes, radioactive materials, and petroleum or petroleum by-products, including oil or any fraction thereof.",1,model
+retrieved,llamaindex,32faabac-1c1b-409e-9c79-3cde0f4564fe,text,page_only,Provide certain non-programming related operational and managerial services on WYZZ's behalf.,1,model
+retrieved,pymupdf4llm,3308c2fe-3db9-414d-9ca4-4641149c97a9,text,text_only,"WYZZ shall hold and maintain all licenses and other permits and authorizations necessary for the operation of WYZZ-TV, including WYZZ-TV's FCC authorizations and licenses, and such licenses, permits, and authorizations are and will be in full force and effect throughout the Term.",1,model
+retrieved,pymupdf4llm,33251c76-d8ef-45c9-a7a2-d2d0ca3c4050,text,text_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,337a190f-a3c5-4506-8413-9d1e3e4af9ad,text,all,Deliver them to the Company.,1,model
+retrieved,lumberchunker,3390ac10-6278-495a-b438-9b472a83c504,text,page_and_one,"He identified, researched and is developing the Business for and on behalf of the Company.",0,model
+retrieved,docling,33e9e55e-4024-42a3-8334-f55802cee581,text,all,person-to-person auctions,0,model
+retrieved,lumberchunker,341b580f-00ea-4f3d-a1ce-d5d3e39fbc2d,text,text_only,NOT FOUND,0,code
+retrieved,lumberchunker,343c02bb-56ff-4ca6-8929-c17291ac5d85,text,all,Yes.,1,code
+retrieved,llamaindex,34ab18fd-0a68-488e-8ad4-041504c14982,text,all,"Building 1, No. 1685, Huazhi Road, Huaxin Twon, Qingpu District, Shanghai",1,code
+retrieved,pymupdf4llm,35b7df75-1195-41f9-be8f-4d3c61636f81,text,none,NOT FOUND,0,code
+retrieved,llamaindex,366653f5-c98e-4ce8-9462-49f9d1cfcb3f,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,366e3cca-8c47-4390-941c-c2bce3352f8b,text,none,NOT FOUND,0,code
+retrieved,langchain,3775bba9-2fe5-4822-8ad8-74e82faf32d4,text,all,No,1,code
+retrieved,lumberchunker,37c9f06d-fdc7-4b19-86f2-38d863a081a2,text,all,Notify both Club and the Concessionaire immediately upon issuance of such recall.,1,code
+retrieved,docstruct,380a4a2c-a403-4a4c-bd38-4383378ff0c0,text,all,"Vancouver, British Columbia, Canada; English.",1,model
+retrieved,llamaindex_semantic,38516f38-57de-43a2-a11c-8ae063e3ece8,text,text_only,NOT FOUND,0,code
+retrieved,docstruct,387cdf02-9e3b-4f04-9418-864590de6fba,text,text_only,NOT FOUND,0,code
+retrieved,langchain,388a4e7b-4fa5-4a73-b4c0-d63940c125d7,text,all,"An Investigational New Drug application, as defined in the U.S. Federal Food, Drug and Cosmetic Act and the regulations promulgated thereunder, or comparable filing in a foreign jurisdiction, in each case with respect to a Lead Compound for use within the Field.",1,model
+retrieved,pymupdf4llm,391c0603-45f9-424b-9225-c7bbc8dd01fa,text,text_only,NOT FOUND,0,code
+retrieved,docstruct,392047e8-38c8-497c-b60a-638470d1c6d3,text,none,NOT FOUND,0,code
+retrieved,llamaindex,39f950f5-077e-4622-9249-0d2072697517,text,page_and_one,NOT FOUND,0,code
+retrieved,pymupdf4llm,3a37beb3-30d0-4ed6-9b28-fcc2c5550816,text,text_only,NOT FOUND,0,code
+retrieved,docling,3a540dc4-2c80-4fc6-a31e-b33011cf71ac,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,3a5bdc38-6c78-4197-aecb-810375f31bf4,text,none,NOT FOUND,0,code
+retrieved,docstruct,3ac1781c-d29f-47d5-97e0-3c95aa6178a7,text,page_only,NOT FOUND,0,code
+retrieved,langchain,3ac1781c-d29f-47d5-97e0-3c95aa6178a7,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex,3b251899-215d-472f-8b25-2c5a357d7205,text,none,NOT FOUND,0,code
+retrieved,langchain,3bd13f16-de6e-4451-a281-d2c45d0ebd9f,text,all,Automatic search for radio stations,1,model
+retrieved,llamaindex_semantic,3d992624-4b93-48d9-a188-0ea05e5ecd0a,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,3ea559a7-8b1a-443a-bce8-93f5d030ba0d,text,none,Yes.,1,code
+retrieved,llamaindex_semantic,3ea56143-989f-49ec-9026-f15bdc54ed66,text,page_only,NOT FOUND,0,code
+retrieved,docling,3f41b5b5-4b62-40da-a645-eef27c6d07e3,text,all,"Press the Power button; enable Raise to wake, Double-tap to wake, and/or Show palm to wake.",1,model
+retrieved,llamaindex_semantic,403af7af-f2d7-4a3b-8e35-22edb63250a2,text,text_only,Yes.,1,code
+retrieved,unstructured,40807b61-f768-4de2-80a9-32801e338c23,text,page_and_one,Go to www.apple.com/macosx.,1,model
+retrieved,docling,409b3c5b-d5e8-489c-91ab-249d94d50a99,text,none,NOT FOUND,0,code
+retrieved,docling,40af9066-9704-4d7c-9ae4-425743a9da5b,text,none,Yes,1,code
+retrieved,pymupdf4llm,40af9066-9704-4d7c-9ae4-425743a9da5b,text,page_only,Yes,1,code
+retrieved,pymupdf4llm,413c04ea-ad5f-4517-9a07-ec9a72d83c63,text,text_only,No,0,code
+retrieved,docstruct,41b529c6-3076-482f-8b74-67a909eeb594,text,all,Yes.,1,code
+retrieved,llamaindex_semantic,41fb9b2a-cfee-49b0-9e9b-c37dc14826b8,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,420ad025-c989-41b5-813d-0d40e8d36aed,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,425aaf83-4eaa-4a65-942f-4290d7bda791,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,431d779a-dec3-4099-9ca7-b806649ddd51,text,text_only,NOT FOUND,0,code
+retrieved,llamaindex,4375a50b-9000-4364-946c-b6c646aaac45,text,page_and_one,Yes,1,code
+retrieved,docstruct,437a83a1-662f-4cb0-892b-984c6530ab46,text,all,Ultra Low Profile sensor,1,code
+retrieved,langchain,4388938a-82bc-4728-ac20-74955c5b6d49,text,page_only,+1.704.919.3060,1,code
+retrieved,unstructured,4402d7c5-5371-4155-ac2b-3b43738a67ee,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,44070466-e818-465c-bada-07a05c78b48c,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,44413f73-8782-4b13-9f19-99a7fba66f02,text,none,NOT FOUND,0,code
+retrieved,docling,444ef491-b3e1-4a11-b3de-1a9e87f3aa2b,text,all,The vault password.,1,model
+retrieved,llamaindex,449835d1-0216-4685-bafa-d6a93dfeef2a,text,page_only,B.8 Rack Mount Warnings,1,code
+retrieved,pymupdf4llm,449835d1-0216-4685-bafa-d6a93dfeef2a,text,none,B.8 RACK MOUNT WARNINGS,1,code
+retrieved,llamaindex_semantic,44991d73-303e-4cc9-a80a-063f9e836a1f,text,page_and_one,Yes,1,code
+retrieved,llamaindex_semantic,44c00c31-bb8c-459b-9713-e4d3cb1cdc43,text,page_only,NOT FOUND,0,code
+retrieved,unstructured,44c4a11f-4139-483f-87e8-8b5e2f3a8334,text,page_only,Greater Dallas – Fort Worth,0,model
+retrieved,docling,44fe27c9-0517-4618-8e95-ef6ab6757f65,text,page_only,NOT FOUND,0,code
+retrieved,pymupdf4llm,451262d4-cf6f-443a-aef4-633681977db8,text,text_only,"Geography, College Board exams, demographics, academic performance and extracurricular participation, intended major, address preferences and college preferences.",1,model
+retrieved,docling,451660a3-98d5-4814-aff5-69c98a060ee8,text,text_only,Research and license the names of students who have agreed to share their contact information.,0,model
+retrieved,docstruct,451660a3-98d5-4814-aff5-69c98a060ee8,text,text_only,Research and license names of students who agreed to share contact information,0,model
+retrieved,llamaindex,47ce727b-4b25-4464-b591-789b92415203,text,text_only,WMF water filter,1,code
+retrieved,unstructured,47ede528-3491-4d03-bf37-7baac8d13ca0,text,all,NOT FOUND,0,code
+retrieved,docling,4875b979-8bae-4f55-b608-f9c63d3a64c5,text,page_and_one,Pages 6 and 9,0,model
+retrieved,pymupdf4llm,4884ecdc-88e9-45bd-9beb-d3a4bf99cc5e,text,text_only,NOT FOUND,0,code
+retrieved,docling,48b9c111-b185-4897-9844-38716d0925e8,text,page_only,Open-end or hex-head socket wrenches and 2 adjustable wrenches,0,model
+retrieved,lumberchunker,4942af86-6e07-4aa3-b628-fee2da1ff186,text,all,"Sort and keep berries in their original container in a crisper, or store in a loosely closed paper bag on a refrigerator shelf.",1,code
+retrieved,llamaindex,496679f8-7465-4798-aabc-1f902de48434,text,text_only,Place shelf on supports and slide into shelf support holes.,0,model
+retrieved,llamaindex_semantic,49a815dc-7f51-48de-9812-8635495deb56,text,page_and_one,+12.75V,0,model
+retrieved,pymupdf4llm,49a815dc-7f51-48de-9812-8635495deb56,text,page_and_one,+12.75V,0,model
+retrieved,langchain,49b3fe66-3b4c-4730-a53d-f737c2185e77,text,page_only,–0.5V to +21.5V,1,model
+retrieved,unstructured,49e872c4-b1c2-490f-80cc-33f320c4fb95,text,page_only,–3.2,1,model
+retrieved,pymupdf4llm,49efd314-5826-4ba2-9af0-1a6bf6567bc0,text,page_and_one,Capacitive loading > 100 pF,1,code
+retrieved,langchain,4a276dda-34c3-494a-812e-a9b8e7e13ed8,text,page_and_one,270708-001,1,code
+retrieved,langchain,4a732fb4-fee2-4dee-ae21-ddf2bab2fa1b,text,page_and_one,210997,1,code
+retrieved,pymupdf4llm,4ad9ef2e-e94f-41b2-8f74-544302483212,text,none,NOT FOUND,0,code
+retrieved,langchain,4b59f9f0-9375-4a1e-8ccc-af8a5cfa744f,text,page_only,-8°C and 5°C (16°F and 41°F),1,model
+retrieved,pymupdf4llm,555c03bf-5c9e-44dd-bd2e-80fa0268416a,text,none,Performance decreases.,1,model
+retrieved,docling,55c7166d-5c0e-4717-8bac-fcf3ee9b70c6,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,55c7166d-5c0e-4717-8bac-fcf3ee9b70c6,text,text_only,"No, it is unreliable due to temporal misalignment of timestamps.",1,code
+retrieved,llamaindex_semantic,55fc6343-0fc3-42c9-adc1-6475fcaddb4c,text,none,NOT FOUND,0,code
+retrieved,langchain,56a6b394-3add-45db-b5e6-48f04809e301,text,page_only,Anchors,1,model
+retrieved,llamaindex,570d9d3c-d713-4e6d-8204-f255d0f66734,text,page_and_one,83.0%,1,code
+retrieved,langchain,58739f12-6fcc-43ac-8804-6218219c15dc,text,page_and_one,NOT FOUND,0,code
+retrieved,docling,58f3de3e-1a78-4dd5-a36f-21c1a45f80bd,text,page_only,NOT FOUND,0,code
+retrieved,langchain,592270c8-a0be-41ce-b43d-4820d50f88d0,text,page_and_one,$15,1,code
+retrieved,llamaindex,592270c8-a0be-41ce-b43d-4820d50f88d0,text,page_and_one,$15,1,code
+retrieved,docstruct,59540c61-e4c0-4f58-957a-00a346002654,text,none,Yes,1,code
+retrieved,docstruct,5a1fea4b-2957-4b54-a951-570e0c154abf,text,text_only,NOT FOUND,0,code
+retrieved,langchain,5a1fea4b-2957-4b54-a951-570e0c154abf,text,page_only,2021 Conference on Empirical Methods in Natural Language Processing,1,model
+retrieved,docstruct,5a356dfb-204e-4c1f-bda9-b020e7d07219,text,page_and_one,MIRACL and MKQA,1,code
+retrieved,lumberchunker,5a7e5a6f-fe05-4d00-9e58-92d6a5f8be00,text,page_only,"w1 = 1, w2 = 0.3, w3 = 1",1,model
+retrieved,langchain,5a8fc640-a180-411c-a5a5-8666adc0cd26,text,page_only,Context-aware term weighting for first stage passage retrieval,1,code
+retrieved,langchain,5aa93b27-d0a7-426f-97b4-a55a6025de1c,text,page_only,"the extraction of unsupervised data from massive multi-lingual corpora, the integration of closely related supervised data, the synthesization of scarce training data",1,model
+retrieved,docling,5bbdd1f4-16f1-4aad-bf10-7645094c0230,text,page_only,1×10-2; decays linearly to 1×10-4,1,model
+retrieved,docstruct,5bef396d-695c-4ec0-bc9f-d2fcd62a1cec,text,page_and_one,NOT FOUND,0,code
+retrieved,llamaindex_semantic,5bef396d-695c-4ec0-bc9f-d2fcd62a1cec,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,5bf19061-7b81-439d-b08f-3d08410e50fc,text,page_only,NOT FOUND,0,code
+retrieved,langchain,5c04fad2-301a-433c-8cf7-82ab1621338f,text,page_only,NOT FOUND,0,code
+retrieved,langchain,5c1e223e-548e-4e24-a3eb-d82f2f8f1d68,text,page_and_one,"[52] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin. Attention is all you need.",1,model
+retrieved,llamaindex_semantic,5cb0b802-028c-4557-bc6c-8f1e7ef07740,text,page_only,NOT FOUND,0,code
+retrieved,langchain,5cd65445-d053-46cc-b051-460d9f78e41e,text,page_and_one,Yes,1,code
+retrieved,docstruct,5d96425e-0067-40b2-83ee-79d13e85bc2a,text,page_and_one,"Common RAG approaches retrieve passages indiscriminately, without ensuring complete support from cited sources; SELF-RAG uses retrieval on demand and self-reflection.",1,model
+retrieved,docling,5db914eb-b6d8-43a5-828d-ba177f301ca3,text,all,95%,1,code
+retrieved,llamaindex,5dd62ff8-353b-4585-93f1-64233f269f91,text,page_and_one,"It generates reflection tokens for evaluating retrieved passages and the quality of a given task output, and is used to update the training corpus by inserting reflection tokens into task outputs offline.",1,model
+retrieved,langchain,5e47c2a0-eef6-4139-9ccd-d34080e97f74,text,page_and_one,0.2 for most tasks and 0 for ALCE,1,code
+retrieved,langchain,5e55ed3f-ec65-4ba6-a3e5-3ddfb2564c0b,text,page_only,NOT FOUND,0,code
+retrieved,docstruct,5e60d645-2afd-4b9b-9445-01d8b07fe939,text,page_only,NOT FOUND,0,code
+retrieved,llamaindex_semantic,5e60d645-2afd-4b9b-9445-01d8b07fe939,text,none,NOT FOUND,0,code
+retrieved,docstruct,5f1ff97c-71cf-4814-a45b-d776c838a145,text,page_and_one,Yes,1,code
+retrieved,langchain,5f4c9f42-1bd9-4b3f-b9ad-732e945433aa,text,page_only,1024×1024,1,model
+retrieved,llamaindex,5f6e3974-fd02-43cd-9d6d-d706ce60296b,text,page_and_one,2016,1,code
+retrieved,langchain,5f80c5b2-0aeb-44f4-90a4-a287bc20dd68,text,none,Dynamic resolution,1,model
+retrieved,lumberchunker,5fd65f49-d329-4b13-ac23-4f140f4c96d1,text,none,NOT FOUND,0,code
+retrieved,pymupdf4llm,5fd65f49-d329-4b13-ac23-4f140f4c96d1,text,none,NOT FOUND,0,code
+retrieved,docstruct,5fe1ea9c-ca70-4692-90d8-416a4fe569dd,text,none,NOT FOUND,0,code
+retrieved,unstructured,5fe1ea9c-ca70-4692-90d8-416a4fe569dd,text,none,NOT FOUND,0,code
+retrieved,llamaindex_semantic,5fee0d78-8052-4e37-9ddf-c64818409419,text,page_only,"Qwen-vl: A versatile vision-language model for understanding, localization, text reading, and beyond",1,model
+retrieved,llamaindex_semantic,60a32cd7-e47c-428a-ae4d-324721cf320d,text,page_and_one,GPT4V and GeminiPro-Vision,1,code
+retrieved,langchain,60b027e2-1181-4cfb-97af-7b3cd799898e,text,page_and_one,Yes,0,code
+retrieved,pymupdf4llm,60ecde99-3687-4d67-9c2c-611ca3790ed2,text,text_only,57.2%,1,model
+retrieved,llamaindex,60fd1188-5079-4d41-97c8-c77fb4705892,text,page_only,15.0%,1,code
+retrieved,docstruct,62759469-c28d-4ad5-bbd3-147dd0f0c75d,text,none,NOT FOUND,0,code
+retrieved,langchain,62e61cf1-5cec-4a02-93fd-2a5f597e2f9b,text,page_and_one,BM25,1,code
+retrieved,llamaindex,63e86603-08ff-4a08-9e51-07ad76e45616,text,page_and_one,14%,1,code
+retrieved,docling,6401b180-301f-4124-bd17-bfd0baa227b8,text,all,GPT-4o,1,code
+retrieved,llamaindex_semantic,640ca20c-702a-4b67-b7ae-77585b45cf5a,text,page_and_one,"Yes, prompt wording plays a significant factor in controlling context preference.",1,code

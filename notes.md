@@ -3679,3 +3679,25 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 **Not settled.** For 4 to 9% of questions a tool's retrieved pool held fewer than 2,000 words, most often Unstructured and LangChain, which can cost them a little. Which rule is right still needs real answers.
 
 **Kept.** The report, and equal length as the main comparison for the paper.
+
+## Stage 78 -- Small answer test: does "found" mean the question can be answered? (2026-12-29)
+
+**Why.** Stages 76 and 77 show that the page, span and region rules disagree, not which one is right.
+
+**What.** `scripts/answer_test.py`, rules and main measure fixed before any answer. 500 cases of the eight chunkers, 50 for each of five outcomes on tables and on text, weighted back to all 28,104 cases. The model reads the first 2,000 words retrieved. 200 controls. DeepSeek-V4.1-Flash-1214 on DeepInfra, thinking off, 925 calls, $0.195 at list price. Actions run 52532411823. Approved by the user.
+
+**Result.** `reports/answers/small_test.md`.
+
+| the rule agrees with a correct answer | page | span | region |
+|---|---|---|---|
+| tables | 76% [70, 83] | 78% [72, 84] | 76% [69, 82] |
+| text | 89% [81, 94] | 89% [82, 94] | 89% [82, 94] |
+
+- **No rule is better than another.** Span minus page on tables is +2.0 points [-4.2, +6.9].
+- **All three are weaker on tables:** wrong for about one case in four, against one in nine on text.
+- When only the page rule says found, 42% of table answers were right; when only a text rule does, 40%. When all agree, 86%. When none does, 2%.
+- **The marked table evidence is often not enough.** Given only that evidence, the model answered 38% of table questions, against 94% on text. It is often one row without column headings. Without any text it answered 8% and 16%.
+
+**Not settled.** One model, one benchmark, 50 cases per cell, 35 documents for tables. The test looks at single cases; whether a rule ranks the chunkers as their answers do needs the full run. The grades still need a person's check.
+
+**Kept.** The script and workflow, left in plan mode, which spends nothing.

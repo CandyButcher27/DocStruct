@@ -11,7 +11,7 @@ on:
     paths: [".github/workflows/answer-test.yml"]
 
 env:
-  MODE: "read"
+  MODE: "plan"
   RUN_ID: "52416951243"   # markup.yml run with every chunk of the eight chunkers
   ANSWERS_RUN: "52532411823"
 
