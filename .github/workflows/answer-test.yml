@@ -1,7 +1,7 @@
 name: answer-test
 
 # The small paid answer test (scripts/answer_test.py). MODE "plan" spends nothing: it prints the
-# sample and the estimate and checks that the key's secret name and the model name exist.
+# sample and the estimate and checks that the model name exists.
 # Set MODE to "paid" only after the owner has said yes to that run.
 
 on:
@@ -26,20 +26,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -e . numpy
-      - name: Which secret name exists
-        env:
-          A: ${{ secrets.DEEPINFRA_API_KEY != '' }}
-          B: ${{ secrets.DEEPINFRA_API != '' }}
-          C: ${{ secrets.DEEP_INFRA_API_KEY != '' }}
-          D: ${{ secrets.DEEP_INFRA_API != '' }}
-          E: ${{ secrets.DEEPINFRA_TOKEN != '' }}
-          F: ${{ secrets.DEEPINFRA_KEY != '' }}
-          G: ${{ secrets.DEEPINFRA != '' }}
-          H: ${{ secrets.DEEPSEEK_API_KEY != '' }}
-          I: ${{ secrets.DEEP_INFRA_KEY != '' }}
-          J: ${{ secrets.DEEP_INFRA != '' }}
-        run: |
-          echo "::notice title=secret::DEEPINFRA_API_KEY=$A DEEPINFRA_API=$B DEEP_INFRA_API_KEY=$C DEEP_INFRA_API=$D DEEPINFRA_TOKEN=$E DEEPINFRA_KEY=$F DEEPINFRA=$G DEEPSEEK_API_KEY=$H DEEP_INFRA_KEY=$I DEEP_INFRA=$J"
       - name: Model name exists (free public list, no key)
         run: |
           curl -sS -m 30 https://api.deepinfra.com/v1/openai/models > models.json || true
@@ -65,7 +51,7 @@ jobs:
       - name: Paid run
         if: env.MODE == 'paid'
         env:
-          DEEPINFRA_API_KEY: ${{ secrets.DEEPINFRA_API_KEY }}
+          DEEPINFRA_API_KEY: ${{ secrets.DEEP_INFRA_API_KEY }}
         run: |
           python scripts/answer_test.py --dir runs --paid --out out > log.txt || { tail -30 log.txt; exit 1; }
           python -c "print('::notice title=answers::' + open('out/answers.md').read().replace('%', '%25').replace('\n', '%0A'))"
