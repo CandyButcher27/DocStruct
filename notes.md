@@ -3564,7 +3564,71 @@ A review then found slow cases with hostile outlines, matches inside longer word
 
 **Measured.** Nothing new. No score in the paper changes; its tables still predate 0.7.0 and will be replaced when 0.9.0 is run.
 
-## Stage 75 -- Chunker rankings with the benchmark's markup removed (2026-12-29)
+## Stage 75 -- Term sheets, tables over page breaks, figures of papers (2026-12-29)
+
+**Why.** A run on 31 private finance documents showed two gaps: lists of labels and values came out as loose lines, and a ruled table that goes on after a page break was cut in two. On 90 open access papers of the Prajnya benchmark (round 5) the rules found 0.678 of the figures, Docling 0.959.
+
+**What.**
+- `geometry/labels.py`: a list of labels with their values beside them becomes a table of two columns.
+- `geometry/table_breaks.py`: a ruled table goes on after a page break.
+- Text and drawings hidden by a clipping path are left out. Running headers beside long tables are found. A caption leaves the table block it was swallowed by.
+- Figures: page decoration no longer glues marks together, panels are grouped, and a numbered caption without a figure above it is looked for again (a frame drawn around the figure, or panels that stand far apart). A caption right under the labels of a plot is split off when it is set in small print of another size.
+
+**Review.** An independent review found seven faults. Tables under drawn marks lost words. Framed forms, framed notes and a table with its title underneath became figures. Notes became captions. Supplement captions were rejected. The search for frames had no limit. All seven were fixed, each with a test.
+
+Two fixes were too strict. They cost 15 figures across the three paper sets, from 649 to 634 of 709. After correction the rules found 649 again.
+
+**Result.** Main against the final branch. On papers we counted figures and tables linked to the right caption.
+
+| | n | before | after |
+|---|---|---|---|
+| Private term sheets, label with its value | 142 | 72 | 124 |
+| Private documents, tables over a page break | 16 | 0 | 15 |
+| 50 tuning papers, figures | 297 | 221 | 280 |
+| 50 tuning papers, tables | 142 | 98 | 130 |
+| 45 Prajnya papers used for tuning, figures | 261 | 185 | 234 |
+| 45 Prajnya papers used for tuning, tables | 38 | 30 | 31 |
+| 40 papers not used for tuning, figures | 151 | 123 | 135 |
+| 40 papers not used for tuning, tables | 59 | 38 | 55 |
+
+The review fixes left the output on the private documents unchanged. The best other tool on the term sheets was pymupdf4llm with 110. We looked at the term sheets and the 16 page breaks while writing the rules.
+
+The 40 papers were scored five times, by totals only. The same three items that main links were lost on the 50 tuning papers (jcm PMC9820897 figure 1, materials PMC9822150 table 5, materials PMC9822483 figure 5).
+
+**Unread papers.** We split the 90 Prajnya papers by field and journal before reading any score by paper. We had seen the journal averages. We scored the 45 unread papers once, by totals only (run 52417445371). Figures went from 211 to 254 of 283 and tables from 27 to 32 of 36. False figures stayed at 0 and false tables fell from 3 to 2. We lost two items that main links and did not look at them.
+
+**Full Prajnya scorer.** All 90 papers, run 52418009915. We used half for tuning, so this is no unseen test.
+
+| | before | after | Docling rerun | Prajnya round 5 |
+|---|---|---|---|---|
+| Figures found | 0.678 | 0.832 | 0.959 | 0.965 |
+| Tables found | 0.766 | 0.816 | 0.704 | 0.918 |
+| Body, figures and tables | 0.754 | 0.805 | 0.840 | 0.914 |
+| Four groups, including formulas | 0.565 | 0.604 | 0.630 | 0.857 |
+
+We find fewer figures than Docling and more tables. We trail Prajnya on all four measures. Against Docling the paired differences were -0.035 [-0.080, +0.012] for body, figures and tables and -0.026 [-0.060, +0.009] for four groups. Both 95% intervals include zero.
+
+Labelled layout pages (240): table 0.668 to 0.712 [+0.007, +0.091], caption 0.686 to 0.734 [0, +0.122], figure 0.129 to 0.159 [0, +0.084], text and headings unchanged, 0.015 s more for each page.
+
+**Search.** Main against the branch, run 52418009890. On the 212 MMLongBench-Doc questions about text or tables, page recall within 2,000 words fell from 0.673 to 0.662. The 95% interval now includes zero both by question [-0.0252, +0.0008] and by document [-0.0251, +0.0008].
+
+Only these changes had a 95% interval that excluded zero in either column.
+
+| Set and measure | main | branch | by question | by document |
+|---|---|---|---|---|
+| OHR-Bench finance, span MRR | 0.5076 | 0.5200 | [+0.0047, +0.0206] | [+0.0024, +0.0240] |
+| OHR-Bench finance, span recall within 1,000 words | 0.5494 | 0.5590 | [+0.0011, +0.0188] | [+0.0019, +0.0194] |
+| OHR-Bench finance, page MRR | 0.6761 | 0.6709 | [-0.0172, +0.0063] | [-0.0114, -0.0009] |
+| OHR-Bench law, page Recall@5 and All-evidence@5 | 0.9320 | 0.9347 | [+0.0007, +0.0053] | [0.0000, +0.0072] |
+| UDA papers, evidence on 2+ pages, span recall within 2,000 words | 0.8403 | 0.8501 | [+0.0010, +0.0208] | [+0.0007, +0.0209] |
+
+Total parse time was 1.070 times main's. The median ratio per document was 1.056 on OHR-Bench, 1.049 on FinanceBench, 1.163 on UDA and 1.050 on MMLongBench-Doc.
+
+**Not solved.** A caption on the page after its figure. Tables without any lines. A logo repeated on each page counts as a figure. An even-odd clipping path with a hole still gives doubled text, as before. On papers we still find fewer tables than Prajnya.
+
+**Kept.** All changes, including the review fixes. The main reason was the gain in both figures and tables on the unseen papers.
+
+## Stage 76 -- Chunker rankings with the benchmark's markup removed (2026-12-29)
 
 **Why.** 92% of OHR-Bench's table evidence strings hold LaTeX or table markup that PDF text never contains, so `span` and `region` marked correct chunks as misses. The paper asks whether chunker scores can be trusted, so this came first.
 
@@ -3591,9 +3655,9 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 
 **Kept.** The cleaning, as an evaluation option. The leaderboard's default scoring is unchanged. The paper's stop rule (rankings barely move and leftovers are mostly benchmark errors) is not met.
 
-## Stage 76 -- The cleaned comparison at equal text length (2026-12-29)
+## Stage 77 -- The cleaned comparison at equal text length (2026-12-29)
 
-**Why.** In Stage 75 the winner under cleaned `span` returned whole pages, and scores were over five chunks whatever their length.
+**Why.** In Stage 76 the winner under cleaned `span` returned whole pages, and scores were over five chunks whatever their length.
 
 **What.** `scripts/markup_budget.py` reads each tool's ranked chunks until 500, 1,000 or 2,000 words are used, counted after markup is stripped. The chunk that crosses the limit counts for the share that fits. Same 95 documents and 3,558 questions, Actions run 52416951243. The report job writes its tables as notices.
 

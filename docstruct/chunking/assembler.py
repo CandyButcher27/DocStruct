@@ -128,6 +128,8 @@ def _pieces(block: Block) -> List[Block]:
 
 def _header_lines(block: Block) -> int:
     """Lines of a table before its first row of figures, when a grid says which they are."""
+    if block.is_label_table:
+        return 0
     grid = block.table_data or []
     for n, row in enumerate(grid[: config.TABLE_MAX_HEADER_ROWS]):
         if any(is_number(cell) for cell in row[1:]):

@@ -16,6 +16,7 @@ from docstruct import config as _config
 from docstruct.errors import load_page, open_pdf
 from docstruct.schema import Block, BoundingBox, Chunk, ConfidenceBreakdown, Proposal
 from docstruct.geometry import detector as geometry_detector
+from docstruct.geometry.table_breaks import last_table
 from docstruct.ocr import read_page
 from docstruct.blocks import blocks_from_proposals, suppress_text_in_tables
 from docstruct.reading_order import assign_reading_order, attach_captions
@@ -124,6 +125,8 @@ def run_pipeline(
         outline = read_outline(pdf) if _config.OUTLINE_SECTIONS else []
         batch_size = _config.LAYOUT_BATCH_SIZE if _config.LAYOUT_BACKEND == "heron" else 1
         pending = []
+        previous = None
+        continuations = {}
         for page_num, page in enumerate(pdf.pages):
             if on_page is not None:
                 on_page(page_num, n_pages)
@@ -138,11 +141,16 @@ def run_pipeline(
             if is_mostly_rotated(page):
                 rotated_pages.append(page_num)
             if cached is None:
-                page_props = geometry_detector.detect_page(page, page_num)
+                page_props = geometry_detector.detect_page(page, page_num, previous)
+                if page_num + 1 < n_pages:
+                    previous = last_table(page, page_props)
                 proposals.extend(page_props)
             else:
                 page_props = cached.get(page_num, [])
 
+            for prop in page_props:
+                if prop.continues_table:
+                    continuations[page_num] = prop.bbox
             pending.append((page_num, page, page_props, notes))
             if len(pending) < batch_size and page_num + 1 < n_pages:
                 continue
@@ -182,7 +190,7 @@ def run_pipeline(
     all_blocks = mark_page_furniture(all_blocks, page_count=n_pages, notes=note_blocks, read_pages=read_pages)
     if note_blocks:
         all_blocks = sorted(all_blocks + note_blocks, key=lambda b: b.reading_order)
-    all_blocks = merge_multipage_tables(all_blocks)
+    all_blocks = merge_multipage_tables(all_blocks, continuations)
     all_blocks = suppress_text_in_tables(all_blocks)
 
     levels, paths = outline_sections(outline, all_blocks, n_pages)

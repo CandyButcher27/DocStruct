@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from bisect import bisect_left
+from itertools import zip_longest
 from typing import List, Tuple
 
 from pdfplumber.table import (
@@ -19,12 +20,15 @@ from pdfplumber.table import (
 from docstruct import config
 from docstruct.extraction.text_extractor import _text_kwargs, crop_objects, reading_order
 from docstruct.geometry.tables import YEAR_RE, TableGrid, is_currency, is_number, text_table
-from docstruct.schema import Block
+from docstruct.schema import Block, BoundingBox
 
 
 _log = logging.getLogger(__name__)
 
-_CONTINUED_RE = re.compile(r"\b(?:continued|cont(?:'d|d)?\.?)(?:\W|$)", re.IGNORECASE)
+# "Table 3. Results (continued)", "Cont'd", "Continued on next page", and not a sentence with the word in it.
+_CONTINUED_RE = re.compile(
+    r"(?:\(?table\b.*?)?\(?\b(?:continued|cont(?:'d|d)?)\b\.?(?:\s+(?:on|from)\b.{0,30})?\)?\.?", re.IGNORECASE | re.DOTALL
+)
 
 
 class _BoundedTableFinder(TableFinder):
@@ -76,6 +80,13 @@ def _ruled_grid(region) -> TableGrid | None:
     if not tables:
         return None
     table = max(tables, key=lambda t: len({b[0] for b in t.cells}) * len({b[1] for b in t.cells}))
+    left, top, right, bottom = region.bbox
+    table.cells = [
+        cell for cell in table.cells
+        if left <= (cell[0] + cell[2]) / 2 <= right and top <= (cell[1] + cell[3]) / 2 <= bottom
+    ]
+    if not table.cells:
+        return None
     raw = table.extract(**(TableSettings.resolve(settings).text_settings or {}))
     grid = [[reading_order((cell or "").strip(), region) for cell in row] for row in raw]
     xs = sorted({b[0] for b in table.cells})
@@ -247,7 +258,9 @@ def _continues(top: Block, bottom: Block) -> bool:
     ) <= config.MULTIPAGE_TABLE_X_TOLERANCE * width
 
 
-def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
+def merge_multipage_tables(
+    blocks: List[Block], continuations: dict[int, BoundingBox] | None = None
+) -> List[Block]:
     """Join a table that goes on over page breaks, however many, into one block.
 
     The parts must follow each other with nothing but page furniture, or a caption that
@@ -258,6 +271,7 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
 
     drop: set = set()
     table: Block | None = None  # the last thing read, if that was a table
+    last_table = None
     between: List[Block] = []
     for block in sorted(blocks, key=lambda b: b.reading_order):
         if block.label == "furniture":
@@ -265,25 +279,35 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
         if (
             table is not None
             and block.label in ("caption", "text", "header")
-            and _CONTINUED_RE.search(block.text or "")
+            and _CONTINUED_RE.fullmatch((block.text or "").strip())
         ):
             between.append(block)
             continue
         if block.label != "table" or not block.table_data:
             table, between = None, []
             continue
+        recovered = continuations is not None and continuations.get(block.page_num) == block.bbox
+        if recovered and table is None:
+            table = last_table
+        last_table = block
         if table is None or block.page_num != table.last_page + 1 or not _continues(table, block):
             table, between = block, []
             continue
         rows, lines = block.table_data, (block.text or "").splitlines()
-        skip = table.header_rows or 1
+        skip = 0 if recovered or table.is_label_table else table.header_rows or 1
         if rows[:skip] != table.table_data[:skip] or any(
             s["row"] < skip < s["row"] + s["rows"] for s in block.table_spans or ()
         ):
             skip = 0
         if skip and lines[:skip] == (table.text or "").splitlines()[:skip]:
             lines = lines[skip:]
-        offset = len(table.table_data) - skip
+        split = not skip and bool(rows[0]) and not rows[0][0].strip() and (recovered or continuations is None)
+        if split and (
+            any(s["row"] == 0 for s in block.table_spans or ())
+            or any(s["row"] + s["rows"] == len(table.table_data) for s in table.table_spans or ())
+        ):
+            split = False
+        offset = len(table.table_data) - skip - int(split)
         if block.table_spans:
             table.table_spans = (table.table_spans or []) + [
                 {**s, "row": s["row"] + offset} for s in block.table_spans if s["row"] >= skip
@@ -291,7 +315,17 @@ def merge_multipage_tables(blocks: List[Block]) -> List[Block]:
         if table.parts is None:
             table.parts = [_part(table, len((table.text or "").splitlines()))]
         table.parts.append(_part(block, len(lines)))
+        if table.is_label_table and block.is_label_table and _cols(rows) == 2 and not rows[0][0]:
+            label, value = table.table_data[-1]
+            table.table_data = table.table_data[:-1] + [[label, "\n".join(filter(None, [value, rows[0][1]]))]]
+            rows = rows[1:]
+        elif split:
+            table.table_data[-1] = [
+                " ".join(filter(None, pair)) for pair in zip_longest(table.table_data[-1], rows[0], fillvalue="")
+            ]
+            skip = 1
         table.table_data = table.table_data + rows[skip:]
+        last_table = table
         table.text = "\n".join([table.text or "", *lines])
         drop.update(b.block_id for b in (block, *between))
         between = []
@@ -308,10 +342,19 @@ def populate_tables(page, blocks: List[Block]) -> None:
     for block in blocks:
         if block.label != "table":
             continue
-        region = crop_objects(page, block.bbox, _TABLE_KINDS)
+        box = block.bbox
+        if block.is_label_table:
+            region = page.within_bbox((box.x0, box.y0, box.x1, box.y1), strict=False)
+            block.table_data = [[reading_order(cell, region) for cell in row] for row in block.table_data]
+        else:
+            region = crop_objects(page, box, _TABLE_KINDS)
         if region is None:
             continue
         raw = reading_order((region.extract_text(**_text_kwargs()) or "").strip(), region)
+        if block.is_label_table:
+            plain = table_to_plaintext(block.table_data)
+            block.text = plain if sorted("".join(plain.split())) == sorted("".join(raw.split())) else raw
+            continue
         grid, is_ruled = _best_grid(region, raw)
         block.table_data = grid.data if grid else None
         block.table_spans = grid.spans if grid else None

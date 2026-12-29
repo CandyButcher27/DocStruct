@@ -105,3 +105,25 @@ def test_cache_key_changes_with_the_code_version(monkeypatch, module):
     before = layout_config_fingerprint()
     monkeypatch.setattr(f"{module}.__version__", "9.9.9")
     assert layout_config_fingerprint() != before
+
+
+@pytest.mark.parametrize("key", ["CAPTION_MIN_DEPTH", "CID_MIN_IOU"])
+def test_extraction_settings_change_key(monkeypatch, key):
+    monkeypatch.setattr(f"docstruct.config.{key}", 0.5)
+    before = layout_config_fingerprint()
+    monkeypatch.setattr(f"docstruct.config.{key}", 0.95)
+    assert layout_config_fingerprint() != before
+
+
+def test_cached_caption_depth(tmp_path):
+    from docstruct.pipeline import run_pipeline
+    from tests.raw_pdf import text, write_pdf
+
+    image = b"q 300 0 0 300 60 400 cm BI /W 1 /H 1 /CS /RGB /BPC 8 ID \xff\xff\xff EI Q\n"
+    page = b"/MediaBox[0 0 600 800]", image + text(70, 500, "Figure 1 Results")
+    path = str(write_pdf(tmp_path / "depth.pdf", [page]))
+    cache = str(tmp_path / "cache")
+    low = run_pipeline(path, cache_dir=cache, config={"CAPTION_MIN_DEPTH": 0.5})
+    high = run_pipeline(path, config={"CAPTION_MIN_DEPTH": 0.95})
+    assert low.blocks != high.blocks
+    assert run_pipeline(path, cache_dir=cache, config={"CAPTION_MIN_DEPTH": 0.95}).blocks == high.blocks

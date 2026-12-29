@@ -49,6 +49,9 @@ class Proposal:
     page_num: int
     proposal_id: str
     reading_order: int = -1  # position in the page's text flow; -1 for tables and figures
+    label_grid: list[list[str]] | None = None
+    ruled_edges: list[float] | None = None
+    continues_table: bool = False
 
 
 @dataclass
@@ -81,6 +84,10 @@ class Block:
     # The other places they cover hold "".
     table_spans: list[dict] | None = None
     header_rows: int | None = None  # rows at the top of ``table_data`` that are the head
+
+    @property
+    def is_label_table(self) -> bool:
+        return self.table_data is not None and self.header_rows == 0 and self.table_spans is None
 
     @property
     def last_page(self) -> int:
