@@ -79,3 +79,12 @@ def test_paired_comparison_and_document_sampling():
     assert (n, before, after) == (20, 0.25, 1.0) and low <= 0.75 <= high
     items = [{"source_chunk_id": str(i), "source_doc": "big" if i < 90 else "small"} for i in range(95)]
     assert sum(r["source_doc"] == "small" for r in by_document(items, 10, 1)) == 5
+
+
+def test_a_table_inside_a_cell_does_not_end_the_table():
+    page = ("Table 1: Sizes\n\\begin{tabular}{|c|c|} Set & \\begin{tabular}{l} Number \\\\ of pairs \\end{tabular} "
+            "\\\\\\hline Dates & 200 \\\\\\hline Sports & 351 \\\\\n\\end{tabular}\nAfter")
+    text, status = repair("Sports & 351", page)
+    plain = strip_markup(text)
+    assert status == "repaired" and plain.startswith("Table 1") and "Number of pairs" in plain
+    assert "Dates" not in plain and "After" not in plain

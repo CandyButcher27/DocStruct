@@ -13,8 +13,10 @@ from typing import List, Tuple
 
 from docstruct.eval.markup import strip_markup
 
-_TABLE = re.compile(r"\\begin\{tabular\}.*?\\end\{tabular\}", re.S)
-_ROW_END = re.compile(r"\\\\(?=\s|$)")
+_TABLE = re.compile(r"\\begin\{tabular\}.*?\\end\{tabular\}", re.S)   # after flatten()
+_EDGE = re.compile(r"\\(begin|end)\{(?:tabular|array|aligned|gathered)\}")
+_COLUMNS = re.compile(r"\\begin\{tabular\}(?:\[[^\]]*\])?\s*(?:\{(?:[^{}]|\{[^{}]*\})*\})?")
+_ROW_END = re.compile(r"\\\\(?![A-Za-z%&$#_])")
 _WORD = re.compile(r"[^\W_]+")
 _YEAR = re.compile(r"(?:19|20)\d\d")
 _MARK = re.compile(r"\(([a-z]|\d)\)")
@@ -29,8 +31,25 @@ def _words(text: str) -> List[str]:
     return _WORD.findall(re.sub(r"(?<=\d)[ ,.](?=\d)", "", strip_markup(text)).lower())
 
 
+def flatten(page: str) -> str:
+    """The page with every table inside a table cell turned into plain cell text."""
+    out, depth, at = [], 0, 0
+    for edge in _EDGE.finditer(page):
+        part = page[at: edge.start()]
+        out.append(re.sub(r"\\\\|(?<!\\)&", " ", part) if depth > 1 else part)
+        opening = edge.group(1) == "begin"
+        outer = "tabular" in edge.group() and depth == (0 if opening else 1)
+        depth = max(depth + (1 if opening else -1), 0)
+        at = edge.end()
+        if outer:
+            out.append(edge.group())
+        elif columns := re.match(r"\s*\{[lcr|]*\}", page[at:]):
+            at += columns.end()
+    return "".join(out) + page[at:]
+
+
 def _rows(table: str) -> List[str]:
-    body = re.sub(r"\\begin\{tabular\}(?:\[[^\]]*\])?\{[^\n]*\}|\\end\{tabular\}|\\hline", " ", table)
+    body = re.sub(r"\\end\{tabular\}|\\hline", " ", _COLUMNS.sub(" ", table, count=1))
     return [r.strip() for r in _ROW_END.split(body) if _words(r)]
 
 
@@ -57,10 +76,16 @@ def _overlap(a: List[str], b: List[str]) -> float:
 
 
 def _match(line: List[str], rows: List[List[str]]) -> List[int]:
-    """The rows equal to ``line`` (all of them, as nothing says which was meant), else the closest."""
+    """The rows equal to ``line`` (all of them, as nothing says which), else those
+    that contain it, else the closest one."""
     exact = [i for i, r in enumerate(rows) if r == line]
     if exact:
         return exact
+    if len(line) >= 3:                       # the marked text is one part of a row
+        inside = f" {' '.join(line)} "
+        part = [i for i, r in enumerate(rows) if inside in f" {' '.join(r)} "]
+        if part:
+            return part
     scores = [_overlap(line, r) for r in rows]
     best = max(range(len(rows)), key=scores.__getitem__, default=None)
     return [best] if best is not None and scores[best] >= MIN_OVERLAP else []
@@ -85,6 +110,7 @@ def repair(evidence: str, page: str) -> Tuple[str, str]:
     # Some evidence is a printed Python list of rows, or has \\hline between rows.
     lines = [_words(x) for x in re.split(r"\\\\(?=\s|$)|\n|\\hline|', '|^\['|'\]$", evidence)]
     lines = [x for x in lines if x]
+    page = flatten(page)
     best = None
     for table in _TABLE.finditer(page):
         rows = _rows(table.group())
