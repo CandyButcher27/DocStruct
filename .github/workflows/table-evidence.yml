@@ -9,7 +9,7 @@ on:
     paths: [".github/workflows/table-evidence.yml"]
 
 env:
-  MODE: "plan"     # "paid" was approved by the owner on 2026-12-29, up to $0.50, for one run
+  MODE: "plan"     # "paid" was approved by the owner on 2026-12-29, up to $0.50, for one run (done: 52536865629)
 
 jobs:
   repair:
@@ -38,4 +38,9 @@ jobs:
         with:
           name: table-evidence-${{ env.MODE }}
           path: out/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-100
+          path: out/check_100.html
           retention-days: 90

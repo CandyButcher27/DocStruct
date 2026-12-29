@@ -12,9 +12,11 @@ unrepaired ones included, 95% interval from resampling documents.
 """
 
 import argparse
+import html
 import json
 import os
 import random
+import re
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -27,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import answer_test  # noqa: E402
+from docstruct.eval.markup import strip_markup  # noqa: E402
 from docstruct.eval.table_evidence import repair  # noqa: E402
 
 MAX_CALLS, MAX_DOLLARS = 4500, 0.50
@@ -59,6 +62,56 @@ def by_document(items, n, seed):
     while len(out) < n and any(queues):
         out += [q.pop() for q in queues if q]
     return out[:n]
+
+
+def as_html(text):
+    """Repaired evidence as captions and a plain table, for a person to read."""
+    out, rows = [], []
+    for piece in re.split(r"\\\\(?:\n|$)", re.sub(r"(\\multirow)\[\w+\]", r"\1", text)):
+        lines = piece.split("\n")
+        first = next((i for i, x in enumerate(lines) if "&" in x or "\\multi" in x), len(lines))
+        if rows and first == len(lines) and piece.strip() and not re.match(r"\([a-z\d]\)", piece):
+            first = 0                                  # a row with one cell and no markup
+        for line in lines[:first]:
+            if line.strip():
+                (rows if rows else out).append(("p", line) if rows else f"<p>{html.escape(strip_markup(line))}</p>")
+        cells = []
+        for cell in re.split(r"(?<!\\)&", " ".join(lines[first:])) if first < len(lines) else []:
+            wide = re.search(r"\\multicolumn\{(\d+)\}", cell)
+            cells.append(f"<td colspan={int(wide.group(1)) if wide else 1}>{html.escape(strip_markup(cell))}</td>")
+        if cells:
+            rows.append(("tr", "".join(cells)))
+    table = "".join(f"<tr>{x}</tr>" for kind, x in rows if kind == "tr")
+    notes = "".join(f"<p>{html.escape(strip_markup(x))}</p>" for kind, x in rows if kind == "p")
+    return "".join(out) + f"<table>{table}</table>" + notes
+
+
+def check_page(items):
+    cases = "".join(
+        f"<section><h2>{i}. {html.escape(r['question'])}</h2><p>Reference answer: <b>{html.escape(str(r['answer']))}"
+        f"</b></p><div>{as_html(r['repaired'])}</div><p class=pick>Is this enough to give the answer? "
+        + "".join(f"<label><input type=radio name='{r['source_chunk_id']}' value={v}> {v}</label> "
+                  for v in ("yes", "no", "unsure")) + "</p></section>"
+        for i, r in enumerate(items, 1))
+    return """<!DOCTYPE html><meta charset=utf-8><meta name=viewport content="width=device-width">
+<title>Check 100 repaired table evidences</title><style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:auto;padding:16px 16px 90px;color:#222;background:#fff}
+section{border-top:1px solid #ccc;padding:12px 0}h2{font-size:18px}div{overflow-x:auto;background:#f6f6f6;padding:8px}
+table{border-collapse:collapse}td{border:1px solid #bbb;padding:3px 8px}label{margin-right:16px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#222;color:#fff;padding:12px 16px}button{font:inherit}
+</style><h1>Check 100 repaired table evidences</h1><p>For each question, look only at the grey box.
+Choose yes if it is enough to give the reference answer, no if something is missing or wrong.
+Your choices are kept in this browser. When you stop, press the button and paste the text to Claude.</p>
+""" + cases + """<footer><span id=n></span> <button id=copy>Copy my answers</button></footer><script>
+const key='check100',got=JSON.parse(localStorage.getItem(key)||'{}'),all=document.querySelectorAll('section').length;
+const show=()=>{document.getElementById('n').textContent=Object.keys(got).length+' of '+all+' done.'};
+document.querySelectorAll('input').forEach(x=>{x.checked=got[x.name]===x.value;
+x.addEventListener('change',()=>{got[x.name]=x.value;localStorage.setItem(key,JSON.stringify(got));show()})});
+document.getElementById('copy').addEventListener('click',e=>{
+const names=[...document.querySelectorAll('section')].map(s=>s.querySelector('input').name);
+const t=document.createElement('textarea');t.value=names.map((n,i)=>(i+1)+' '+(got[n]||'-')).join('\\n');
+document.body.append(t);t.select();document.execCommand('copy');t.remove();e.target.textContent='Copied'});
+show()</script>"""
 
 
 def ask(client, question, answer, text):
@@ -132,13 +185,7 @@ def main():
     print(f"words, median and 95th percentile: original {np.percentile(old, [50, 95])}, "
           f"repaired {np.percentile(size, [50, 95])}, page {np.percentile(whole, [50, 95])}")
 
-    sheet = ["# 100 repaired table evidences to check", "",
-             "For each case, read the evidence and the question. Write yes if the evidence alone is "
-             "enough to give the reference answer, no if something is missing or wrong.", ""]
-    for i, r in enumerate(by_document(fixed, CHECK, 11), 1):
-        sheet += [f"## {i}. {r['question']}", "", f"Reference answer: {r['answer']}", "",
-                  "```", r["repaired"].replace("```", ""), "```", "", "Enough (yes or no): ", ""]
-    (out / "check_100.md").write_text("\n".join(sheet), encoding="utf-8")
+    (out / "check_100.html").write_text(check_page(by_document(fixed, CHECK, 11)), encoding="utf-8")
 
     whole_page = {r["source_chunk_id"] for r in random.Random(7).sample(
         sorted((r for r in qa if r["page"]), key=lambda r: r["source_chunk_id"]), PAGE_ARM)}

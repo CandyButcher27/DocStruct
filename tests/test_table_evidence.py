@@ -88,3 +88,15 @@ def test_a_table_inside_a_cell_does_not_end_the_table():
     plain = strip_markup(text)
     assert status == "repaired" and plain.startswith("Table 1") and "Number of pairs" in plain
     assert "Dates" not in plain and "After" not in plain
+
+
+def test_check_page_shows_captions_rows_and_notes_apart():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    from repair_table_evidence import as_html
+
+    page = as_html(repair(r"Fourth Quarter ${ }^{(a)}$ & & 847.21 & & 710.10", PAGE)[0])
+    assert page.count("<tr>") == 3 and "<td colspan=2>High</td>" in page
+    assert page.startswith("<p>Market Information</p>") and page.endswith("<p>(a) Closing price.</p>")

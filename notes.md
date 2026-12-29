@@ -3701,3 +3701,24 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 **Not settled.** One model, one benchmark, 50 cases per cell, 35 documents for tables. The test looks at single cases; whether a rule ranks the chunkers as their answers do needs the full run. The grades still need a person's check.
 
 **Kept.** The script and workflow, left in plan mode, which spends nothing.
+
+## Stage 79 -- OHR-Bench table evidence repaired (2026-12-29)
+
+**Why.** In Stage 78 the marked table evidence alone answered 38% of table questions. 90% of it is one row without column headings.
+
+**What.** `docstruct/eval/table_evidence.py` finds the row in the benchmark's own page text and adds the caption, heading rows, group label and the footnotes it points to. It never sees the question, the answer, a chunker's output or a score. The rules were adjusted on match counts and 18 samples, then frozen before any answer (6b3eccb). `scripts/repair_table_evidence.py` asks DeepSeek with both versions: 2,477 calls, $0.056, Actions run 52536865629, approved by the user. `scripts/rescore_repaired.py` then scores the eight chunkers again, free, run 52537071798.
+
+**Result.** 640 of 847 repaired, 123 are prose and need no headings, 84 were not found on the page and stay as they were. `reports/repair/deepseek.md`:
+
+| correct answers from the evidence alone | as marked | repaired | whole page (200 asked) |
+|---|---|---|---|
+| all 847 table questions | 43.4% | 76.7% (+33.3 [26.9, 38.9]) | 87.0% |
+| the 640 repaired | 37.0% | 81.2% (+44.2 [37.4, 50.3]) | 87.2% |
+
+- On the 149 repaired cases also asked with the whole page, the repair scores 84.6% and the page 87.2%, with a median of 58 words against 543.
+- **It does not make the scoring rules better** (`reports/repair/rescore.md`). Agreement with a correct answer goes from 78.1% to 74.0% for `span` (-4.1 [-9.3, +1.4]) and from 76.1% to 74.7% for `region`. The rules disagree on 36.2% of table cases, against 31.8%.
+- It does move the table ranking under `span`: LangChain falls from 2nd to 4th, DocStruct goes from 3rd to 2nd, PyMuPDF4LLM from 4th to 3rd. This helps us, and nothing yet shows that the new order is the right one.
+
+**Not settled.** One model answered and graded. A person still has to check 100 repaired cases; below 90 sufficient, tables are dropped. Which ranking is right needs answers for every chunker.
+
+**Kept.** Evidence repair as a separate option; the default gold does not change.
