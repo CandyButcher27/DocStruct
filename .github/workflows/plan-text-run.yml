@@ -1,0 +1,31 @@
+name: plan-text-run
+
+# Free: simulates how many text questions the answer run needs. No model is called.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/plan-text-run.yml"]
+
+jobs:
+  plan-text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: markup-*
+          path: runs
+          run-id: "52416951243"
+          github-token: ${{ github.token }}
+      - run: |
+          python scripts/plan_text_run.py --dir runs > plan.txt
+          python -c "print('::notice title=plan::' + open('plan.txt').read().replace('%', '%25').replace('\n', '%0A'))"
