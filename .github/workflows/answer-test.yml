@@ -74,10 +74,13 @@ jobs:
         if: env.MODE == 'read'
         run: |
           python - <<'PY'
-          import json
+          # A notice holds 4,096 bytes and a step ten notices, so the answers are packed.
+          import base64, json, zlib
           rows = json.load(open("saved/answers.json", encoding="utf-8"))
           keep = ("arm", "tool", "id", "outcome", "answer", "correct", "graded_by")
-          for i in range(0, len(rows), 90):
-              text = json.dumps([[r.get(k) for k in keep] for r in rows[i:i + 90]])
-              print(f"::notice title=rows{i}::" + text.replace("%", "%25"))
+          rows = [[r.get(k) for k in keep] for r in rows]
+          text = base64.b64encode(zlib.compress(json.dumps(rows).encode(), 9)).decode()
+          print("size", len(text))
+          for i in range(0, len(text), 4000):
+              print(f"::notice title=rows{i // 4000:02d}::{text[i:i + 4000]}")
           PY
