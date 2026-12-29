@@ -10,7 +10,7 @@ on:
     paths: [".github/workflows/answer-test.yml"]
 
 env:
-  MODE: "plan"
+  MODE: "paid"
   RUN_ID: "52416951243"   # markup.yml run with every chunk of the eight chunkers
 
 jobs:
