@@ -121,6 +121,9 @@ def main():
     keep = ("source_chunk_id", "source_doc", "page_num", "status", "answer_span", "repaired")
     (out / "table_evidence.json").write_text(
         json.dumps([{k: r[k] for k in keep} for r in qa], indent=1), encoding="utf-8")
+    # One letter per question in file order: Repaired, Prose, Not found; small if the page has no table.
+    print("status " + "".join(r["status"][0].upper() if "tabular" in r["page"] else r["status"][0]
+                              for r in qa))
     fixed = [r for r in qa if r["status"] == "repaired"]
     size = [len(r["repaired"].split()) for r in fixed]
     old = [len(r["answer_span"].split()) for r in fixed]
