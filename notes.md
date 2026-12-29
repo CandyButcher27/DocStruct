@@ -3759,3 +3759,22 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 **Not settled.** Model labels, not a human check. The answers with DeepSeek (Stage 79) used the first version of the repair.
 
 **Kept.** The fixed repair and both rounds of labels. No third round.
+
+## Stage 82 -- Would a text-only ranking run settle anything? (2026-12-29)
+
+**Why.** The user dropped tables from the chunker ranking and asked for a plan and price for text questions.
+
+**What.** `scripts/plan_text_run.py` simulates the run from the saved chunks and the shares of correct answers in Stage 78, drawing the documents again each time. Free, `reports/answers/plan_text_run.md`.
+
+**Result.** At 500 words the page and text rules give nearly the same order on text (Kendall tau 0.93 for `span`, 0.79 for `region`), so there is little to test. At 2,000 words they differ, but:
+
+| 2,000 words, 8 chunkers | cost | `span` closer to the answers than `page` | `region` closer than `page` |
+|---|---|---|---|
+| 1,000 questions | about $3 | +0.08 [-0.32, +0.43] | +0.19 [-0.18, +0.54] |
+| all 2,666 | about $8 | +0.14 [-0.14, +0.43] | +0.22 [-0.07, +0.50] |
+
+- **Even the full run would most likely end without an answer:** every interval includes zero. Eight chunkers are too few to rank three rules.
+
+**Not settled.** The simulation assumes the small test's shares, measured on 50 cases per outcome.
+
+**Kept.** The script. The run is not recommended.
