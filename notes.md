@@ -3563,3 +3563,30 @@ A review then found slow cases with hostile outlines, matches inside longer word
 **Corrected in `paper/main.tex`.** It called the 3,558 OHR-Bench questions human-written. GPT-4o wrote them and the benchmark's authors checked them (arXiv:2412.02592, section 3.2). It also described the vision detector as an optional part of DocStruct. That detector was removed, so it now appears only as a tested and rejected idea in the failure analysis. Figures 1 and 2 no longer show it.
 
 **Measured.** Nothing new. No score in the paper changes; its tables still predate 0.7.0 and will be replaced when 0.9.0 is run.
+
+## Stage 75 -- Chunker rankings with the benchmark's markup removed (2026-12-29)
+
+**Why.** 92% of OHR-Bench's table evidence strings hold LaTeX or table markup that PDF text never contains, so `span` and `region` marked correct chunks as misses. The paper asks whether chunker scores can be trusted, so this came first.
+
+**What.** `eval/markup.py` strips markup. The rules were fixed before any real chunker was scored. `scripts/rescore_markup.py` retrieves once per tool and scores the same chunks four ways: as written, evidence cleaned, both cleaned (the main result) and a looser word match (`words`, chosen after seeing trial cases, so only a sensitivity check). Eight chunkers, 95 documents, 3,558 questions, no failures, DocStruct 0.9.0, LumberChunker from its saved answers. Actions run 52399936898.
+
+**Result.** Full tables in `reports/markup/summary.md`.
+
+| | as written | both cleaned |
+|---|---|---|
+| tables: any two rules disagree | 60.2% | 31.0% |
+| tables: only the page rule says found | 39.4% | 19.2% |
+| text: any two rules disagree | 11.8% | 11.2% |
+| all, span: DocStruct | 0.714 (1st) | 0.791 (2nd) |
+| all, span: PyMuPDF4LLM, one chunk per page | 0.699 (3rd) | 0.814 (1st) |
+| tables, span: PyMuPDF4LLM | 0.188 (7th) | 0.602 (2nd) |
+
+On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyMuPDF4LLM: it writes markup into its own chunks. The other seven keep their order. After cleaning, the page ranking and the text rankings on tables are unrelated (Kendall tau -0.14 for span, 0.00 for region).
+
+**100 table questions read one by one.** Labels by Claude, blind to rule and tool, one reader. All rules found: the answer was there in 20 of 20. No rule: 2 of 20. Only the page rule: 21 of 60 (35%, interval 24 to 48%). So most of the leftover disagreements are real misses, the right page but the wrong part of it, and about a third are text rules missing an answer that is there.
+
+**We lose.** DocStruct's first place under `span` was an artefact of the markup. README says so now.
+
+**Not settled.** The winner under cleaned `span` returns whole pages (425 words a chunk against our 272), and scores are over five chunks, not equal words. The 2,000-word comparison has to be redone on cleaned text. One benchmark only. The labels need a human check before they are quoted in the paper.
+
+**Kept.** The cleaning, as an evaluation option. The leaderboard's default scoring is unchanged. The paper's stop rule (rankings barely move and leftovers are mostly benchmark errors) is not met.
