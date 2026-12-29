@@ -100,3 +100,37 @@ def test_check_page_shows_captions_rows_and_notes_apart():
     page = as_html(repair(r"Fourth Quarter ${ }^{(a)}$ & & 847.21 & & 710.10", PAGE)[0])
     assert page.count("<tr>") == 3 and "<td colspan=2>High</td>" in page
     assert page.startswith("<p>Market Information</p>") and page.endswith("<p>(a) Closing price.</p>")
+
+
+SPAN = r"""Table 2: Scores
+\begin{tabular}{|c|c|c|}
+  Model & Reader & Acc \\
+  \multirow{2}{*}{Alpha} & BM25 & 11.1 \\
+  & Dense & 22.2 \\
+  \multirow{2}{*}{Beta} & BM25 & 33.3 \\
+  & Dense & 44.4 \\
+\end{tabular}
+"""
+
+
+def test_a_name_that_spans_rows_is_added():
+    plain = strip_markup(repair("& Dense & 44.4", SPAN)[0])
+    assert "Beta" in plain and "44.4" in plain
+    assert "Alpha" not in plain and "33.3" not in plain
+
+
+def test_marked_lines_that_match_no_row_are_kept():
+    text = repair("Alpha & BM25 & 11.1\n555 Broadway & 9", SPAN)[0]
+    assert "555 Broadway" in text and text.count("BM25") == 1
+
+
+def test_a_lost_backslash_does_not_hide_a_row():
+    page = "\\begin{tabular}{cc}\n Name & Acc \\\\\n Hidden $_{\\text {random }}$ & 39.96 \\\\\n\\end{tabular}"
+    text, status = repair("Hidden $_{\text {random }}$ & 39.96", page)
+    assert status == "repaired" and text.count("39.96") == 1
+
+
+def test_check_page_keeps_symbols():
+    from repair_table_evidence import plain
+
+    assert plain(r"$\Omega 0$ & \$ 5 & \checkmark") == "Ω 0 $5 ✓"

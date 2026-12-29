@@ -9,7 +9,7 @@ on:
     paths: [".github/workflows/table-evidence.yml"]
 
 env:
-  MODE: "plan"     # "paid" was approved by the owner on 2026-12-29, up to $0.50, for one run (done: 52536865629)
+  MODE: "plan"     # "paid" was approved by the owner on 2026-12-29, up to $0.50, for one run (done: 52536865629); check round 2
 
 jobs:
   repair:

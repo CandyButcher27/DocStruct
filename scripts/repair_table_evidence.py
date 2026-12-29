@@ -64,6 +64,20 @@ def by_document(items, n, seed):
     return out[:n]
 
 
+SHOWN = {r"\\checkmark": "\u2713", r"\\Omega": "\u03a9", r"\\times": "\u00d7", r"\\pm": "\u00b1",
+         r"\\(?:right|to)arrow|\\rightarrow": "\u2192", r"\\\$": "\uff04", r"\\&": "\uff06", r"\\#": "\uff03"}
+
+
+def plain(text):
+    """``strip_markup`` for a reader: symbols that carry meaning stay visible."""
+    for pattern, sign in SHOWN.items():
+        text = re.sub(pattern, f" {sign} ", text)
+    text = strip_markup(text)
+    for wide, sign in (("\uff04 ", "$"), ("\uff04", "$"), ("\uff06", "&"), ("\uff03", "#")):
+        text = text.replace(wide, sign)
+    return text
+
+
 def as_html(text):
     """Repaired evidence as captions and a plain table, for a person to read."""
     out, rows = [], []
@@ -74,15 +88,15 @@ def as_html(text):
             first = 0                                  # a row with one cell and no markup
         for line in lines[:first]:
             if line.strip():
-                (rows if rows else out).append(("p", line) if rows else f"<p>{html.escape(strip_markup(line))}</p>")
+                (rows if rows else out).append(("p", line) if rows else f"<p>{html.escape(plain(line))}</p>")
         cells = []
         for cell in re.split(r"(?<!\\)&", " ".join(lines[first:])) if first < len(lines) else []:
             wide = re.search(r"\\multicolumn\{(\d+)\}", cell)
-            cells.append(f"<td colspan={int(wide.group(1)) if wide else 1}>{html.escape(strip_markup(cell))}</td>")
+            cells.append(f"<td colspan={int(wide.group(1)) if wide else 1}>{html.escape(plain(cell))}</td>")
         if cells:
             rows.append(("tr", "".join(cells)))
     table = "".join(f"<tr>{x}</tr>" for kind, x in rows if kind == "tr")
-    notes = "".join(f"<p>{html.escape(strip_markup(x))}</p>" for kind, x in rows if kind == "p")
+    notes = "".join(f"<p>{html.escape(plain(x))}</p>" for kind, x in rows if kind == "p")
     return "".join(out) + f"<table>{table}</table>" + notes
 
 
@@ -103,7 +117,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#222;color:#fff;padding
 Choose yes if it is enough to give the reference answer, no if something is missing or wrong.
 Your choices are kept in this browser. When you stop, press the button and paste the text to Claude.</p>
 """ + cases + """<footer><span id=n></span> <button id=copy>Copy my answers</button></footer><script>
-const key='check100',got=JSON.parse(localStorage.getItem(key)||'{}'),all=document.querySelectorAll('section').length;
+const key='check100-2',got=JSON.parse(localStorage.getItem(key)||'{}'),all=document.querySelectorAll('section').length;
 const show=()=>{document.getElementById('n').textContent=Object.keys(got).length+' of '+all+' done.'};
 document.querySelectorAll('input').forEach(x=>{x.checked=got[x.name]===x.value;
 x.addEventListener('change',()=>{got[x.name]=x.value;localStorage.setItem(key,JSON.stringify(got));show()})});
@@ -178,6 +192,8 @@ def main():
     print("status " + "".join(r["status"][0].upper() if "tabular" in r["page"] else r["status"][0]
                               for r in qa))
     fixed = [r for r in qa if r["status"] == "repaired"]
+    seen = set((ROOT / "reports/repair/first_100_ids.txt").read_text(encoding="utf-8").split())
+    fresh = [r for r in fixed if r["source_chunk_id"] not in seen]
     size = [len(r["repaired"].split()) for r in fixed]
     old = [len(r["answer_span"].split()) for r in fixed]
     whole = [len(r["page"].split()) for r in fixed]
@@ -185,7 +201,7 @@ def main():
     print(f"words, median and 95th percentile: original {np.percentile(old, [50, 95])}, "
           f"repaired {np.percentile(size, [50, 95])}, page {np.percentile(whole, [50, 95])}")
 
-    (out / "check_100.html").write_text(check_page(by_document(fixed, CHECK, 11)), encoding="utf-8")
+    (out / "check_100.html").write_text(check_page(by_document(fresh, CHECK, 12)), encoding="utf-8")
 
     whole_page = {r["source_chunk_id"] for r in random.Random(7).sample(
         sorted((r for r in qa if r["page"]), key=lambda r: r["source_chunk_id"]), PAGE_ARM)}

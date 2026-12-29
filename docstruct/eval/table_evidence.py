@@ -21,6 +21,8 @@ _WORD = re.compile(r"[^\W_]+")
 _YEAR = re.compile(r"(?:19|20)\d\d")
 _MARK = re.compile(r"\(([a-z]|\d)\)")
 _RAISED = re.compile(r"\^\s*\{((?:[^{}]|\{[^{}]*\})*)\}")   # footnote marks, not "(1)" for minus one
+_ESCAPES = {"\t": r"\t", "\b": r"\b", "\f": r"\f", "\r": r"\r"}
+_LOST = re.compile("[\t\b\f\r](?=[a-z])")
 MIN_OVERLAP = 0.8       # share of words a page row and an evidence row must have in common
 MAX_HEADING_ROWS = 4
 MAX_CAPTION_WORDS = 60
@@ -107,9 +109,12 @@ def _caption(before: str, after: str) -> List[str]:
 
 def repair(evidence: str, page: str) -> Tuple[str, str]:
     """``(evidence to use, status)``; the evidence is unchanged unless status is "repaired"."""
+    # "\\text" and "\\begin" reached the file as a tab or backspace plus the rest of the word.
+    text = _LOST.sub(lambda m: _ESCAPES[m.group()], evidence)
     # Some evidence is a printed Python list of rows, or has \\hline between rows.
-    lines = [_words(x) for x in re.split(r"\\\\(?=\s|$)|\n|\\hline|', '|^\['|'\]$", evidence)]
-    lines = [x for x in lines if x]
+    marked = [x.strip() for x in re.split(r"\\\\(?=\s|$)|\n|\\hline|', '|^\['|'\]$", text)]
+    marked = [x for x in marked if _words(x)]
+    lines = [_words(x) for x in marked]
     page = flatten(page)
     best = None
     for table in _TABLE.finditer(page):
@@ -117,11 +122,11 @@ def repair(evidence: str, page: str) -> Tuple[str, str]:
         keys = [_words(r) for r in rows]
         hits = sorted({i for x in lines for i in _match(x, keys)})
         if hits and (best is None or len(hits) > len(best[2])):
-            best = (table, rows, hits)
+            best = (table, rows, hits, keys)
     if best is None:
         text = " ".join(_words(page))
         return evidence, "prose" if " ".join(sum(lines, [])) in text else "not found"
-    table, rows, hits = best
+    table, rows, hits, keys = best
     first_data = next((i for i, r in enumerate(rows) if _is_data(r)), 1)
     heads = list(range(min(max(first_data, 1), MAX_HEADING_ROWS)))
     # Group labels right above the first figures ("Year ended 2016") belong to those rows only.
@@ -132,7 +137,16 @@ def repair(evidence: str, page: str) -> Tuple[str, str]:
         group = next((j for j in range(i - 1, heads[-1], -1) if _is_group(rows[j])), None)
         if group is not None:
             keep.add(group)
-    body = [rows[i] for i in sorted(keep)]
+    names = {}
+    for i in hits:                    # a name in a cell that spans rows is printed on the first one
+        if i > heads[-1] and "&" in rows[i] and not _WORD.search(_cells(rows[i])[0]):
+            above = next((j for j in range(i - 1, heads[-1], -1) if _WORD.search(_cells(rows[j])[0])), None)
+            if above is not None and above not in keep:
+                names[above] = re.split(r"(?<!\\)&", rows[above])[0].strip()
+    body = [names.get(i, rows[i]) for i in sorted(keep | set(names))]
+    # Marked lines that match no row are kept as they are, never dropped.
+    have = f" {' '.join(w for r in body for w in _words(r))} "
+    body += [x for x, w in zip(marked, lines) if not _match(w, keys) and f" {' '.join(w)} " not in have]
     marks = set(_MARK.findall(" ".join(x for r in body for x in _RAISED.findall(r))))
     after = page[table.end():]
     notes = [p.strip() for p in after.split("\n")
