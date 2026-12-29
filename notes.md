@@ -3556,7 +3556,15 @@ A review then found slow cases with hostile outlines, matches inside longer word
 
 **Kept.** `OUTLINE_SECTIONS = True`.
 
-## Stage 74 -- Term sheets, tables over page breaks, figures of papers (2026-12-29)
+## Stage 74 -- The paper corrected and split from the tool (2026-12-29)
+
+**Decision (user).** The paper and the SFI tool are kept apart. The paper will use DocStruct 0.9.0, frozen; later tuning does not go into it.
+
+**Corrected in `paper/main.tex`.** It called the 3,558 OHR-Bench questions human-written. GPT-4o wrote them and the benchmark's authors checked them (arXiv:2412.02592, section 3.2). It also described the vision detector as an optional part of DocStruct. That detector was removed, so it now appears only as a tested and rejected idea in the failure analysis. Figures 1 and 2 no longer show it.
+
+**Measured.** Nothing new. No score in the paper changes; its tables still predate 0.7.0 and will be replaced when 0.9.0 is run.
+
+## Stage 75 -- Term sheets, tables over page breaks, figures of papers (2026-12-29)
 
 **Why.** A run on 31 private finance documents showed two gaps: lists of labels and values came out as loose lines, and a ruled table that goes on after a page break was cut in two. On 90 open access papers of the Prajnya benchmark (round 5) the rules found 0.678 of the figures, Docling 0.959.
 
