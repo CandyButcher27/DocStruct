@@ -3590,3 +3590,28 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 **Not settled.** The winner under cleaned `span` returns whole pages (425 words a chunk against our 272), and scores are over five chunks, not equal words. The 2,000-word comparison has to be redone on cleaned text. One benchmark only. The labels need a human check before they are quoted in the paper.
 
 **Kept.** The cleaning, as an evaluation option. The leaderboard's default scoring is unchanged. The paper's stop rule (rankings barely move and leftovers are mostly benchmark errors) is not met.
+
+## Stage 76 -- The cleaned comparison at equal text length (2026-12-29)
+
+**Why.** In Stage 75 the winner under cleaned `span` returned whole pages, and scores were over five chunks whatever their length.
+
+**What.** `scripts/markup_budget.py` reads each tool's ranked chunks until 500, 1,000 or 2,000 words are used, counted after markup is stripped. The chunk that crosses the limit counts for the share that fits. Same 95 documents and 3,558 questions, Actions run 52416951243. The report job writes its tables as notices.
+
+**Result.** Evidence found in 2,000 words, markup removed (place). All budgets in `reports/markup/equal_length.md`.
+
+| | page | span | region |
+|---|---|---|---|
+| LumberChunker | 0.960 (4) | 0.934 (1) | 0.903 (1) |
+| DocStruct | 0.904 (6) | 0.909 (2) | 0.855 (2) |
+| LangChain | 0.973 (2) | 0.899 (3) | 0.812 (5) |
+| Unstructured | 0.982 (1) | 0.898 (4) | 0.835 (3) |
+| PyMuPDF4LLM, one chunk per page | 0.806 (7) | 0.896 (5) | 0.827 (4) |
+
+- PyMuPDF4LLM's first place under `span` was length: it is 5th here, and 7th at 500 words.
+- DocStruct's second place is level with LangChain and Unstructured (each 95% interval by document includes zero) and clearly behind LumberChunker (-0.025 span, -0.048 region).
+- **We lose at short lengths.** With 500 words DocStruct is 6th under `span` and 5th under `region`, behind Docling, LangChain, Unstructured and LumberChunker.
+- The rules still disagree on tables: 64.2% as written, 30.9% cleaned (text 11.8% and 11.1%). On tables the page ranking hardly relates to the text rankings (Kendall tau 0.21 [-0.07, 0.36] for span, 0.07 [-0.14, 0.29] for region).
+
+**Not settled.** For 4 to 9% of questions a tool's retrieved pool held fewer than 2,000 words, most often Unstructured and LangChain, which can cost them a little. Which rule is right still needs real answers.
+
+**Kept.** The report, and equal length as the main comparison for the paper.

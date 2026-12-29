@@ -202,9 +202,13 @@ interval by document excludes zero; the closest is pymupdf4llm's page chunks und
 contains. With that markup removed from the evidence and the chunks, version 0.9.0 is **no longer
 first under `span`**: pymupdf4llm's page chunks score 0.814, DocStruct 0.791 and LumberChunker
 0.790. Under `region` LumberChunker stays first (0.739), with pymupdf4llm's page chunks (0.721)
-and DocStruct (0.716) level behind it. `page` is unchanged. `to_chunks()` was not rerun, and the
-2,000-word table below is not cleaned yet
+and DocStruct (0.716) level behind it. `page` is unchanged and `to_chunks()` was not rerun
 ([all numbers](https://github.com/CandyButcher27/DocStruct/blob/main/reports/markup/summary.md)).
+pymupdf4llm's lead comes from its long chunks. With 2,000 words for every tool and the markup
+removed, LumberChunker is first under `span` (0.934) and `region` (0.903). DocStruct is second
+(0.909 and 0.855), level with LangChain and unstructured. With 500 words DocStruct is only 6th and 5th
+([equal length](https://github.com/CandyButcher27/DocStruct/blob/main/reports/markup/equal_length.md)).
+The 2,000-word table below is from 0.7.0, before the markup was removed.
 
 Up to 25 December 2026 this table had only pymupdf4llm's page chunks, which was unfair to it: it
 also has a section-aware chunker, `to_chunks()`, with section paths and page numbers. That row
