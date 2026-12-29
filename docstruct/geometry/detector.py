@@ -24,8 +24,10 @@ import numpy as np
 from docstruct import config
 from docstruct.chunking.hierarchy_builder import numbering_depth
 from docstruct.extraction.table_extractor import find_tables
-from docstruct.geometry.columns import group_rows, split_regions
-from docstruct.geometry.tables import find_banded_tables, find_text_tables
+from docstruct.geometry.columns import group_rows
+from docstruct.geometry.labels import LabelRegion, label_regions
+from docstruct.geometry.table_breaks import TableEnd, continues_grid
+from docstruct.geometry.tables import find_banded_tables, find_text_tables, is_table_title
 from docstruct.schema import BoundingBox, Proposal
 from docstruct.utils.geometry import bbox_intersection_area, bbox_overlap
 
@@ -129,8 +131,13 @@ _CAPTION_START_RE = re.compile(
     config.CAPTION_PREFIX_PATTERN + r"[a-z]?\s*(?:[.:|\-\u2013\u2014]|$)", re.IGNORECASE
 )
 _FIGURE_NUMBER = re.compile(r"fig(?:ure)?\.?\s*\d+", re.IGNORECASE)
-_TABLE_TITLE = re.compile(r"(?i:table)\s*\d+\s+[A-Z].*\.")
-_PROSE_REFERENCE = re.compile(r"(?i:fig(?:ure)?\.?|table)\s*\d+\s*(?:shows|lists|displays)")
+_TABLE_NUMBER = re.compile(r"table\s*\d", re.IGNORECASE)
+_PROSE_REFERENCE = re.compile(
+    r"(?i:fig(?:ure)?\.?|table)\s*\d+(?:\s*(?:shows|lists|displays|considers)|\.\s*It\s*(?:shows|gives|is|was|can)"
+    r"|\s*[-\u2010-\u2015]\s*(?i:figure\s+supplement)\b(?!\s*\d+\s*[.:|]\s*[A-Z])|[),])"
+)
+# Also with its spaces lost, as in "Fig.3Growth over time"; "Fig. 3A" is a panel.
+_FIGURE_TITLE = re.compile(r"(?i:fig(?:ure)?\.?)\s*\d+(?:\s+[A-Z|]|[A-Z][a-z])")
 
 
 def _opens_caption(line: _Line, kind: str, new: bool) -> bool:
@@ -339,7 +346,7 @@ def _is_edge_line(line: _Line, other: _Line, page_height: float) -> bool:
 
 
 def _group_lines_into_blocks(
-    lines: List[_Line], body_median: float, median_line_height: float, page_height: float = 0.0
+    lines: List[_Line], body_median: float, median_line_height: float, page_height: float = 0.0, figures=()
 ) -> List[Dict[str, Any]]:
     blocks: List[Dict[str, Any]] = []
     current: Dict[str, Any] | None = None
@@ -368,7 +375,16 @@ def _group_lines_into_blocks(
         space = config.HEADER_PLAIN_GAP * median_line_height
         spaced = above is None or line.top - above.bottom >= space
         separated = spaced or below is not None and below.top - line.bottom >= space
-        if _opens_caption(line, kind, far):
+        # Labels of the plot stand right above it, in another size than a caption's small print.
+        under_plot = _FIGURE_TITLE.match(line.text) and (
+            above is not None and line.size * play < body_median and _has_short_pieces(above.words)
+            and max(line.size, above.size) > play * min(line.size, above.size)
+            or any(
+                0 <= line.top - f.y1 <= config.CAPTION_MAX_DISTANCE and line.x0 < f.x1 and line.x1 > f.x0
+                for f in figures
+            )
+        )
+        if _opens_caption(line, kind, far or under_plot):
             kind = "caption"
         elif current and current["kind"] == "caption" and not far and (
             line.size <= play * above.size
@@ -532,13 +548,29 @@ def _is_picture_text(
 def _cluster_graphics(boxes: List[tuple], gap: float) -> List[tuple]:
     """Merge graphic primitives whose boxes come within ``gap`` into figure regions.
 
-    Seeds one cluster per primitive, then repeatedly merges any two clusters that
+    Primitives starting in one gap-sized cell already touch within the gap.
+    Seed one cluster per occupied cell, then repeatedly merge any two clusters that
     are within ``gap`` until no pair is — a fixed point. A single greedy pass is
     order-dependent and non-transitive: two clusters that only grow into overlap
     after both have absorbed other primitives never merge, so figure fragmentation
     would depend on primitive order in the PDF stream. The fixed point removes that.
     """
-    if not boxes:
+    if not boxes or len(boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
+        return []
+    if gap > 0:
+        cells = {}
+        for box in boxes:
+            left, y, right, end = box
+            key = math.floor(left / gap), math.floor(y / gap)
+            if key not in cells:
+                if len(cells) >= config.FIGURE_CLUSTER_MAX_CELLS:
+                    return []
+                cells[key] = box
+                continue
+            a, b, c, d = cells[key]
+            cells[key] = min(a, left), min(b, y), max(c, right), max(d, end)
+        boxes = list(cells.values())
+    elif len(boxes) > config.FIGURE_CLUSTER_MAX_CELLS:
         return []
     x0, top, x1, bottom = np.array(boxes, dtype=float).T
     alive = np.ones(len(boxes), dtype=bool)
@@ -610,6 +642,10 @@ def _is_drawing(words: List[Dict[str, Any]], box: BoundingBox, page) -> bool:
         return True
     if box.area > config.FIGURE_MAX_AREA_RATIO * page.width * page.height:
         return False
+    return _has_short_pieces(words)
+
+
+def _has_short_pieces(words: List[Dict[str, Any]]) -> bool:
     em = statistics.median(w["bottom"] - w["top"] for w in words)
     pieces: List[int] = []
     for row in group_rows(words):
@@ -626,9 +662,15 @@ def _is_drawing(words: List[Dict[str, Any]], box: BoundingBox, page) -> bool:
 def _is_edge_band(g: Dict[str, Any], words: List[Dict[str, Any]], page) -> bool:
     """A strip of colour along the top or bottom edge, printed over with the running header."""
     band = config.FURNITURE_NUMBERED_MARGIN * page.height
+    width = g["x1"] - g["x0"]
+    height = g["bottom"] - g["top"]
+    tab = (
+        g["object_type"] != "image" and g["bottom"] <= band
+        and config.GUTTER_MAX_RULE_HEIGHT < height <= min(width, config.FIGURE_HEADER_HEIGHT)
+    )
     return (
         (g["bottom"] <= band or g["top"] >= page.height - band)
-        and g["x1"] - g["x0"] >= config.FIGURE_BAND_WIDTH * page.width
+        and (tab or width >= config.FIGURE_BAND_WIDTH * page.width)
         and any(
             g["x0"] <= (w["x0"] + w["x1"]) / 2 <= g["x1"] and g["top"] <= (w["top"] + w["bottom"]) / 2 <= g["bottom"]
             for w in words
@@ -636,35 +678,236 @@ def _is_edge_band(g: Dict[str, Any], words: List[Dict[str, Any]], page) -> bool:
     )
 
 
+def _picture_marks(everything, words, page):
+    strips = {id(g): g for g in everything if _is_edge_band(g, words, page)}
+    band = config.FURNITURE_NUMBERED_MARGIN * page.height
+    budget = config.FIGURE_STRIP_MAX_CHECKS
+    margin = config.FIGURE_SIDE_MARGIN * page.width
+    thin = config.GUTTER_MAX_RULE_HEIGHT
+    dots = defaultdict(list)
+    marks, rules = [], []
+    for g in everything:
+        width = g["x1"] - g["x0"]
+        height = g["bottom"] - g["top"]
+        if width * height >= config.FIGURE_BACKGROUND_RATIO * page.width * page.height:
+            continue
+        if id(g) in strips:
+            continue
+        if strips and (g["bottom"] <= band or g["top"] >= page.height - band) and budget >= len(strips):
+            budget -= len(strips)
+            if any(
+                s["x0"] <= g["x0"] and g["x1"] <= s["x1"]
+                and s["top"] <= g["top"] and g["bottom"] <= s["bottom"]
+                for s in strips.values()
+            ):
+                continue
+        if g["object_type"] != "image":
+            if (
+                height <= thin and width >= config.FIGURE_RULE_SPAN * page.width
+                or width <= thin and height >= config.FIGURE_RULE_SPAN * page.height
+            ):
+                rules.append(g)
+                continue
+            if max(width, height) <= thin and (g["x1"] <= margin or g["x0"] >= page.width - margin):
+                dots[round(g["x0"])].append(g)
+                continue
+        marks.append(g)
+    yield from marks
+    if rules and marks:
+        # The axis of a plot touches what is drawn on it; a rule between columns or under a header does not.
+        x0, top, x1, bottom = np.array([[g[k] for k in ("x0", "top", "x1", "bottom")] for g in marks], dtype=float).T
+        for g in rules:
+            if g["bottom"] > band and g["top"] < page.height - band and np.any(
+                (x0 <= g["x1"] + 1) & (x1 >= g["x0"] - 1) & (top <= g["bottom"] + 1) & (bottom >= g["top"] - 1)
+            ):
+                yield g
+    for x, column in dots.items():
+        ys = {round(g["top"]) for g in column}
+        span = max(ys) - min(ys)
+        isolated = not any(x - i in dots or x + i in dots for i in range(1, int(thin) + 1))
+        repeated = span <= config.FIGURE_DOT_GAP * (len(ys) - 1)
+        if isolated and repeated and span >= config.FIGURE_DOT_SPAN * page.height:
+            continue
+        yield from column
+
+
+def _has_caption_below(box, markers):
+    return any(
+        box.x0 - config.FIGURE_PANEL_GAP <= w["x0"] <= box.x1 and 0 <= w["top"] - box.y1 <= config.FIGURE_PANEL_GAP
+        for w in markers
+    )
+
+
+def _figure_markers(words):
+    for row in group_rows(words):
+        for i, word in enumerate(row):
+            gap = config.FIGURE_LABEL_GAP * (word["bottom"] - word["top"])
+            if i and word["x0"] - row[i - 1]["x1"] <= gap:
+                continue
+            if not word["text"].lower().startswith("fig"):
+                continue
+            end = i + 1
+            while end < len(row) and row[end]["x0"] - row[end - 1]["x1"] <= gap:
+                end += 1
+            text = " ".join(w["text"] for w in row[i:end])
+            if _FIGURE_NUMBER.match(text) and not _PROSE_REFERENCE.match(text):
+                yield dict(word, title=text, right=row[end - 1]["x1"])
+
+
+def _figure_panels(clusters, markers, page_area):
+    gap = config.FIGURE_PANEL_GAP
+    panels = [
+        (x, y, right, bottom) for x, y, right, bottom in clusters
+        if (right - x) * (bottom - y) >= config.FIGURE_PANEL_AREA * page_area
+    ]
+    if len(panels) < 2 or not markers:
+        for panel in panels:
+            yield panel, False
+        return
+    for group in _cluster_graphics(panels, gap):
+        x, y, right, bottom = group
+        members = [p for p in panels if x <= p[0] and y <= p[1] and p[2] <= right and p[3] <= bottom]
+        nearby = [
+            w for w in markers if x - gap <= w["x0"] <= right and y <= w["top"] <= bottom + gap
+        ]
+        fits = (right - x) * (bottom - y) <= config.FIGURE_MAX_AREA_RATIO * page_area
+        if fits and len(members) > 1 and len(nearby) == 1 and nearby[0]["top"] >= bottom:
+            yield group, True
+        else:
+            for member in members:
+                yield member, False
+
+
+def _centred(words, box):
+    return [
+        w for w in words if box.x0 <= (w["x0"] + w["x1"]) / 2 <= box.x1
+        and box.y0 <= (w["top"] + w["bottom"]) / 2 <= box.y1
+    ]
+
+
+def _framed_figure(page, graphics, marker, words, tables):
+    """A frame drawn around a whole figure, with the numbered caption right under it."""
+    frames = {}
+    for g in page.rects:
+        box = _to_bbox(g["x0"], g["top"], g["x1"], g["bottom"], page)
+        if (
+            0 <= marker["top"] - box.y1 <= config.CAPTION_MAX_DISTANCE
+            and box.x0 - config.FIGURE_CLUSTER_GAP <= marker["x0"] < box.x1
+            and config.FIGURE_FRAME_AREA <= box.area / (page.width * page.height) <= config.FIGURE_FRAME_MAX_AREA
+        ):
+            frames[box.x0, box.y0, box.x1, box.y1] = box
+    for box in list(frames.values())[:config.FIGURE_SEARCH_LIMIT]:
+        if any(bbox_intersection_area(box, t) for t in tables):
+            continue
+        inside = _centred(words, box)
+        marks = [
+            m for m in graphics
+            if box.x0 < m["x0"] and m["x1"] < box.x1 and box.y0 < m["top"] and m["bottom"] < box.y1
+            # Level rules between words are the lines of a form to write on.
+            and (not inside or m["bottom"] - m["top"] > config.GUTTER_MAX_RULE_HEIGHT)
+        ]
+        if len(marks) >= config.FIGURE_FRAME_MARKS:
+            return box
+    return None
+
+
+def _recover_plots(page, graphics, markers, words, figures, tables, ruled):
+    """Figures that a numbered caption without one above it points at: a frame, or panels
+    too far apart or drawn too thinly for the clusters."""
+    gap = config.FIGURE_SEARCH_GAP
+    area = page.width * page.height
+    titles = [
+        row[0] for row in group_rows(words)
+        if _TABLE_NUMBER.match(" ".join(w["text"] for w in row[:2])) and not _PROSE_REFERENCE.match(" ".join(w["text"] for w in row[:3]))
+    ]
+    titled = [
+        t for t in tables
+        if any(t.y0 - config.CAPTION_MAX_DISTANCE <= w["top"] <= t.y1 + config.CAPTION_MAX_DISTANCE and t.x0 <= w["x1"] and w["x0"] <= t.x1 for w in titles)
+    ]
+    for marker in markers[:config.FIGURE_SEARCH_LIMIT]:
+        y, left, right = marker["top"], marker["x0"], marker["right"]
+        if not (_FIGURE_TITLE.match(marker["title"]) or _CAPTION_START_RE.match(marker["title"])):
+            continue
+        if any(0 <= y - f.y1 <= config.CAPTION_MAX_DISTANCE and left < f.x1 and right > f.x0 for f in figures):
+            continue
+        frame = _framed_figure(page, graphics, marker, words, tables)
+        if frame:
+            figures[:] = [f for f in figures if not _inside(f, frame)] + [frame]
+            continue
+        # A table with a title is not a part of the figure, also with the title under it.
+        start = max((t.y1 for t in titled if t.y1 < y and left < t.x1 and right > t.x0), default=0)
+        marks = [
+            g for g in graphics if start <= g["top"] <= g["bottom"] <= y
+            and left - config.FIGURE_CLUSTER_GAP <= g["x0"] and g["x1"] <= right + gap
+        ]
+        boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in marks]
+        groups = _cluster_graphics(boxes, gap)
+        nearby = [
+            b for b in groups if y - b[3] <= gap and b[0] < right and b[2] > left
+            and (b[2] - b[0]) * (b[3] - b[1]) >= config.FIGURE_MIN_AREA_RATIO * area
+        ]
+        if len(nearby) != 1:
+            continue
+        x, top, end, bottom = nearby[0]
+        box = _to_bbox(x, top, end, bottom, page)
+        if any(bbox_intersection_area(box, t) for t in ruled):
+            continue
+        if any(bbox_intersection_area(box, f) and not _inside(f, box) for f in figures):
+            continue
+        if any(top <= m["top"] <= bottom and x <= m["x0"] <= end for m in markers):
+            continue
+        panel = [g for g in marks if x <= g["x0"] <= end and top <= g["top"] <= bottom]
+        paths = sum(g["object_type"] == "curve" for g in panel)
+        raster = any(
+            g["object_type"] == "image" and (g["x1"] - g["x0"]) * (g["bottom"] - g["top"])
+            >= config.FIGURE_MIN_AREA_RATIO * area for g in panel
+        )
+        if paths < config.FIGURE_SEARCH_CURVES and not raster:
+            continue
+        if not _is_drawing(_centred(words, box), box, page):
+            continue
+        box = _with_axis_labels(box, words, page)
+        # Labels read as a table reach past the drawing: they go into the figure whole, or
+        # the words outside it would be in neither.
+        for t in tables:
+            if _inside(t, box):
+                box = replace(
+                    box, x0=min(box.x0, t.x0), y0=min(box.y0, t.y0), x1=max(box.x1, t.x1), y1=max(box.y1, t.y1)
+                )
+        if box.y1 > y or y - box.y1 > config.CAPTION_MAX_DISTANCE:
+            continue
+        if any(bbox_intersection_area(box, t) for t in [*ruled, *titled]):
+            continue
+        if any(bbox_intersection_area(box, t) and not _inside(t, box) for t in [*tables, *figures]):
+            continue
+        figures[:] = [f for f in figures if not _inside(f, box)]
+        figures.append(box)
+
+
 def _find_figures(
-    page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox]
+    page, page_num: int, words: List[Dict[str, Any]], tables: List[BoundingBox], ruled=()
 ) -> List[BoundingBox]:
     """Raster images and clusters of vector graphics, with the labels drawn on them."""
     page_area = page.width * page.height
     everything = page.images + page.curves + page.rects + page.lines
-    strips = [g for g in everything if _is_edge_band(g, words, page)]
-    graphics = [
-        g for g in everything
-        # The page's own background or border.
-        if (g["x1"] - g["x0"]) * (g["bottom"] - g["top"]) < config.FIGURE_BACKGROUND_RATIO * page_area
-        and not any(
-            s["x0"] <= g["x0"] and g["x1"] <= s["x1"] and s["top"] <= g["top"] and g["bottom"] <= s["bottom"]
-            for s in strips
-        )
-    ]
-    boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in graphics]
-    if len(boxes) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
-        _log.warning(
-            "page %d: %d graphic primitives exceeds cap %d; skipping figure clustering",
-            page_num, len(boxes), config.FIGURE_CLUSTER_MAX_PRIMITIVES,
-        )
+    if len(everything) > config.FIGURE_CLUSTER_MAX_PRIMITIVES:
+        _log.warning("page %d: skipping clustering of %d primitives", page_num, len(everything))
         return []
+    graphics = list(_picture_marks(everything, words, page))
+    boxes = [(g["x0"], g["top"], g["x1"], g["bottom"]) for g in graphics]
+    clusters = _cluster_graphics(boxes, config.FIGURE_CLUSTER_GAP)
     found = []
-    for x0, top, x1, bottom in _cluster_graphics(boxes, config.FIGURE_CLUSTER_GAP):
+    markers = list(_figure_markers(words)) if clusters else []
+    for (x0, top, x1, bottom), grouped in _figure_panels(clusters, markers, page_area):
         box = _to_bbox(max(x0, 0), max(top, 0), min(x1, page.width), min(bottom, page.height), page)
         if box.area < page_area * config.FIGURE_MIN_AREA_RATIO:
             continue
-        if any(bbox_overlap(box, t) > 0.5 or _inside(t, box) for t in tables):
+        if any(
+            bbox_overlap(box, t) > 0.5 or _inside(box, t) and not _has_caption_below(t, markers) for t in tables
+        ):
+            continue
+        contains_table = any(_inside(t, box) for t in tables)
+        if contains_table and not grouped:
             continue
         inside = [
             w for w in words
@@ -672,14 +915,26 @@ def _find_figures(
         ]
         # Lines alone, with text between them, are the rules of a table or a form, and
         # shapes that together reach from side to side are the shading of its rows.
-        bands: Dict[Tuple[int, int], float] = defaultdict(float)
+        bands = defaultdict(float)
+        images = curves = 0
+        has_image = False
         for g in graphics:
-            if g["x1"] >= x0 and g["x0"] <= x1 and g["bottom"] >= top and g["top"] <= bottom:
-                if g["object_type"] == "image":
-                    bands[-1, -1] = 0.0
-                elif g["object_type"] != "line" and g["bottom"] - g["top"] > config.GUTTER_MAX_RULE_HEIGHT:
-                    bands[round(g["top"]), round(g["bottom"])] += g["x1"] - g["x0"]
-        drawn = any(width < config.FIGURE_BAND_WIDTH * (x1 - x0) for width in bands.values())
+            if g["x1"] < x0 or g["x0"] > x1 or g["bottom"] < top or g["top"] > bottom:
+                continue
+            width = g["x1"] - g["x0"]
+            height = g["bottom"] - g["top"]
+            if g["object_type"] == "image":
+                has_image = True
+                images += width * height >= config.FIGURE_PANEL_AREA * page_area
+            elif g["object_type"] != "line" and height > config.GUTTER_MAX_RULE_HEIGHT:
+                bands[round(g["top"]), round(g["bottom"])] += width
+            curves += g["object_type"] == "curve"
+        dense_plot = curves >= config.FIGURE_PLOT_CURVES
+        if contains_table and (images < 2 and not dense_plot or not _has_caption_below(box, markers)):
+            continue
+        drawn = has_image or (dense_plot and not bands) or any(
+            width < config.FIGURE_BAND_WIDTH * (x1 - x0) for width in bands.values()
+        )
         if drawn and any(w["text"].lower().startswith("fig") for w in inside):
             lines = _lines(group_rows(inside))
             for i, line in enumerate(lines):
@@ -695,6 +950,7 @@ def _find_figures(
                     break
         if (drawn or not inside) and _is_drawing(inside, box, page):
             found.append(_with_axis_labels(box, words, page))
+    _recover_plots(page, graphics, markers, words, found, tables, ruled)
     return found
 
 
@@ -713,6 +969,8 @@ def _with_axis_labels(box: BoundingBox, words: List[Dict[str, Any]], page) -> Bo
         row = [w for below, w in near if below is side]
         # Ticks are numbers. Without at least two there is no axis on this side.
         if sum(w["text"][-1:].isdigit() for w in row) < max(2, len(row) / 2):
+            continue
+        if not _is_drawing(row, box, page):
             continue
         box = _to_bbox(
             min(box.x0, *(w["x0"] for w in row)), min(box.y0, *(w["top"] for w in row)),
@@ -857,7 +1115,22 @@ def _picture_captions(page, words, figures, tables, em):
     return captions
 
 
-def detect_page(page, page_num: int) -> List[Proposal]:
+def _table_title(row, em):
+    return is_table_title(row) and all(
+        b["x0"] - a["x1"] <= config.GUTTER_SEGMENT_GAP * em for a, b in zip(row, row[1:])
+    )
+
+
+def _text_ranges(rows, em):
+    start = 0
+    for end in [i for i, row in enumerate(rows) if _table_title(row, em)] + [len(rows)]:
+        if start < end:
+            for first, last in find_text_tables(rows[start:end], em):
+                yield start + first, start + last
+        start = end + 1
+
+
+def detect_page(page, page_num: int, previous: TableEnd | None = None) -> List[Proposal]:
     """Detect layout proposals on a single pdfplumber page."""
     proposals: List[Proposal] = []
     counter = 0
@@ -876,60 +1149,93 @@ def detect_page(page, page_num: int) -> List[Proposal]:
         )
         counter += 1
 
-    # Tables first; their region masks out text and graphics.
-    table_boxes: List[BoundingBox] = []
-    grids: List[tuple] = []
-    boxed_rows = []
-    for table in find_tables(page, config.TABLE_SETTINGS or None):
-        if len(table.rows) == 1:
-            boxes = [cell for cell in table.rows[0].cells if cell]
-            if len(boxes) >= config.GUTTER_TABLE_MIN_COLUMNS:
-                boxed_rows.append(boxes)
-            continue
-        if not _has_filled_rows(table, page.chars):
-            continue
-        x0, top, x1, bottom = table.bbox
-        px0, ptop, px1, pbottom = page.bbox
-        if x0 < px0 or top < ptop or x1 > px1 or bottom > pbottom:
-            continue  # page decoration
-        table_boxes.append(_to_bbox(x0, top, x1, bottom, page))
-        # Boxed columns also come back as "tables", but with few cells per row.
-        columns = max(sum(cell is not None for cell in row.cells) for row in table.rows)
-        if columns >= config.GUTTER_TABLE_MIN_COLUMNS:
-            grids.append(table.bbox)
-
     # Drop rotated/vertical text (e.g. arXiv sidebars); it is not reading flow.
     upright_page = page.filter(lambda obj: obj.get("upright", True))
     words = upright_page.extract_words(extra_attrs=["fontname", "size"], return_chars=True)
     drawn = {id(c): n for n, c in enumerate(upright_page.chars)}
     for w in words:
-        first = w.pop("chars")[0]
+        chars = w.pop("chars")
+        first = chars[0]
         # OCR reads across the page, which says nothing about how it was drawn.
         w["drawn"] = None if "confidence" in first else drawn[id(first)]
+        w["drawn_to"] = None if "confidence" in first else drawn[id(chars[-1])]
     rules = [
         (g["x0"], g["x1"], g["top"])
         for g in page.images + page.lines + page.rects
         if g["bottom"] - g["top"] <= config.GUTTER_MAX_RULE_HEIGHT
     ]
-    # A region is a list of rows and, between them, the boxes of unruled tables.
     em = statistics.median(w["bottom"] - w["top"] for w in words) if words else 0.0
+    # Tables first; their region masks out text and graphics.
+    table_boxes: List[BoundingBox] = []
+    grids: List[tuple] = []
+    boxed_rows = []
+    ruled = {}
+    for table in find_tables(page, config.TABLE_SETTINGS or None):
+        single = len(table.rows) == 1
+        sparse = single or not _has_filled_rows(table, page.chars)
+        if sparse and not (previous and continues_grid(page, table, previous)):
+            if single:
+                boxes = [cell for cell in table.rows[0].cells if cell]
+                if len(boxes) >= config.GUTTER_TABLE_MIN_COLUMNS:
+                    boxed_rows.append(boxes)
+            continue
+        x0, top, x1, bottom = table.bbox
+        px0, ptop, px1, pbottom = page.bbox
+        if x0 < px0 or top < ptop or x1 > px1 or bottom > pbottom:
+            continue  # page decoration
+        for edge in (table.rows[0], table.rows[-1]):
+            _, y0, _, y1 = edge.bbox
+            if any(c and c[3] != y1 for c in edge.cells):
+                continue
+            title = group_rows([
+                w for w in words if x0 <= (w["x0"] + w["x1"]) / 2 <= x1
+                and y0 <= (w["top"] + w["bottom"]) / 2 <= y1
+            ])
+            merged = sum(c is not None for c in edge.cells) == 1
+            if any(is_table_title(row) if merged else _table_title(row, em) for row in title):
+                if y0 == top:
+                    top = y1
+                else:
+                    bottom = y0
+        box = _to_bbox(x0, top, x1, bottom, page)
+        table_boxes.append(box)
+        ruled[id(box)] = (sorted({cell[0] for cell in table.cells} | {x1}), sparse)
+        # Boxed columns also come back as "tables", but with few cells per row.
+        columns = max(sum(cell is not None for cell in row.cells) for row in table.rows)
+        if columns >= config.GUTTER_TABLE_MIN_COLUMNS:
+            grids.append(table.bbox)
+
+    extra_rules = []
+    if any(w["text"].lower().startswith("tab") for w in words):
+        extra_rules = rules + [
+            (g["x0"], g["x1"], g["top"]) for g in page.curves
+            if g["bottom"] - g["top"] <= config.GUTTER_MAX_RULE_HEIGHT
+        ]
+        rows = group_rows(words)
+        for first, last in find_banded_tables(rows, extra_rules, em, captioned=True):
+            box = _words_bbox([w for row in rows[first:last + 1] for w in row], page)
+            grids.append((box.x0, box.y0, box.x1, box.y1))
+
     regions: List[List[Any]] = []
-    for region in split_regions(words, rules, grids):
+    labels = {}
+    for region in label_regions(words, rules, grids, table_boxes, page, em):
+        if isinstance(region, LabelRegion):
+            box = _words_bbox(region.words, page)
+            labels[id(box)] = region.grid
+            regions.append([box])
+            continue
         parts: List[Any] = []
         done = 0
         rows = group_rows(region)
-        found = find_text_tables(rows, em)
-        for first, last in find_banded_tables(rows, rules, em, boxed_rows):
+        found = list(_text_ranges(rows, em))
+        bands = find_banded_tables(rows, rules, em, boxed_rows)
+        captioned = find_banded_tables(rows, extra_rules, em, captioned=True) if extra_rules else []
+        for first, last in bands + captioned:
             # The rules show the whole table, the numbers perhaps only a part of it.
-            if any(a < first <= b or a <= last < b for a, b in found):
+            if any(a <= last < b or a < first <= b and (first, last) not in captioned for a, b in found):
                 continue
             found = [(a, b) for a, b in found if b < first or a > last] + [(first, last)]
         for first, last in sorted(found):
-            row = rows[first]
-            if first < last and _TABLE_TITLE.fullmatch(" ".join(w["text"] for w in row)) and all(
-                b["x0"] - a["x1"] <= config.GUTTER_SEGMENT_GAP * em for a, b in zip(row, row[1:])
-            ):
-                first += 1
             box = _words_bbox([w for row in rows[first : last + 1] for w in row], page)
             if any(
                 _inside(box, tb) and not _misses_column(rows[first : last + 1], tb)
@@ -947,7 +1253,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     for tb in sorted(table_boxes, key=lambda b: -b.area):
         if not any(_inside(tb, other) for other in kept + text_tables):
             kept.append(tb)
-    figures = _find_figures(page, page_num, words, kept + text_tables)
+    figures = _find_figures(page, page_num, words, kept + text_tables, kept)
     captions = _picture_captions(page, words, figures, kept + text_tables, em) if em else {}
     # A word is in the table or figure around its centre or in the text flow, never in neither.
     table_words: List[List[Dict[str, Any]]] = [[] for _ in kept]
@@ -965,7 +1271,8 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     for parts in regions:
         for part in parts:
             if isinstance(part, BoundingBox):
-                flow.append(part)
+                if not any(_inside(part, f) for f in figures):
+                    flow.append(part)
                 continue
             rows = []
             for row in part:
@@ -994,6 +1301,7 @@ def detect_page(page, page_num: int) -> List[Proposal]:
                      max(tb.x1, box.x1), max(tb.y1, box.y1), page),
             config.GEOMETRY_CONFIDENCE["table"],
         )
+        proposals[-1].ruled_edges, proposals[-1].continues_table = ruled[id(tb)]
     table_boxes = kept + text_tables
     lines = [l for part in flow if isinstance(part, list) for l in part]
 
@@ -1006,10 +1314,13 @@ def detect_page(page, page_num: int) -> List[Proposal]:
     for part in flow:
         if isinstance(part, BoundingBox):
             label = "caption" if id(part) in emitted else "table"
+            if id(part) in labels and labels[id(part)] is None:
+                label = "header"
             _add(label, part, config.GEOMETRY_CONFIDENCE[label], order)
+            proposals[-1].label_grid = labels.get(id(part))
             order += 1
             continue
-        for block in _group_lines_into_blocks(part, body_median, median_line_height, page.height):
+        for block in _group_lines_into_blocks(part, body_median, median_line_height, page.height, figures):
             blines = block["lines"]
             bbox = _to_bbox(
                 min(l.x0 for l in blines),

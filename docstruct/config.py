@@ -45,6 +45,8 @@ def override(**values):
 NMS_IOU_THRESHOLD = 0.5  # unvalidated
 BLOCK_CONFIDENCE_SCALE = 0.60  # unvalidated; Block final confidence = detector score x this
 
+CLIP_TOLERANCE_PT = 1.0  # Distance beyond a PDF clip edge retained for the MDPI caption check
+
 # --- Label-aware containment ---
 # Suppress a text block only when >= CONTAINMENT_MIN_RATIO of its area is inside a
 # table block whose serialized text already covers its words. The one case where
@@ -232,10 +234,30 @@ GEOMETRY_CONFIDENCE_CEIL = 0.95
 FIGURE_BACKGROUND_RATIO = 0.8   # unvalidated; share of the page above which a graphic is its background
 FIGURE_MIN_AREA_RATIO = 0.03    # graphic cluster must cover >= this of page area
 FIGURE_CLUSTER_GAP = 10.0       # merge graphic primitives within this gap
-# Fixed-point graphic clustering is O(n^2) in primitives; a pathological page (1M
-# vector primitives) would hang. Above this count, skip figure clustering on the page
-# with a warning rather than stall. Well above any real document's per-page count.
-FIGURE_CLUSTER_MAX_PRIMITIVES = 5000
+# Tuning plots have 10–20k marks. Bound both the 100k-mark stress case and
+# the fixed-point pass (about 4,900 occupied 10pt cells on a full letter page).
+FIGURE_CLUSTER_MAX_PRIMITIVES = 200_000
+FIGURE_CLUSTER_MAX_CELLS = 10_000
+FIGURE_STRIP_MAX_CHECKS = 1_000_000  # Bound containment work for marks inside header and footer strips.
+# Tuning pages: column rules span 39% of page width, header tabs are 11pt
+# tall and dotted side rules sit 9% of the page width from the edge.
+FIGURE_RULE_SPAN = 0.35
+FIGURE_HEADER_HEIGHT = 18.0
+FIGURE_SIDE_MARGIN = 0.10
+FIGURE_DOT_SPAN = 0.25  # dotted margin rule spans 32% of the tuning page
+FIGURE_DOT_GAP = 3.0  # successive dots on the margin rule are about 2pt apart
+FIGURE_PLOT_CURVES = 5000  # 6,800 curves behind ticks mistaken for tables on a tuning plot
+# Tuning plot panels cover 1.6% each with 12–37pt gaps between panels.
+FIGURE_PANEL_AREA = 0.01
+FIGURE_PANEL_GAP = 40.0
+# A numbered caption with no figure above it is looked for again (45 tuning papers, 62 of 261
+# figures without a link before; scores in notes.md, Stage 75).
+FIGURE_FRAME_AREA = 0.1  # share of the page a frame around a figure covers at least; 0.22 to 0.55 seen
+FIGURE_FRAME_MAX_AREA = 0.9  # unvalidated; larger is the frame of the page
+FIGURE_FRAME_MARKS = 3  # drawn marks inside such a frame
+FIGURE_SEARCH_GAP = 65.0  # points between separated panels or the bottom panel and its caption
+FIGURE_SEARCH_CURVES = 20  # minimum vector paths for caption-guided plot recovery
+FIGURE_SEARCH_LIMIT = 8  # maximum caption searches per page to bound passes over marks
 # Words on a graphic are its labels when hardly any of them stand in runs longer than
 # LABEL_WORDS; otherwise the graphic is a coloured box behind prose.
 FIGURE_MAX_AREA_RATIO = 0.6  # unvalidated; a larger one with words on it is a background
@@ -248,7 +270,25 @@ FIGURE_LABEL_WORDS = 5  # unvalidated
 FIGURE_MAX_PROSE_SHARE = 0.3  # unvalidated
 FIGURE_MIN_CHUNK_WORDS = 5  # labels of a figure without a caption, to make a chunk; no effect
 # on OHR-Bench or UDA retrieval (run 51694424501)
+LABEL_MIN_PAIRS = 4  # Distinct labels with aligned values needed for a list.
+LABEL_MARKED_SHARE = 0.65  # Fraction of paired labels with numbering, bullets or a final colon.
+LABEL_SPLIT_GAP = 0.1  # of the word height; split words of the tuning term sheets are 0.04pt apart, spaces 5pt
+LABEL_EDGE_PLAY = 2.5  # Points of horizontal drift allowed at the value edge.
+LABEL_MIN_WIDTH = 0.22  # Minimum label column width as a fraction of page width.
+LABEL_MAX_WIDTH = 0.72  # Rightmost value edge as a fraction of page width.
+LABEL_ROW_PITCH = 1.7  # Line heights between independent, unmarked rows.
+LABEL_VALUE_DELAY = 1.9  # Maximum line heights from label end to first value.
+LABEL_BREAK = 4.5  # Line heights separating unrelated regions.
+LABEL_EXTRA_GAP = 1.5  # Em of internal whitespace suggesting another column.
+LABEL_MAX_LINES = 4  # Maximum lines of label text per pair.
+LABEL_ODD_SHARE = 0.2  # Rows with a sign against a list: spaced-out or very long labels, code, late values.
+LABEL_ALIGNED_SHARE = 0.8  # Minimum fraction of first value lines at the common edge.
+
 TABLE_MIN_ROWS = 2
+TABLE_BREAK_EDGE = 3.0  # points of drift between outer rules in consecutive report pages
+TABLE_BREAK_TOP = 125.0  # points from the top, allowing for running heads up to 110 pt
+TABLE_BREAK_DRAWN = 0.2  # share of the box that pictures may cover, for ticks and icons in cells
+TABLE_BREAK_INSET = 0.04  # page height reserved for ruled mastheads and page borders
 # extract_tables() is ruled-line based: on a partly-ruled table it returns only the
 # ruled fragment. If the rendered grid holds less than this fraction of the words in
 # the region, build the grid from the words instead.
@@ -312,6 +352,7 @@ TABLE_MISRULED_CELLS = 3
 # A table with horizontal rules only: rules of one width (points of play), and a blank strip
 # between columns at least this wide (word heights) from the first rule to the last.
 TABLE_BAND_PLAY = 5.0  # unvalidated
+TABLE_RULE_GAP = 3.0  # points of horizontal separation between pieces of one rule
 TABLE_BAND_GAP = 1.0  # unvalidated
 TABLE_BOX_HEADER_GAP = 1.0  # em; the single boxed row on tables_real has 0.57 em above it
 TABLE_CENTRE_PLAY = 0.5  # em; survey labels on tables_real drift by up to 0.37 em
@@ -405,6 +446,10 @@ FURNITURE_TITLE_INSET = 0.05  # report titles start 45–62 pt down, running lin
 FURNITURE_TITLE_SIZE = 0.018  # high-set display titles measured 15 pt on 792 pt pages
 FURNITURE_FINE_PRINT = 0.01  # isolated running lines on picture pages measured 7 pt on 792 pt pages
 FURNITURE_MIN_PAGES = 3
+# A line at one height on this share of the pages is a running header whatever its size: on the
+# tuning opinions with long tables, little body text is left to compare its size with.
+FURNITURE_PAGE_SHARE = 0.5
+FURNITURE_MANY_PAGES = 10  # enough on any document; one part of a long opinion can have its own header
 FURNITURE_Y_TOLERANCE = 10.0    # points; lines within this share a repetition band
 
 # --- Chunking ---

@@ -103,6 +103,21 @@ def _tbl_block(bid, page, ro, grid, x0=50, x1=550):
     )
 
 
+def test_continuation_span_keeps_values():
+    from docstruct.document import table_to_html
+    from docstruct.extraction.table_extractor import merge_multipage_tables
+
+    top = _tbl_block("top", 0, 0, [["Cash", "100", "20"]])
+    bottom = _tbl_block("bottom", 1, 1, [["", "adjusted", ""]])
+    bottom.table_spans = [dict(row=0, column=1, rows=1, columns=2)]
+    table, = merge_multipage_tables([top, bottom])
+    html = table_to_html(table.table_data, table.table_spans)
+    assert all(
+        value in html and value in table.text and any(value in cell for row in table.table_data for cell in row)
+        for value in ("Cash", "100", "20", "adjusted")
+    )
+
+
 def test_multipage_table_merge_joins_and_drops_header(monkeypatch):
     from docstruct import config
     from docstruct.extraction.table_extractor import merge_multipage_tables

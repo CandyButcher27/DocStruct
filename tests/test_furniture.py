@@ -328,3 +328,16 @@ def test_text_that_only_resembles_a_running_line_stays(text, y0):
 def test_copyright_line_at_the_foot(strip_on, text, label):
     blocks = mark_page_furniture([_blk("a", "The text of the page.", 300, 0), _blk("b", text, 770, 0)])
     assert blocks[-1].label == label
+
+
+def test_line_on_most_pages_is_a_running_header_at_any_size(strip_on):
+    # The body text left outside the tables is small print, so the header is not small beside it.
+    blocks = []
+    for page in range(6):
+        header, body = _blk(f"h{page}", "Green Bond Framework", 20, page), _blk(f"b{page}", "small print", 400, page)
+        header.bbox.y1, body.bbox.y1 = 32, 406
+        blocks += [header, body]
+    title = _blk("t", "Use of Proceeds", 45, 2)
+    mark_page_furniture([*blocks, title])
+    assert {b.label for b in blocks if b.block_id.startswith("h")} == {"furniture"}
+    assert title.label == "text"

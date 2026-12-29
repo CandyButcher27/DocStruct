@@ -33,6 +33,8 @@ def blocks_from_proposals(proposals: List[Proposal]) -> List[Block]:
                 page_num=prop.page_num,
                 block_id="",
                 reading_order=prop.reading_order,
+                table_data=prop.label_grid,
+                header_rows=0 if prop.label_grid else None,
             )
         )
     return blocks

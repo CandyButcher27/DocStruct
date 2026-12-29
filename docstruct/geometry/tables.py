@@ -413,8 +413,13 @@ def _strips(rows: List[Row], width: float) -> List[Span]:
     return strips
 
 
+def is_table_title(row: Row) -> bool:
+    text = " ".join(w["text"] for w in row)
+    return bool(re.match(r"(?i)(?:table|tab\.)\s*\d+[a-z]?\b(?!\s*(?:shows|lists|displays))", text))
+
+
 def find_banded_tables(
-    rows: List[Row], rules: List[Tuple[float, float, float]], em: float, boxed_rows=()
+    rows: List[Row], rules: List[Tuple[float, float, float]], em: float, boxed_rows=(), *, captioned=False
 ) -> List[Tuple[int, int]]:
     """Inclusive row ranges between horizontal rules that frame columns of any content.
 
@@ -430,9 +435,10 @@ def find_banded_tables(
     groups: List[List[Tuple[float, float, float]]] = []
     # Adjacent cells often draw their own piece of the same border.
     original = set(rules)
+    gap = config.TABLE_RULE_GAP if captioned else 0
     joined = []
     for x0, x1, y in sorted(rules, key=lambda r: (r[2], r[0])):
-        if joined and joined[-1][2] == y and x0 <= joined[-1][1]:
+        if joined and joined[-1][2] == y and x0 <= joined[-1][1] + gap:
             a, b, _ = joined[-1]
             joined[-1] = (a, max(b, x1), y)
         else:
@@ -474,7 +480,7 @@ def find_banded_tables(
             best = None
             for end in range(start + 2, len(group)):
                 inside = [i for i, y in enumerate(middle) if group[start][2] < y < group[end][2]]
-                if not inside or not _is_band(rows, inside, middle, group[start: end + 1], em, original):
+                if not inside or not _is_band(rows, inside, middle, group[start: end + 1], em, original, captioned):
                     break
                 if best is not None and group[end - 1] not in original:
                     # A caption below a segmented border may leave the same gutter open.
@@ -491,12 +497,24 @@ def find_banded_tables(
     return found
 
 
-def _is_band(rows, inside, middle, rules, em, original) -> bool:
+def _is_band(rows, inside, middle, rules, em, original, captioned) -> bool:
     x0, x1 = rules[0][0] - em, rules[0][1] + em
     if any(w["x0"] < x0 or w["x1"] > x1 for i in inside for w in rows[i]):
         return False
     header = [i for i in inside if middle[i] < rules[1][2]]
     if not 0 < len(header) <= config.TABLE_MAX_HEADER_ROWS or len(inside) - len(header) < 1:
+        return False
+    first, last = inside[0], inside[-1]
+    if captioned and not (
+        any(
+            is_table_title(row) and middle[first] - row[0]["bottom"] <= config.CAPTION_MAX_DISTANCE
+            for row in rows[max(0, first - config.TABLE_MAX_HEADER_ROWS):first]
+        )
+        or last + 1 < len(rows) and is_table_title(rows[last + 1])
+        and rows[last + 1][0]["top"] - middle[last] <= config.CAPTION_MAX_DISTANCE
+    ):
+        return False
+    if any(is_table_title(rows[i]) for i in inside):
         return False
     if any(rule not in original for rule in rules):
         if len({w["text"] for i in inside for w in rows[i]}) == 1:
@@ -508,7 +526,14 @@ def _is_band(rows, inside, middle, rules, em, original) -> bool:
             for a, b in ((header, body), (body, header))
         ):
             return False
-    return bool(_strips([rows[i] for i in inside], config.TABLE_BAND_GAP * em))
+    band = [rows[i] for i in inside]
+    if _strips(band, config.TABLE_BAND_GAP * em):
+        return True
+    if not captioned:
+        return False
+    return bool(_strips(band, config.TABLE_COLUMN_GAP * em) and _strips(
+        [rows[i] for i in header], config.TABLE_BAND_GAP * em
+    ))
 
 
 def _grouped_values(rows: List[Row], split: float, em: float) -> TableGrid | None:
