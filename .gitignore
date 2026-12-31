@@ -115,3 +115,4 @@ data/arxiv-v6/
 
 # Overleaf upload package, rebuilt from paper/ on demand
 /overleaf_upload.zip
+data/qa/financebench_items.json

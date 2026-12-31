@@ -3627,3 +3627,193 @@ Total parse time was 1.070 times main's. The median ratio per document was 1.056
 **Not solved.** A caption on the page after its figure. Tables without any lines. A logo repeated on each page counts as a figure. An even-odd clipping path with a hole still gives doubled text, as before. On papers we still find fewer tables than Prajnya.
 
 **Kept.** All changes, including the review fixes. The main reason was the gain in both figures and tables on the unseen papers.
+
+## Stage 76 -- Chunker rankings with the benchmark's markup removed (2026-12-29)
+
+**Why.** 92% of OHR-Bench's table evidence strings hold LaTeX or table markup that PDF text never contains, so `span` and `region` marked correct chunks as misses. The paper asks whether chunker scores can be trusted, so this came first.
+
+**What.** `eval/markup.py` strips markup. The rules were fixed before any real chunker was scored. `scripts/rescore_markup.py` retrieves once per tool and scores the same chunks four ways: as written, evidence cleaned, both cleaned (the main result) and a looser word match (`words`, chosen after seeing trial cases, so only a sensitivity check). Eight chunkers, 95 documents, 3,558 questions, no failures, DocStruct 0.9.0, LumberChunker from its saved answers. Actions run 52399936898.
+
+**Result.** Full tables in `reports/markup/summary.md`.
+
+| | as written | both cleaned |
+|---|---|---|
+| tables: any two rules disagree | 60.2% | 31.0% |
+| tables: only the page rule says found | 39.4% | 19.2% |
+| text: any two rules disagree | 11.8% | 11.2% |
+| all, span: DocStruct | 0.714 (1st) | 0.791 (2nd) |
+| all, span: PyMuPDF4LLM, one chunk per page | 0.699 (3rd) | 0.814 (1st) |
+| tables, span: PyMuPDF4LLM | 0.188 (7th) | 0.602 (2nd) |
+
+On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyMuPDF4LLM: it writes markup into its own chunks. The other seven keep their order. After cleaning, the page ranking and the text rankings on tables are unrelated (Kendall tau -0.14 for span, 0.00 for region).
+
+**100 table questions read one by one.** Labels by Claude, blind to rule and tool, one reader. All rules found: the answer was there in 20 of 20. No rule: 2 of 20. Only the page rule: 21 of 60 (35%, interval 24 to 48%). So most of the leftover disagreements are real misses, the right page but the wrong part of it, and about a third are text rules missing an answer that is there.
+
+**We lose.** DocStruct's first place under `span` was an artefact of the markup. README says so now.
+
+**Not settled.** The winner under cleaned `span` returns whole pages (425 words a chunk against our 272), and scores are over five chunks, not equal words. The 2,000-word comparison has to be redone on cleaned text. One benchmark only. The labels need a human check before they are quoted in the paper.
+
+**Kept.** The cleaning, as an evaluation option. The leaderboard's default scoring is unchanged. The paper's stop rule (rankings barely move and leftovers are mostly benchmark errors) is not met.
+
+## Stage 77 -- The cleaned comparison at equal text length (2026-12-29)
+
+**Why.** In Stage 76 the winner under cleaned `span` returned whole pages, and scores were over five chunks whatever their length.
+
+**What.** `scripts/markup_budget.py` reads each tool's ranked chunks until 500, 1,000 or 2,000 words are used, counted after markup is stripped. The chunk that crosses the limit counts for the share that fits. Same 95 documents and 3,558 questions, Actions run 52416951243. The report job writes its tables as notices.
+
+**Result.** Evidence found in 2,000 words, markup removed (place). All budgets in `reports/markup/equal_length.md`.
+
+| | page | span | region |
+|---|---|---|---|
+| LumberChunker | 0.960 (4) | 0.934 (1) | 0.903 (1) |
+| DocStruct | 0.904 (6) | 0.909 (2) | 0.855 (2) |
+| LangChain | 0.973 (2) | 0.899 (3) | 0.812 (5) |
+| Unstructured | 0.982 (1) | 0.898 (4) | 0.835 (3) |
+| PyMuPDF4LLM, one chunk per page | 0.806 (7) | 0.896 (5) | 0.827 (4) |
+
+- PyMuPDF4LLM's first place under `span` was length: it is 5th here, and 7th at 500 words.
+- DocStruct's second place is level with LangChain and Unstructured (each 95% interval by document includes zero) and clearly behind LumberChunker (-0.025 span, -0.048 region).
+- **We lose at short lengths.** With 500 words DocStruct is 6th under `span` and 5th under `region`, behind Docling, LangChain, Unstructured and LumberChunker.
+- The rules still disagree on tables: 64.2% as written, 30.9% cleaned (text 11.8% and 11.1%). On tables the page ranking hardly relates to the text rankings (Kendall tau 0.21 [-0.07, 0.36] for span, 0.07 [-0.14, 0.29] for region).
+
+**Not settled.** For 4 to 9% of questions a tool's retrieved pool held fewer than 2,000 words, most often Unstructured and LangChain, which can cost them a little. Which rule is right still needs real answers.
+
+**Kept.** The report, and equal length as the main comparison for the paper.
+
+## Stage 78 -- Small answer test: does "found" mean the question can be answered? (2026-12-29)
+
+**Why.** Stages 76 and 77 show that the page, span and region rules disagree, not which one is right.
+
+**What.** `scripts/answer_test.py`, rules and main measure fixed before any answer. 500 cases of the eight chunkers, 50 for each of five outcomes on tables and on text, weighted back to all 28,104 cases. The model reads the first 2,000 words retrieved. 200 controls. DeepSeek-V4.1-Flash-1214 on DeepInfra, thinking off, 925 calls, $0.195 at list price. Actions run 52532411823. Approved by the user.
+
+**Result.** `reports/answers/small_test.md`.
+
+| the rule agrees with a correct answer | page | span | region |
+|---|---|---|---|
+| tables | 76% [70, 83] | 78% [72, 84] | 76% [69, 82] |
+| text | 89% [81, 94] | 89% [82, 94] | 89% [82, 94] |
+
+- **No rule is better than another.** Span minus page on tables is +2.0 points [-4.2, +6.9].
+- **All three are weaker on tables:** wrong for about one case in four, against one in nine on text.
+- When only the page rule says found, 42% of table answers were right; when only a text rule does, 40%. When all agree, 86%. When none does, 2%.
+- **The marked table evidence is often not enough.** Given only that evidence, the model answered 38% of table questions, against 94% on text. It is often one row without column headings. Without any text it answered 8% and 16%.
+
+**Not settled.** One model, one benchmark, 50 cases per cell, 35 documents for tables. The test looks at single cases; whether a rule ranks the chunkers as their answers do needs the full run. The grades still need a person's check.
+
+**Kept.** The script and workflow, left in plan mode, which spends nothing.
+
+## Stage 79 -- OHR-Bench table evidence repaired (2026-12-29)
+
+**Why.** In Stage 78 the marked table evidence alone answered 38% of table questions. 90% of it is one row without column headings.
+
+**What.** `docstruct/eval/table_evidence.py` finds the row in the benchmark's own page text and adds the caption, heading rows, group label and the footnotes it points to. It never sees the question, the answer, a chunker's output or a score. The rules were adjusted on match counts and 18 samples, then frozen before any answer (6b3eccb). `scripts/repair_table_evidence.py` asks DeepSeek with both versions: 2,477 calls, $0.056, Actions run 52536865629, approved by the user. `scripts/rescore_repaired.py` then scores the eight chunkers again, free, run 52537071798.
+
+**Result.** 640 of 847 repaired, 123 are prose and need no headings, 84 were not found on the page and stay as they were. `reports/repair/deepseek.md`:
+
+| correct answers from the evidence alone | as marked | repaired | whole page (200 asked) |
+|---|---|---|---|
+| all 847 table questions | 43.4% | 76.7% (+33.3 [26.9, 38.9]) | 87.0% |
+| the 640 repaired | 37.0% | 81.2% (+44.2 [37.4, 50.3]) | 87.2% |
+
+- On the 149 repaired cases also asked with the whole page, the repair scores 84.6% and the page 87.2%, with a median of 58 words against 543.
+- **It does not make the scoring rules better** (`reports/repair/rescore.md`). Agreement with a correct answer goes from 78.1% to 74.0% for `span` (-4.1 [-9.3, +1.4]) and from 76.1% to 74.7% for `region`. The rules disagree on 36.2% of table cases, against 31.8%.
+- It does move the table ranking under `span`: LangChain falls from 2nd to 4th, DocStruct goes from 3rd to 2nd, PyMuPDF4LLM from 4th to 3rd. This helps us, and nothing yet shows that the new order is the right one.
+
+**Not settled.** One model answered and graded. A person still has to check 100 repaired cases; below 90 sufficient, tables are dropped. Which ranking is right needs answers for every chunker.
+
+**Kept.** Evidence repair as a separate option; the default gold does not change.
+
+## Stage 80 -- Are 100 repaired evidences enough? Labelled by models, not people (2026-12-29)
+
+**Why.** Stage 79 set a gate: at least 90 of 100 repaired cases must be sufficient, or tables are dropped. The user asked for two models and Claude as the judge instead of a person.
+
+**What.** Sonnet and Codex (gpt-6-luna, high effort) labelled the same file separately. Claude settled the 7 disagreements and read the other 93 too. Labels in `reports/repair/sufficiency_100_*.csv`.
+
+**Result.** Sonnet 83 yes, Codex 90 yes, same label in 93 of 100 (kappa 0.70, unsure counted as no). **Final 87 of 100, so the gate is missed.** Of the 7 disagreements, 3 became yes and 4 no. No yes that both gave was overturned. One shared no became yes, because the checking page had dropped a symbol that is in the evidence; that page fault also explains one of the 3.
+
+- 4 of the 13 failures are faults of the repair: it dropped a marked line it could not match (29, 59) or missed a model name on a row above (16, 57).
+- 6 are the benchmark's: the question compares or lists things and only part of what it needs is marked (10, 14, 33, 42, 70, 89). The other 3 are 54, 61 and 77.
+
+**Not settled.** These are model labels and the paper can not call them a human check. With 100 cases, 87 and 90 are not clearly different. Fixing the repair now would tune it on this sample, so a fixed repair needs 100 new cases.
+
+**Kept.** The labels. The repair is unchanged.
+
+## Stage 81 -- Second round: the fixed repair on 100 new cases (2026-12-29)
+
+**Why.** 4 of the 13 failures in Stage 80 were faults of the repair.
+
+**What.** Three fixes: a name that spans rows is added, marked lines that match no row are kept, and lost backslashes are restored. 647 of 847 are now repaired. 100 new cases, none from round 1, same instructions and models. Claude settled 14 disagreements (8 yes, 6 no) and read the rest.
+
+**Result.** Sonnet 69 yes, Codex 81 yes, same label in 86 (kappa 0.63). **Final 76 of 100. The gate of 90 is missed again.** No yes that both gave was overturned. Round 1 was 87, and both numbers have to be reported. Labels in `reports/repair/sufficiency_round2_*.csv`.
+
+| why the 24 failed | cases |
+|---|---|
+| the question needs other rows ("which is highest") and one is marked | 10 |
+| the evidence contradicts the question or the reference answer | 5 |
+| headings or values are garbled in the benchmark's page text | 4 |
+| faults of the repair | 5 |
+
+- **A better repair would not be enough:** without its 5 faults this round would reach 81.
+- The two rounds are not the same kind of sample. Both go document by document, so round 2 has fewer short documents, whose table questions round 1 had partly used up.
+
+**Not settled.** Model labels, not a human check. The answers with DeepSeek (Stage 79) used the first version of the repair.
+
+**Kept.** The fixed repair and both rounds of labels. No third round.
+
+## Stage 82 -- Would a text-only ranking run settle anything? (2026-12-29)
+
+**Why.** The user dropped tables from the chunker ranking and asked for a plan and price for text questions.
+
+**What.** `scripts/plan_text_run.py` simulates the run from the saved chunks and the shares of correct answers in Stage 78, drawing the documents again each time. Free, `reports/answers/plan_text_run.md`.
+
+**Result.** At 500 words the page and text rules give nearly the same order on text (Kendall tau 0.93 for `span`, 0.79 for `region`), so there is little to test. At 2,000 words they differ, but:
+
+| 2,000 words, 8 chunkers | cost | `span` closer to the answers than `page` | `region` closer than `page` |
+|---|---|---|---|
+| 1,000 questions | about $3 | +0.08 [-0.32, +0.43] | +0.19 [-0.18, +0.54] |
+| all 2,666 | about $8 | +0.14 [-0.14, +0.43] | +0.22 [-0.07, +0.50] |
+
+- **Even the full run would most likely end without an answer:** every interval includes zero. Eight chunkers are too few to rank three rules.
+
+**Not settled.** The simulation assumes the small test's shares, measured on 50 cases per outcome.
+
+**Kept.** The script. The run is not recommended.
+
+## Stage 83 -- Do the OHR-Bench faults appear in FinanceBench too? (2026-12-31)
+
+**Why.** The user made the paper about faults in the benchmark and asked for a second benchmark first, free.
+
+**What.** Seven chunkers (no LumberChunker, its saved answers cover OHR-Bench only) on all 84 FinanceBench reports, 189 evidences, no failed document (Actions run 52546240107). `scripts/compare_benchmarks.py` then changes one scoring choice at a time on both benchmarks (run 52998630831). A reversal is clear when one chunker is ahead under one setting and behind under the other, both with 95% intervals that exclude zero. Two models labelled 100 evidences of each benchmark and Claude settled the 22 disagreements. The four checks were fixed before any result. This one-choice-at-a-time comparison was written after seeing the first FinanceBench tables.
+
+**Result.** `reports/second/`. Kendall tau between the two orders, and clear reversals out of 21 pairs, markup removed unless it is the choice:
+
+| choice changed | OHR-Bench | FinanceBench |
+|---|---|---|
+| top 5 chunks to first 500 words, `span` | -0.52, 12 | -0.05, 3 |
+| top 5 chunks to first 500 words, `page` | 0.71, 0 | -0.43, 7 |
+| top 5 chunks to first 2,000 words, `span` | 0.05, 4 | 0.43, 1 |
+| `page` to `span`, at 2,000 words | 0.24, 5 | 0.14, 5 |
+| `page` to `region`, at 2,000 words | 0.33, 4 | 0.62, 2 |
+| `span` to `region`, at 2,000 words | 0.71, 0 | 0.33, 4 |
+| markup left in to removed, `span`, 2,000 words | 0.43, 1 | 0.71, 0 |
+| MRR to found in the top 5, `span` | 0.90, 0 | 1.00, 0 |
+
+| evidence is enough to answer (model labels) | OHR-Bench | FinanceBench |
+|---|---|---|
+| all | 77 of 100 | 95 of 100 |
+| of them tables / text in OHR-Bench | 28 of 50 / 49 of 50 | not split |
+
+- **Text length carries over.** Five chunks are 570 to 3,910 words on OHR-Bench and 505 to 5,279 on FinanceBench. LlamaIndex's semantic chunker is first on FinanceBench by top 5 under every rule and last at 500 words.
+- **The rule carries over.** At equal length `page` and `span` order the chunkers differently on both, with 5 clear reversals each, but not the same 5. The page rule tends to put the tools with small chunks first.
+- **Markup mostly does not.** FinanceBench evidence has no LaTeX. Only PyMuPDF4LLM moves, because of the markup in its own output.
+- **Missing headings do not.** They are a fault of OHR-Bench's tables.
+- **The rules disagree more on tables only in OHR-Bench:** 31.0% on tables against 11.2% on text, but 15.5% against 21.8% on FinanceBench.
+- **DocStruct loses to LangChain on FinanceBench:** at 2,000 words by `region` 0.376 against 0.497 (-0.121 [-0.185, -0.059]); by `span` 0.409 against 0.460 is not a clear difference. At 500 words it is 5th under every rule.
+
+**For the paper's ranking**, which leaves OHR-Bench's table questions out, the OHR-Bench column on its 2,666 text questions is weaker: `page` to `span` 0.52 with 2 clear reversals, `page` to `region` 0.43 with 3, top 5 to 500 words by `span` -0.10 with 9, markup 1.00 with none.
+
+**Not new.** That chunkers must be compared at equal length is published: HiChunk (2509.11552), 2601.14123 and 2612.27580 all fix a token budget, and a blog post (cloudandsre.com, October 2026) shows the order changing on SQuAD. What no paper found so far shows is the effect of the page, span and region rules on the same PDF chunks.
+
+**Not settled.** FinanceBench is small and hard: with 189 evidences many differences are within chance, and its 55 text evidences alone show no clear reversal between rules. The labels are from models, not people. Nothing here says which rule is right; Stage 78 found none better.
+
+**Kept.** The scripts, both workflows and the reports.

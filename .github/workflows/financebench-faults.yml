@@ -1,0 +1,128 @@
+name: financebench-faults
+
+# The OHR-Bench fault checks on FinanceBench (scripts/second_benchmark.py). No model is paid for.
+# LumberChunker is left out: its saved answers cover OHR-Bench only. At most 9 machines at once.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/financebench-faults.yml"]
+
+env:
+  LIMIT_DOCS: "0"   # 0 = all documents; 3 = smoke test
+  NLTK_DATA: /home/runner/nltk_data
+  UNSTRUCTURED_DISABLE_NOTICE: "1"
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          python scripts/fetch_financebench.py
+          git diff --stat -- data/qa/financebench.json
+          ls data/financebench/*.pdf | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: financebench-pdfs
+          path: data/financebench/*.pdf
+          retention-days: 3
+
+  score:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        include:
+          - {tool: docstruct, shard: 0/1}
+          - {tool: pymupdf4llm, shard: 0/1}
+          - {tool: unstructured, shard: 0/1}
+          - {tool: langchain, shard: 0/1}
+          - {tool: llamaindex, shard: 0/1}
+          - {tool: llamaindex_semantic, shard: 0/3}
+          - {tool: llamaindex_semantic, shard: 1/3}
+          - {tool: llamaindex_semantic, shard: 2/3}
+          - {tool: docling, shard: 0/8}
+          - {tool: docling, shard: 1/8}
+          - {tool: docling, shard: 2/8}
+          - {tool: docling, shard: 3/8}
+          - {tool: docling, shard: 4/8}
+          - {tool: docling, shard: 5/8}
+          - {tool: docling, shard: 6/8}
+          - {tool: docling, shard: 7/8}
+    name: ${{ matrix.tool }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      # The paper uses one frozen DocStruct; only the scoring code comes from this branch.
+      - if: matrix.tool == 'docstruct'
+        run: |
+          git fetch --depth 1 origin tag v0.9.0
+          git checkout v0.9.0 -- docstruct
+          git checkout ${{ github.sha }} -- docstruct/eval
+          rm -f docstruct/chunking/outline.py
+          git diff --stat v0.9.0 -- docstruct
+      - uses: ./.github/actions/bench-setup
+        with:
+          extra: ${{ matrix.tool == 'docling' && 'docling' || matrix.tool == 'llamaindex_semantic' && 'llama-index-embeddings-huggingface' || '' }}
+          constraints: ${{ matrix.tool != 'docling' && '-c .github/bench-constraints.txt' || '' }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: financebench-pdfs
+          path: data/financebench
+      - run: |
+          python scripts/second_benchmark.py items
+          python scripts/rescore_markup.py --tool ${{ matrix.tool }} --shard ${{ matrix.shard }} \
+            --limit-docs "$LIMIT_DOCS" --pdfs-dir data/financebench --qa data/qa/financebench_items.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faults-${{ matrix.tool }}-${{ strategy.job-index }}
+          path: |
+            reports/markup/
+            reports/review/env-freeze-*.txt
+          retention-days: 90
+
+  report:
+    needs: score
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . numpy rank_bm25
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: faults-*
+          path: runs
+      - run: |
+          mkdir -p out
+          python scripts/second_benchmark.py items
+          python scripts/markup_report.py --dir runs --qa data/qa/financebench_items.json --out out/summary.md > /dev/null || true
+          python scripts/markup_budget.py --dir runs --qa data/qa/financebench_items.json --out out/equal_length.md > /dev/null
+          python - <<'PY'
+          import pathlib, re
+          for name in ("summary", "equal_length"):
+              path = pathlib.Path(f"out/{name}.md")
+              if not path.exists():
+                  continue
+              for n, part in enumerate(re.split(r"\n(?=## )", path.read_text(encoding="utf-8"))):
+                  body = part.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                  if n < 5:
+                      print(f"::notice title={name}{n}::{body}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: financebench-report
+          path: out/
+          retention-days: 90

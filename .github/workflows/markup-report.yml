@@ -1,0 +1,49 @@
+name: markup-report
+
+# Reports for a finished markup.yml run, without downloading its chunks. Each section is
+# also written as a notice, so the numbers can be read through the checks API.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/markup-report.yml"]
+
+env:
+  RUN_ID: "52416951243"
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . numpy rank_bm25
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: markup-*
+          path: runs
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p out
+          python scripts/markup_budget.py --dir runs --out out/equal_length.md > /dev/null
+          python scripts/markup_report.py --dir runs --out out/summary.md > /dev/null
+      - run: |
+          python - <<'PY'
+          import re
+          text = open("out/equal_length.md", encoding="utf-8").read()
+          for part in re.split(r"\n(?=## )", text)[:10]:
+              title = part.splitlines()[0].strip("# ").replace(":", "").replace(",", "")
+              body = part.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+              print(f"::notice title={title}::{body}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: markup-report
+          path: out/
+          retention-days: 90

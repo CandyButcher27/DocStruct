@@ -192,10 +192,23 @@ that decides "is this chunk relevant?" changes. MRR over the first five chunks, 
 | llamaindex_semantic | 0.652 (9th) | 0.654 (6th) | 0.575 (9th) | 4698 |
 | lumberchunker (LLM), not rerun | 0.785 (3rd) | 0.710 (2nd) | **0.699 (1st)** | 1057 |
 
-Under `span` and `region` DocStruct is ahead of every chunker that calls no LLM (each 95%
+As first scored, under `span` and `region` DocStruct is ahead of every chunker that calls no LLM (each 95%
 interval by document excludes zero; the closest is pymupdf4llm's page chunks under `span`,
 +0.016). Under `page` docling and unstructured are clearly ahead of us, and pymupdf4llm's
 `to_chunks()` is level (+0.008 [−0.012, +0.028]).
+
+**Correction, 29 December 2026: part of the `span` and `region` columns is a benchmark artefact.**
+92% of OHR-Bench's table evidence is written with LaTeX or table markup that a PDF's text never
+contains. With that markup removed from the evidence and the chunks, version 0.9.0 is **no longer
+first under `span`**: pymupdf4llm's page chunks score 0.814, DocStruct 0.791 and LumberChunker
+0.790. Under `region` LumberChunker stays first (0.739), with pymupdf4llm's page chunks (0.721)
+and DocStruct (0.716) level behind it. `page` is unchanged and `to_chunks()` was not rerun
+([all numbers](https://github.com/CandyButcher27/DocStruct/blob/main/reports/markup/summary.md)).
+pymupdf4llm's lead comes from its long chunks. With 2,000 words for every tool and the markup
+removed, LumberChunker is first under `span` (0.934) and `region` (0.903). DocStruct is second
+(0.909 and 0.855), level with LangChain and unstructured. With 500 words DocStruct is only 6th and 5th
+([equal length](https://github.com/CandyButcher27/DocStruct/blob/main/reports/markup/equal_length.md)).
+The 2,000-word table below is from 0.7.0, before the markup was removed.
 
 Up to 25 December 2026 this table had only pymupdf4llm's page chunks, which was unfair to it: it
 also has a section-aware chunker, `to_chunks()`, with section paths and page numbers. That row

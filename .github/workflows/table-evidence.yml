@@ -1,0 +1,46 @@
+name: table-evidence
+
+# Repairs OHR-Bench table evidence from the benchmark's own page text and, in MODE "paid", asks
+# the model with the old and the new evidence. Notices carry counts only, never page text.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/table-evidence.yml"]
+
+env:
+  MODE: "plan"     # "paid" was approved by the owner on 2026-12-29, up to $0.50, for one run (done: 52536865629); check round 2
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . numpy pyarrow
+      - run: curl -sSfL -o pages.parquet https://huggingface.co/datasets/opendatalab/OHR-Bench/resolve/main/OHR-Bench.parquet
+      - name: Repair (no key, no calls)
+        run: |
+          python scripts/repair_table_evidence.py --pages pages.parquet > plan.txt
+          python -c "print('::notice title=plan::' + open('plan.txt').read().replace('%', '%25').replace('\n', '%0A'))"
+      - name: Paid run
+        if: env.MODE == 'paid'
+        env:
+          DEEPINFRA_API_KEY: ${{ secrets.DEEP_INFRA_API_KEY }}
+        run: |
+          python scripts/repair_table_evidence.py --pages pages.parquet --paid > log.txt || { tail -30 log.txt; exit 1; }
+          python -c "print('::notice title=repair::' + open('out/repair.md').read().replace('%', '%25').replace('\n', '%0A'))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: table-evidence-${{ env.MODE }}
+          path: out/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-100
+          path: out/check_100.html
+          retention-days: 90

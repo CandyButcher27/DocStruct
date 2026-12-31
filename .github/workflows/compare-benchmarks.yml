@@ -1,0 +1,48 @@
+name: compare-benchmarks
+
+# Free: reads two finished chunker runs and compares the scoring choices. No model is called.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/compare-benchmarks.yml"]
+
+jobs:
+  compare-two:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . numpy rank_bm25
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: markup-*
+          path: runs/ohr
+          run-id: "52416951243"
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: faults-*
+          path: runs/finance
+          run-id: "52546240107"
+          github-token: ${{ github.token }}
+      - run: |
+          python scripts/second_benchmark.py items
+          python scripts/compare_benchmarks.py --ohr runs/ohr --finance runs/finance --out out.md > /dev/null
+          python - <<'PY'
+          import pathlib, re
+          text = pathlib.Path("out.md").read_text(encoding="utf-8")
+          for n, part in enumerate(re.split(r"\n(?=## )", text)):
+              print(f"::notice title=compare{n}::" + part.replace("%", "%25").replace("\n", "%0A"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compare-benchmarks
+          path: out.md
+          retention-days: 90

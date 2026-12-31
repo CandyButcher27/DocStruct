@@ -1,0 +1,86 @@
+name: answer-test
+
+# The small paid answer test (scripts/answer_test.py). MODE "plan" spends nothing: it prints the
+# sample and the estimate and checks that the model name exists.
+# MODE "read" spends nothing either: it prints the saved answers of ANSWERS_RUN as notices.
+# Set MODE to "paid" only after the owner has said yes to that run.
+
+on:
+  push:
+    branches: ["claude/project-thread-9qbkpa"]
+    paths: [".github/workflows/answer-test.yml"]
+
+env:
+  MODE: "plan"
+  RUN_ID: "52416951243"   # markup.yml run with every chunk of the eight chunkers
+  ANSWERS_RUN: "52532411823"
+
+jobs:
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . numpy
+      - name: Model name exists (free public list, no key)
+        run: |
+          curl -sS -m 30 https://api.deepinfra.com/v1/openai/models > models.json || true
+          python - <<'PY'
+          import json
+          try:
+              ids = {m["id"]: m.get("metadata") for m in json.load(open("models.json"))["data"]}
+              hit = {k: (v or {}).get("pricing") for k, v in ids.items() if "V4.1-Flash" in k}
+              print(f"::notice title=model::{len(ids)} models; {json.dumps(hit)}")
+          except Exception as err:
+              print(f"::notice title=model::list not readable: {type(err).__name__}")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: markup-*
+          path: runs
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Plan (no key, no calls)
+        run: |
+          python scripts/answer_test.py --dir runs > plan.txt
+          python -c "print('::notice title=plan::' + open('plan.txt').read().replace('%', '%25').replace('\n', '%0A'))"
+      - name: Paid run
+        if: env.MODE == 'paid'
+        env:
+          DEEPINFRA_API_KEY: ${{ secrets.DEEP_INFRA_API_KEY }}
+        run: |
+          python scripts/answer_test.py --dir runs --paid --out out > log.txt || { tail -30 log.txt; exit 1; }
+          python -c "print('::notice title=answers::' + open('out/answers.md').read().replace('%', '%25').replace('\n', '%0A'))"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.MODE == 'paid'
+        with:
+          name: answer-test
+          path: out/
+          retention-days: 90
+      - uses: actions/download-artifact@v4
+        if: env.MODE == 'read'
+        with:
+          name: answer-test
+          path: saved
+          run-id: ${{ env.ANSWERS_RUN }}
+          github-token: ${{ github.token }}
+      - name: Saved answers as notices
+        if: env.MODE == 'read'
+        run: |
+          python - <<'PY'
+          # A notice holds 4,096 bytes and a step ten notices, so the answers are packed.
+          import base64, json, zlib
+          rows = json.load(open("saved/answers.json", encoding="utf-8"))
+          keep = ("arm", "tool", "id", "outcome", "answer", "correct", "graded_by")
+          rows = [[r.get(k) for k in keep] for r in rows]
+          text = base64.b64encode(zlib.compress(json.dumps(rows).encode(), 9)).decode()
+          print("size", len(text))
+          for i in range(0, len(text), 4000):
+              print(f"::notice title=rows{i // 4000:02d}::{text[i:i + 4000]}")
+          PY
