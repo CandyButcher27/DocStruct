@@ -3810,6 +3810,8 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 - **The rules disagree more on tables only in OHR-Bench:** 31.0% on tables against 11.2% on text, but 15.5% against 21.8% on FinanceBench.
 - **DocStruct loses to LangChain on FinanceBench:** at 2,000 words by `region` 0.376 against 0.497 (-0.121 [-0.185, -0.059]); by `span` 0.409 against 0.460 is not a clear difference. At 500 words it is 5th under every rule.
 
+**For the paper's ranking**, which leaves OHR-Bench's table questions out, the OHR-Bench column on its 2,666 text questions is weaker: `page` to `span` 0.52 with 2 clear reversals, `page` to `region` 0.43 with 3, top 5 to 500 words by `span` -0.10 with 9, markup 1.00 with none.
+
 **Not new.** That chunkers must be compared at equal length is published: HiChunk (2509.11552), 2601.14123 and 2612.27580 all fix a token budget, and a blog post (cloudandsre.com, October 2026) shows the order changing on SQuAD. What no paper found so far shows is the effect of the page, span and region rules on the same PDF chunks.
 
 **Not settled.** FinanceBench is small and hard: with 189 evidences many differences are within chance, and its 55 text evidences alone show no clear reversal between rules. The labels are from models, not people. Nothing here says which rule is right; Stage 78 found none better.
