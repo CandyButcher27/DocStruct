@@ -3778,3 +3778,40 @@ On tables, 5 of 28 pairs swap under each text rule, and all 10 swaps involve PyM
 **Not settled.** The simulation assumes the small test's shares, measured on 50 cases per outcome.
 
 **Kept.** The script. The run is not recommended.
+
+## Stage 83 -- Do the OHR-Bench faults appear in FinanceBench too? (2026-12-31)
+
+**Why.** The user made the paper about faults in the benchmark and asked for a second benchmark first, free.
+
+**What.** Seven chunkers (no LumberChunker, its saved answers cover OHR-Bench only) on all 84 FinanceBench reports, 189 evidences, no failed document (Actions run 52546240107). `scripts/compare_benchmarks.py` then changes one scoring choice at a time on both benchmarks (run 52998630831). A reversal is clear when one chunker is ahead under one setting and behind under the other, both with 95% intervals that exclude zero. Two models labelled 100 evidences of each benchmark and Claude settled the 22 disagreements. The four checks were fixed before any result. This one-choice-at-a-time comparison was written after seeing the first FinanceBench tables.
+
+**Result.** `reports/second/`. Kendall tau between the two orders, and clear reversals out of 21 pairs, markup removed unless it is the choice:
+
+| choice changed | OHR-Bench | FinanceBench |
+|---|---|---|
+| top 5 chunks to first 500 words, `span` | -0.52, 12 | -0.05, 3 |
+| top 5 chunks to first 500 words, `page` | 0.71, 0 | -0.43, 7 |
+| top 5 chunks to first 2,000 words, `span` | 0.05, 4 | 0.43, 1 |
+| `page` to `span`, at 2,000 words | 0.24, 5 | 0.14, 5 |
+| `page` to `region`, at 2,000 words | 0.33, 4 | 0.62, 2 |
+| `span` to `region`, at 2,000 words | 0.71, 0 | 0.33, 4 |
+| markup left in to removed, `span`, 2,000 words | 0.43, 1 | 0.71, 0 |
+| MRR to found in the top 5, `span` | 0.90, 0 | 1.00, 0 |
+
+| evidence is enough to answer (model labels) | OHR-Bench | FinanceBench |
+|---|---|---|
+| all | 77 of 100 | 95 of 100 |
+| of them tables / text in OHR-Bench | 28 of 50 / 49 of 50 | not split |
+
+- **Text length carries over.** Five chunks are 570 to 3,910 words on OHR-Bench and 505 to 5,279 on FinanceBench. LlamaIndex's semantic chunker is first on FinanceBench by top 5 under every rule and last at 500 words.
+- **The rule carries over.** At equal length `page` and `span` order the chunkers differently on both, with 5 clear reversals each, but not the same 5. The page rule tends to put the tools with small chunks first.
+- **Markup mostly does not.** FinanceBench evidence has no LaTeX. Only PyMuPDF4LLM moves, because of the markup in its own output.
+- **Missing headings do not.** They are a fault of OHR-Bench's tables.
+- **The rules disagree more on tables only in OHR-Bench:** 31.0% on tables against 11.2% on text, but 15.5% against 21.8% on FinanceBench.
+- **DocStruct loses to LangChain on FinanceBench:** at 2,000 words by `region` 0.376 against 0.497 (-0.121 [-0.185, -0.059]); by `span` 0.409 against 0.460 is not a clear difference. At 500 words it is 5th under every rule.
+
+**Not new.** That chunkers must be compared at equal length is published: HiChunk (2509.11552), 2601.14123 and 2612.27580 all fix a token budget, and a blog post (cloudandsre.com, October 2026) shows the order changing on SQuAD. What no paper found so far shows is the effect of the page, span and region rules on the same PDF chunks.
+
+**Not settled.** FinanceBench is small and hard: with 189 evidences many differences are within chance, and its 55 text evidences alone show no clear reversal between rules. The labels are from models, not people. Nothing here says which rule is right; Stage 78 found none better.
+
+**Kept.** The scripts, both workflows and the reports.
